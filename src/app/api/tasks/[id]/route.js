@@ -1,0 +1,106 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+// GET /api/tasks/[id] — Get single task with files
+export async function GET(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    const { id } = await params
+
+    const task = await prisma.task.findUnique({
+      where: { id },
+      include: {
+        client: { select: { id: true, clientName: true, clientShortCode: true } },
+        assignedBy: { select: { id: true, name: true, email: true } },
+        teamLeader: { select: { id: true, name: true, email: true } },
+        files: {
+          include: { uploader: { select: { id: true, name: true } } },
+          orderBy: { createdAt: 'desc' }
+        },
+        invoices: true
+      }
+    })
+
+    if (!task) {
+      return NextResponse.json({ error: 'Task not found' }, { status: 404 })
+    }
+
+    // Role-based access check
+    const hasAccess =
+      user.role === 'admin' ||
+      (user.role === 'bdm' && task.assignedById === user.id) ||
+      (user.role === 'team_leader' && task.teamLeaderId === user.id) ||
+      (user.role === 'team_member' && task.teamLeaderId === user.id)
+
+    if (!hasAccess) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    return NextResponse.json({ task })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// PUT /api/tasks/[id] — Edit task details (BDM only)
+export async function PUT(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'bdm') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const body = await req.json()
+
+    const existing = await prisma.task.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Task not found' }, { status: 404 })
+    }
+
+    if (existing.assignedById !== user.id) {
+      return NextResponse.json({ error: 'This task does not belong to you' }, { status: 403 })
+    }
+
+    // Block editing completed tasks
+    if (existing.status === 'COMPLETED') {
+      return NextResponse.json({ error: 'Cannot edit a completed task' }, { status: 400 })
+    }
+
+    // If changing team leader, verify the new one
+    if (body.teamLeaderId) {
+      const leader = await prisma.user.findUnique({ where: { id: body.teamLeaderId } })
+      if (!leader || leader.role !== 'team_leader') {
+        return NextResponse.json({ error: 'Invalid team leader' }, { status: 400 })
+      }
+    }
+
+    const task = await prisma.task.update({
+      where: { id },
+      data: {
+        ...(body.category && { category: body.category }),
+        ...(body.description && { description: body.description }),
+        ...(body.deadline && { deadline: new Date(body.deadline) }),
+        ...(body.teamLeaderId && { teamLeaderId: body.teamLeaderId }),
+      },
+      include: {
+        client: { select: { id: true, clientName: true, clientShortCode: true } },
+        assignedBy: { select: { id: true, name: true } },
+        teamLeader: { select: { id: true, name: true } }
+      }
+    })
+
+    return NextResponse.json({ task })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

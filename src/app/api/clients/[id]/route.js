@@ -1,0 +1,139 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+// GET /api/clients/[id] — Get single client (Admin, BDM)
+export async function GET(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+
+    const client = await prisma.client.findUnique({
+      where: { id },
+      include: {
+        bdm: { select: { id: true, name: true, email: true } },
+        tasks: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            teamLeader: { select: { id: true, name: true } }
+          }
+        },
+        invoices: true,
+        _count: { select: { tasks: true, invoices: true } }
+      }
+    })
+
+    if (!client) {
+      return NextResponse.json({ error: 'Client not found' }, { status: 404 })
+    }
+
+    // BDM can only see their own clients
+    if (user.role === 'bdm' && client.bdmId !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    return NextResponse.json({ client })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// PUT /api/clients/[id] — Update client (Admin only)
+export async function PUT(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const body = await req.json()
+
+    const existing = await prisma.client.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Client not found' }, { status: 404 })
+    }
+
+    // If changing short code, check uniqueness
+    if (body.clientShortCode && body.clientShortCode !== existing.clientShortCode) {
+      const duplicate = await prisma.client.findUnique({
+        where: { clientShortCode: body.clientShortCode }
+      })
+      if (duplicate) {
+        return NextResponse.json({ error: 'Client short code already exists' }, { status: 409 })
+      }
+    }
+
+    // If changing BDM, verify the new BDM
+    if (body.bdmId) {
+      const bdm = await prisma.user.findUnique({ where: { id: body.bdmId } })
+      if (!bdm || bdm.role !== 'bdm') {
+        return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
+      }
+    }
+
+    const client = await prisma.client.update({
+      where: { id },
+      data: {
+        ...(body.clientName && { clientName: body.clientName }),
+        ...(body.clientShortCode && { clientShortCode: body.clientShortCode }),
+        ...(body.bdmId && { bdmId: body.bdmId }),
+      },
+      include: {
+        bdm: { select: { id: true, name: true, email: true } }
+      }
+    })
+
+    return NextResponse.json({ client })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// DELETE /api/clients/[id] — Delete client (Admin only)
+export async function DELETE(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+
+    const existing = await prisma.client.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Client not found' }, { status: 404 })
+    }
+
+    // Check if client has tasks before deleting
+    const taskCount = await prisma.task.count({ where: { clientId: id } })
+    if (taskCount > 0) {
+      return NextResponse.json(
+        { error: 'Cannot delete client with existing tasks. Remove tasks first.' },
+        { status: 400 }
+      )
+    }
+
+    await prisma.client.delete({ where: { id } })
+
+    return NextResponse.json({ success: true, message: 'Client deleted' })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

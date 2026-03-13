@@ -1,0 +1,121 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck } from 'lucide-react'
+import { useState, useEffect } from 'react'
+
+const adminLinks = [
+  { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/users', label: 'Users', icon: Users },
+  { href: '/admin/teams', label: 'Teams', icon: UsersRound },
+  { href: '/admin/clients', label: 'Clients', icon: Building2 },
+  { href: '/admin/tasks', label: 'Tasks', icon: ListTodo },
+  { href: '/admin/billing', label: 'Billing', icon: Receipt },
+  { href: '/admin/profile-requests', label: 'Profile Requests', icon: ClipboardCheck },
+  { href: '/admin/profile', label: 'Profile', icon: UserCircle },
+]
+
+const bdmLinks = [
+  { href: '/bdm/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/bdm/tasks', label: 'Tasks', icon: ListTodo },
+  { href: '/bdm/clients', label: 'Clients', icon: Building2 },
+  { href: '/bdm/billing', label: 'Billing', icon: Receipt },
+  { href: '/bdm/profile', label: 'Profile', icon: UserCircle },
+]
+
+const leaderLinks = [
+  { href: '/leader/tasks', label: 'Tasks', icon: ListTodo },
+  { href: '/leader/team', label: 'My Team', icon: UsersRound },
+  { href: '/leader/profile', label: 'Profile', icon: UserCircle },
+]
+
+const memberLinks = [
+  { href: '/member/tasks', label: 'Tasks', icon: ListTodo },
+  { href: '/member/team', label: 'My Team', icon: UsersRound },
+  { href: '/member/profile', label: 'Profile', icon: UserCircle },
+]
+
+const linksByRole = {
+  admin: adminLinks,
+  bdm: bdmLinks,
+  team_leader: leaderLinks,
+  team_member: memberLinks,
+}
+
+export default function Sidebar({ role }) {
+  const pathname = usePathname()
+  const links = linksByRole[role] || []
+  const [open, setOpen] = useState(false)
+
+  // Close sidebar on route change (mobile)
+  useEffect(() => {
+    setOpen(false)
+  }, [pathname])
+
+  async function handleLogout() {
+    await fetch('/api/auth/logout', { method: 'POST' })
+    window.location.href = '/login'
+  }
+
+  return (
+    <>
+      {/* Mobile toggle button */}
+      <button
+        onClick={() => setOpen(true)}
+        className="fixed left-4 top-3.5 z-40 rounded-lg bg-white dark:bg-zinc-900 p-1.5 shadow border border-zinc-200 dark:border-zinc-700 lg:hidden"
+      >
+        <Menu size={20} className="text-zinc-700 dark:text-zinc-300" />
+      </button>
+
+      {/* Overlay */}
+      {open && (
+        <div
+          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside className={`fixed left-0 top-0 z-50 flex h-screen w-56 flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-transform duration-200 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex h-14 items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5">
+          <span className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Bizotic</span>
+          <button onClick={() => setOpen(false)} className="rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 lg:hidden">
+            <X size={18} />
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-1 px-3 py-4">
+          {links.map((link) => {
+            const Icon = link.icon
+            const active = pathname === link.href || pathname.startsWith(link.href + '/')
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  active
+                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                <Icon size={18} />
+                {link.label}
+              </Link>
+            )
+          })}
+        </nav>
+
+        <div className="border-t border-zinc-200 dark:border-zinc-800 px-3 py-4">
+          <button
+            onClick={handleLogout}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 transition-colors hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600"
+          >
+            <LogOut size={18} />
+            Sign out
+          </button>
+        </div>
+      </aside>
+    </>
+  )
+}

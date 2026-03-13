@@ -1,0 +1,166 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+import { createNotification } from '@/lib/notifications'
+
+// GET /api/billing — List all invoices (Admin, BDM)
+export async function GET(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { searchParams } = new URL(req.url)
+    const billingStatus = searchParams.get('billingStatus')
+    const paymentStatus = searchParams.get('paymentStatus')
+    const clientId = searchParams.get('clientId')
+    const from = searchParams.get('from')
+    const to = searchParams.get('to')
+    const page = parseInt(searchParams.get('page') || '1', 10)
+    const limit = parseInt(searchParams.get('limit') || '10', 10)
+
+    const where = {}
+
+    if (billingStatus) where.billingStatus = billingStatus
+    if (paymentStatus) where.paymentStatus = paymentStatus
+    if (clientId) where.clientId = clientId
+
+    // Date range filter on invoiceDate
+    if (from || to) {
+      where.invoiceDate = {}
+      if (from) where.invoiceDate.gte = new Date(from)
+      if (to) where.invoiceDate.lte = new Date(to + 'T23:59:59.999Z')
+    }
+
+    // BDM sees only invoices for their tasks
+    if (user.role === 'bdm') {
+      where.task = { assignedById: user.id }
+    }
+
+    const [invoices, total] = await Promise.all([
+      prisma.billing.findMany({
+        where,
+        include: {
+          task: {
+            select: { id: true, category: true, description: true, status: true }
+          },
+          client: {
+            select: { id: true, clientName: true, clientShortCode: true }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.billing.count({ where })
+    ])
+
+    return NextResponse.json({ invoices, total, page, limit, totalPages: Math.ceil(total / limit) })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// POST /api/billing — Create invoice after task completion (BDM only)
+export async function POST(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'bdm') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { taskId, amount } = await req.json()
+
+    if (!taskId || amount === undefined || amount === null) {
+      return NextResponse.json({ error: 'taskId and amount are required' }, { status: 400 })
+    }
+
+    if (typeof amount !== 'number' || amount <= 0) {
+      return NextResponse.json({ error: 'Amount must be a positive number' }, { status: 400 })
+    }
+
+    // Verify task exists and belongs to this BDM
+    const task = await prisma.task.findUnique({ where: { id: taskId } })
+    if (!task) {
+      return NextResponse.json({ error: 'Task not found' }, { status: 404 })
+    }
+
+    if (task.assignedById !== user.id) {
+      return NextResponse.json({ error: 'This task does not belong to you' }, { status: 403 })
+    }
+
+    // Task must be completed before invoicing
+    if (task.status !== 'COMPLETED') {
+      return NextResponse.json(
+        { error: 'Cannot create invoice — task is not yet completed' },
+        { status: 400 }
+      )
+    }
+
+    // Check if invoice already exists for this task
+    const existingInvoice = await prisma.billing.findFirst({
+      where: { taskId }
+    })
+
+    if (existingInvoice) {
+      return NextResponse.json(
+        { error: 'Invoice already exists for this task' },
+        { status: 409 }
+      )
+    }
+
+    // Create invoice (revenue updates only when admin marks as PAID)
+    const invoice = await prisma.billing.create({
+      data: {
+        taskId,
+        clientId: task.clientId,
+        amount,
+        billingStatus: 'INVOICED',
+        paymentStatus: 'PENDING',
+        invoiceDate: new Date()
+      },
+      include: {
+        task: { select: { id: true, category: true, description: true } },
+        client: { select: { id: true, clientName: true, clientShortCode: true } }
+      }
+    })
+
+    // Log activity
+    await prisma.activity.create({
+      data: {
+        taskId,
+        userId: user.id,
+        action: 'INVOICE_CREATED',
+        details: `Invoice created for ₹${amount.toLocaleString()}`
+      }
+    })
+
+    // Notify all admins about new invoice
+    const admins = await prisma.user.findMany({
+      where: { role: 'admin', isActive: true, isDeleted: false },
+      select: { id: true },
+    })
+    for (const admin of admins) {
+      createNotification({
+        userId: admin.id,
+        type: 'INVOICE_CREATED',
+        title: 'New Invoice Created',
+        message: `${user.name} created an invoice of ₹${amount.toLocaleString()} for ${invoice.client.clientName}`,
+        link: '/admin/billing',
+      })
+    }
+
+    return NextResponse.json({ invoice }, { status: 201 })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

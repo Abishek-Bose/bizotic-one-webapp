@@ -1,0 +1,57 @@
+'use client'
+
+import Link from 'next/link'
+import { Moon, Sun } from 'lucide-react'
+import { useTheme } from '@/components/ThemeProvider'
+import NotificationBell from '@/components/NotificationBell'
+
+const roleLabels = {
+  admin: 'Admin',
+  bdm: 'BDM',
+  team_leader: 'Team Leader',
+  team_member: 'Team Member',
+}
+
+const roleProfilePaths = {
+  admin: '/admin/profile',
+  bdm: '/bdm/profile',
+  team_leader: '/leader/profile',
+  team_member: '/member/profile',
+}
+
+export default function Header({ user }) {
+  const profileHref = roleProfilePaths[user?.role] || '#'
+  const { theme, toggleTheme } = useTheme()
+
+  return (
+    <header className="flex h-14 items-center justify-end border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 lg:px-6">
+      <div className="flex items-center gap-3">
+        <button
+          onClick={toggleTheme}
+          className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors"
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        >
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+        <NotificationBell />
+        <span className="hidden sm:inline rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+          {roleLabels[user?.role] || user?.role}
+        </span>
+        <Link href={profileHref} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{user?.name}</span>
+          {user?.profilePicture ? (
+            <img
+              src={user.profilePicture}
+              alt={user.name}
+              className="h-8 w-8 rounded-full object-cover"
+            />
+          ) : (
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 dark:bg-zinc-100 text-xs font-medium text-white dark:text-zinc-900">
+              {user?.name?.charAt(0)?.toUpperCase()}
+            </div>
+          )}
+        </Link>
+      </div>
+    </header>
+  )
+}

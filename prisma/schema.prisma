@@ -1,0 +1,158 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role       String   @default("member")
+  phone      String?
+  employeeId String?  @unique
+  teamId         String?
+  profilePicture String?
+  isActive       Boolean  @default(true)
+  isDeleted Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  clientsManaged Client[]    @relation("BdmClients")
+  tasksAssigned  Task[]      @relation("AssignedBy")
+  tasksLed       Task[]      @relation("TeamLeader")
+  filesUploaded   File[]
+  activities      Activity[]
+  profileRequests ProfileRequest[]
+  notifications   Notification[]
+  team            Team?       @relation("TeamMembers", fields: [teamId], references: [id])
+  teamsLed        Team[]      @relation("TeamLeaderOf")
+}
+
+model ProfileRequest {
+  id             String   @id @default(cuid())
+  userId         String
+  requestedName  String?
+  requestedEmail String?
+  requestedPhone          String?
+  requestedProfilePicture String?
+  status                  String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  rejectionNote  String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Client {
+  id              String   @id @default(cuid())
+  clientName      String
+  clientShortCode String   @unique
+  bdmId           String
+  totalRevenue    Float    @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  bdm      User      @relation("BdmClients", fields: [bdmId], references: [id])
+  tasks    Task[]
+  invoices Billing[]
+}
+
+model Task {
+  id           String    @id @default(cuid())
+  clientId     String
+  category     String
+  description  String
+  deadline     DateTime
+  assignedById String
+  teamLeaderId String
+  status       String    @default("ASSIGNED") // ASSIGNED | PROCESSING | COMPLETED | ON_HOLD | REVISION
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  client       Client  @relation(fields: [clientId], references: [id])
+  assignedBy   User    @relation("AssignedBy", fields: [assignedById], references: [id])
+  teamLeader   User    @relation("TeamLeader", fields: [teamLeaderId], references: [id])
+  files        File[]
+  invoices     Billing[]
+  activities   Activity[]
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  taskId    String
+  userId    String
+  action    String   // TASK_CREATED | STATUS_CHANGED | FILE_UPLOADED | INVOICE_CREATED | PAYMENT_UPDATED
+  details   String   // e.g. "Status changed from ASSIGNED to PROCESSING"
+  createdAt DateTime @default(now())
+
+  // Relations
+  task Task @relation(fields: [taskId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+}
+
+model File {
+  id            String   @id @default(cuid())
+  taskId        String
+  filePath      String
+  fileName      String   @default("")
+  cloudinaryUrl String?
+  cloudinaryId  String?
+  uploadedBy    String
+  createdAt     DateTime @default(now())
+
+  // Relations
+  task     Task @relation(fields: [taskId], references: [id])
+  uploader User @relation(fields: [uploadedBy], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // TASK_ASSIGNED | STATUS_CHANGED | FILE_UPLOADED | INVOICE_CREATED | PAYMENT_UPDATED | PROFILE_REQUEST | PROFILE_APPROVED | PROFILE_REJECTED
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  leaderId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  leader  User   @relation("TeamLeaderOf", fields: [leaderId], references: [id])
+  members User[] @relation("TeamMembers")
+}
+
+model Billing {
+  id            String   @id @default(cuid())
+  taskId        String
+  clientId      String
+  amount        Float
+  billingStatus String   @default("BILL_PENDING") // BILL_PENDING | INVOICED
+  paymentStatus String   @default("PENDING")      // PENDING | PAID
+  invoiceDate   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  task   Task   @relation(fields: [taskId], references: [id])
+  client Client @relation(fields: [clientId], references: [id])
+}

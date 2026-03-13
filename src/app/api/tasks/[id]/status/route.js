@@ -1,0 +1,122 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+import { sendStatusChangeEmail } from '@/lib/email'
+import { createNotification } from '@/lib/notifications'
+
+const VALID_STATUSES = ['ASSIGNED', 'PROCESSING', 'COMPLETED', 'ON_HOLD', 'REVISION']
+
+// Valid status transitions
+const ALLOWED_TRANSITIONS = {
+  ASSIGNED: ['PROCESSING'],
+  PROCESSING: ['COMPLETED', 'ON_HOLD', 'REVISION'],
+  ON_HOLD: ['PROCESSING'],
+  REVISION: ['PROCESSING'],
+  COMPLETED: [] // final state
+}
+
+// PUT /api/tasks/[id]/status — Update task status (Team Leader)
+export async function PUT(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'team_leader') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const { status } = await req.json()
+
+    if (!status || !VALID_STATUSES.includes(status)) {
+      return NextResponse.json(
+        { error: `Invalid status. Must be one of: ${VALID_STATUSES.join(', ')}` },
+        { status: 400 }
+      )
+    }
+
+    const task = await prisma.task.findUnique({ where: { id } })
+    if (!task) {
+      return NextResponse.json({ error: 'Task not found' }, { status: 404 })
+    }
+
+    if (task.teamLeaderId !== user.id) {
+      return NextResponse.json({ error: 'This task is not assigned to you' }, { status: 403 })
+    }
+
+    // Check valid transition
+    const allowed = ALLOWED_TRANSITIONS[task.status]
+    if (!allowed || !allowed.includes(status)) {
+      return NextResponse.json(
+        { error: `Cannot change status from ${task.status} to ${status}` },
+        { status: 400 }
+      )
+    }
+
+    // Auto-set timestamps
+    const timestamps = {}
+    if (status === 'PROCESSING' && !task.startedAt) {
+      timestamps.startedAt = new Date()
+    }
+    if (status === 'COMPLETED') {
+      timestamps.completedAt = new Date()
+    }
+
+    const updated = await prisma.task.update({
+      where: { id },
+      data: { status, ...timestamps },
+      include: {
+        client: { select: { id: true, clientName: true, clientShortCode: true } },
+        assignedBy: { select: { id: true, name: true } },
+        teamLeader: { select: { id: true, name: true } }
+      }
+    })
+
+    // Log activity
+    await prisma.activity.create({
+      data: {
+        taskId: id,
+        userId: user.id,
+        action: 'STATUS_CHANGED',
+        details: `Status changed from ${task.status} to ${status}`
+      }
+    })
+
+    // In-app notification to BDM
+    createNotification({
+      userId: task.assignedById,
+      type: 'STATUS_CHANGED',
+      title: 'Task Status Updated',
+      message: `${user.name} changed task status from ${task.status} to ${status}`,
+      link: '/bdm/tasks',
+    })
+
+    // Send email notification to BDM (non-blocking)
+    const bdm = await prisma.user.findUnique({
+      where: { id: task.assignedById },
+      select: { email: true, name: true }
+    })
+    if (bdm) {
+      const client = updated.client
+      sendStatusChangeEmail({
+        recipientEmail: bdm.email,
+        recipientName: bdm.name,
+        task: {
+          clientName: client?.clientName || '',
+          category: updated.category || task.category,
+          description: updated.description || task.description,
+          deadline: updated.deadline || task.deadline,
+          teamLeader: updated.teamLeader?.name || '',
+        },
+        oldStatus: task.status,
+        newStatus: status,
+      }).catch(() => {})
+    }
+
+    return NextResponse.json({ task: updated })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
