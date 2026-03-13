@@ -6,6 +6,17 @@ import DeadlineAlerts from '@/components/DeadlineAlerts'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import ExportButton from '@/components/ExportButton'
+
+const EXPORT_COLUMNS = [
+  { label: 'Client', accessor: t => t.client?.clientName || '' },
+  { label: 'Code', accessor: t => t.client?.clientShortCode || '' },
+  { label: 'Category', accessor: t => t.category },
+  { label: 'Team Leader', accessor: t => t.teamLeader?.name || '' },
+  { label: 'Deadline', accessor: t => new Date(t.deadline).toLocaleDateString() },
+  { label: 'Status', accessor: t => t.status },
+  { label: 'Files', accessor: t => t._count?.files || 0 },
+]
 
 const STATUS_COLORS = {
   ASSIGNED: 'bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-300',
@@ -140,12 +151,15 @@ export default function BdmTasksPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">My Tasks</h1>
+        <div className="flex items-center gap-3">
+        <ExportButton columns={EXPORT_COLUMNS} rows={tasks} filename="my-tasks" title="My Tasks Report" />
         <button
           onClick={() => { resetForm(); setShowForm(true) }}
           className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
           <Plus size={16} /> Assign Task
         </button>
+        </div>
       </div>
 
       <DeadlineAlerts tasks={tasks} />

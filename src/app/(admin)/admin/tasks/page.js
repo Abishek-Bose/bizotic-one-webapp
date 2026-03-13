@@ -4,6 +4,19 @@ import { useState, useEffect } from 'react'
 import { Search } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
+import ExportButton from '@/components/ExportButton'
+
+const EXPORT_COLUMNS = [
+  { label: 'Client', accessor: t => t.client?.clientName || '' },
+  { label: 'Code', accessor: t => t.client?.clientShortCode || '' },
+  { label: 'Category', accessor: t => t.category },
+  { label: 'Description', accessor: t => t.description },
+  { label: 'Assigned By', accessor: t => t.assignedBy?.name || '' },
+  { label: 'Team Leader', accessor: t => t.teamLeader?.name || '' },
+  { label: 'Deadline', accessor: t => new Date(t.deadline).toLocaleDateString() },
+  { label: 'Status', accessor: t => t.status },
+  { label: 'Files', accessor: t => t._count?.files || 0 },
+]
 
 const STATUS_COLORS = {
   ASSIGNED: 'bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-300',
@@ -55,6 +68,8 @@ export default function AdminTasksPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">All Tasks</h1>
+        <div className="flex items-center gap-3">
+        <ExportButton columns={EXPORT_COLUMNS} rows={tasks} filename="tasks" title="Tasks Report" />
         <div className="relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
           <input
@@ -63,6 +78,7 @@ export default function AdminTasksPage() {
             onChange={e => setSearch(e.target.value)}
             className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-64"
           />
+        </div>
         </div>
       </div>
 

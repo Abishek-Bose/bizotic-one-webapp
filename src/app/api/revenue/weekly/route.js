@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-// GET /api/revenue/weekly — Weekly revenue summary (Admin only)
+// GET /api/revenue/weekly — Weekly revenue summary (Admin & BDM)
 export async function GET() {
   try {
     const user = await getAuthUser()
@@ -10,7 +10,7 @@ export async function GET() {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (user.role !== 'admin' && user.role !== 'bdm') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -18,11 +18,18 @@ export async function GET() {
     const twelveWeeksAgo = new Date()
     twelveWeeksAgo.setDate(twelveWeeksAgo.getDate() - 84)
 
+    const whereClause = {
+      paymentStatus: 'PAID',
+      invoiceDate: { gte: twelveWeeksAgo }
+    }
+
+    // BDM can only see revenue from their own tasks
+    if (user.role === 'bdm') {
+      whereClause.task = { assignedById: user.id }
+    }
+
     const invoices = await prisma.billing.findMany({
-      where: {
-        paymentStatus: 'PAID',
-        invoiceDate: { gte: twelveWeeksAgo }
-      },
+      where: whereClause,
       select: {
         amount: true,
         invoiceDate: true

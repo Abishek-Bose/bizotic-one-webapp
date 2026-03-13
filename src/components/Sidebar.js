@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck } from 'lucide-react'
+import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
 const adminLinks = [
@@ -13,6 +13,7 @@ const adminLinks = [
   { href: '/admin/tasks', label: 'Tasks', icon: ListTodo },
   { href: '/admin/billing', label: 'Billing', icon: Receipt },
   { href: '/admin/profile-requests', label: 'Profile Requests', icon: ClipboardCheck },
+  { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
   { href: '/admin/profile', label: 'Profile', icon: UserCircle },
 ]
 

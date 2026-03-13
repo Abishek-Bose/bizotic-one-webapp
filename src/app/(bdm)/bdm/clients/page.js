@@ -4,6 +4,15 @@ import { useState, useEffect } from 'react'
 import { Search } from 'lucide-react'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
+import ExportButton from '@/components/ExportButton'
+
+const EXPORT_COLUMNS = [
+  { label: 'Client Name', accessor: c => c.clientName },
+  { label: 'Short Code', accessor: c => c.clientShortCode },
+  { label: 'Projects', accessor: c => c._count?.tasks || 0 },
+  { label: 'Invoices', accessor: c => c._count?.invoices || 0 },
+  { label: 'Revenue', accessor: c => c.totalRevenue || 0 },
+]
 
 export default function BdmClientsPage() {
   const [clients, setClients] = useState([])
@@ -43,6 +52,8 @@ export default function BdmClientsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">My Clients</h1>
+        <div className="flex items-center gap-3">
+        <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="my-clients" title="My Clients Report" />
         <div className="relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
           <input
@@ -51,6 +62,7 @@ export default function BdmClientsPage() {
             onChange={e => setSearch(e.target.value)}
             className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-56 placeholder-zinc-400 dark:placeholder-zinc-500"
           />
+        </div>
         </div>
       </div>
 

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-// GET /api/revenue/by-client — Revenue grouped by client (Admin only)
+// GET /api/revenue/by-client — Revenue grouped by client (Admin & BDM)
 export async function GET() {
   try {
     const user = await getAuthUser()
@@ -10,11 +10,18 @@ export async function GET() {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (user.role !== 'admin' && user.role !== 'bdm') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    const whereClause = {}
+    // BDM can only see their own clients
+    if (user.role === 'bdm') {
+      whereClause.bdmId = user.id
+    }
+
     const clients = await prisma.client.findMany({
+      where: whereClause,
       select: {
         id: true,
         clientName: true,

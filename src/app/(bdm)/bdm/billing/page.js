@@ -5,6 +5,16 @@ import { Plus } from 'lucide-react'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import ExportButton from '@/components/ExportButton'
+
+const EXPORT_COLUMNS = [
+  { label: 'Client', accessor: i => i.client?.clientName || '' },
+  { label: 'Code', accessor: i => i.client?.clientShortCode || '' },
+  { label: 'Task', accessor: i => i.task?.category || '' },
+  { label: 'Amount', accessor: i => i.amount },
+  { label: 'Invoice Date', accessor: i => i.invoiceDate ? new Date(i.invoiceDate).toLocaleDateString() : '' },
+  { label: 'Payment Status', accessor: i => i.paymentStatus },
+]
 
 export default function BdmBillingPage() {
   const [invoices, setInvoices] = useState([])
@@ -95,6 +105,8 @@ export default function BdmBillingPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Billing</h1>
+        <div className="flex items-center gap-3">
+        <ExportButton columns={EXPORT_COLUMNS} rows={invoices} filename="my-billing" title="Billing Report" />
         {completedTasks.length > 0 && (
           <button
             onClick={() => { resetForm(); setShowForm(true) }}
@@ -103,6 +115,7 @@ export default function BdmBillingPage() {
             <Plus size={16} /> Create Invoice
           </button>
         )}
+        </div>
       </div>
 
       {/* Summary */}

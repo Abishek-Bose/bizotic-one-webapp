@@ -5,6 +5,17 @@ import { Check } from 'lucide-react'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import ExportButton from '@/components/ExportButton'
+
+const EXPORT_COLUMNS = [
+  { label: 'Client', accessor: i => i.client?.clientName || '' },
+  { label: 'Code', accessor: i => i.client?.clientShortCode || '' },
+  { label: 'Task', accessor: i => i.task?.category || '' },
+  { label: 'Amount', accessor: i => i.amount },
+  { label: 'Invoice Date', accessor: i => i.invoiceDate ? new Date(i.invoiceDate).toLocaleDateString() : '' },
+  { label: 'Billing Status', accessor: i => i.billingStatus },
+  { label: 'Payment Status', accessor: i => i.paymentStatus },
+]
 
 export default function AdminBillingPage() {
   const [invoices, setInvoices] = useState([])
@@ -67,7 +78,10 @@ export default function AdminBillingPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Billing</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Billing</h1>
+        <ExportButton columns={EXPORT_COLUMNS} rows={invoices} filename="billing" title="Billing Report" />
+      </div>
 
       {/* Summary */}
       <div className="grid grid-cols-3 gap-4">

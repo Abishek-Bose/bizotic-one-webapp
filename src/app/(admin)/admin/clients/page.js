@@ -5,6 +5,15 @@ import { Plus, Pencil, Trash2, Search } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import ExportButton from '@/components/ExportButton'
+
+const EXPORT_COLUMNS = [
+  { label: 'Client Name', accessor: c => c.clientName },
+  { label: 'Short Code', accessor: c => c.clientShortCode },
+  { label: 'BDM', accessor: c => c.bdm?.name || '' },
+  { label: 'Projects', accessor: c => c._count?.tasks || 0 },
+  { label: 'Revenue', accessor: c => c.totalRevenue || 0 },
+]
 
 export default function AdminClientsPage() {
   const [clients, setClients] = useState([])
@@ -115,6 +124,7 @@ export default function AdminClientsPage() {
               className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-56"
             />
           </div>
+        <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="clients" title="Clients Report" />
         <button
           onClick={() => { resetForm(); setShowForm(true) }}
           className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
