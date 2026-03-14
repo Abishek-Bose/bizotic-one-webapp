@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, ShieldBan, ShieldCheck } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
@@ -75,6 +75,23 @@ export default function AdminUsersPage() {
 
     toast.success(editingUser ? 'User updated successfully' : 'User created successfully')
     resetForm()
+    fetchUsers()
+  }
+
+  async function handleToggleBlock(user) {
+    const action = user.isActive ? 'Block' : 'Unblock'
+    if (!confirm(`${action} ${user.name}?`)) return
+    const res = await fetch(`/api/users/${user.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isActive: !user.isActive }),
+    })
+    if (res.ok) {
+      toast.success(`${user.name} ${user.isActive ? 'blocked' : 'unblocked'}`)
+    } else {
+      const data = await res.json()
+      toast.error(data.error || `Failed to ${action.toLowerCase()} user`)
+    }
     fetchUsers()
   }
 
@@ -229,11 +246,18 @@ export default function AdminUsersPage() {
                 </td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${u.isActive ? 'bg-green-50 text-green-700 dark:bg-green-900 dark:text-green-300' : 'bg-red-50 text-red-600 dark:bg-red-900 dark:text-red-300'}`}>
-                    {u.isActive ? 'Active' : 'Inactive'}
+                    {u.isActive ? 'Active' : 'Blocked'}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex justify-end gap-1">
+                    <button
+                      onClick={() => handleToggleBlock(u)}
+                      title={u.isActive ? 'Block user' : 'Unblock user'}
+                      className={`rounded p-1.5 ${u.isActive ? 'text-zinc-400 dark:text-zinc-500 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400' : 'text-red-400 dark:text-red-500 hover:bg-green-50 dark:hover:bg-green-950 hover:text-green-600 dark:hover:text-green-400'}`}
+                    >
+                      {u.isActive ? <ShieldBan size={15} /> : <ShieldCheck size={15} />}
+                    </button>
                     <button onClick={() => handleEdit(u)} className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300">
                       <Pencil size={15} />
                     </button>

@@ -33,6 +33,16 @@ export async function POST(req) {
       )
     }
 
+    // Mark user as online and record time log
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { isOnline: true, lastSeen: new Date() },
+    })
+
+    await prisma.timeLog.create({
+      data: { userId: user.id, action: 'login', timestamp: new Date() },
+    })
+
     const token = signToken({
       id: user.id,
       name: user.name,
@@ -58,9 +68,10 @@ export async function POST(req) {
     })
 
     return response
-  } catch {
+  } catch (err) {
+    console.error('Login error:', err)
     return NextResponse.json(
-      { error: 'Server error' },
+      { error: 'Server error', details: err?.message || String(err) },
       { status: 500 }
     )
   }

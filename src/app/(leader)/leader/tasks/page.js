@@ -250,7 +250,7 @@ export default function LeaderTasksPage() {
                       <input
                         type="file"
                         onChange={e => { setUploadFile(e.target.files[0]); setUploadTaskId(t.id) }}
-                        className="text-xs"
+                        className="text-xs text-zinc-700 dark:text-zinc-300 file:mr-2 file:rounded-md file:border-0 file:bg-zinc-100 file:px-2 file:py-1 file:text-xs file:font-medium file:text-zinc-700 dark:file:bg-zinc-700 dark:file:text-zinc-300"
                       />
                       <button
                         onClick={() => handleFileUpload(t.id)}

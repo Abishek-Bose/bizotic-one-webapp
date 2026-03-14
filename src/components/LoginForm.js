@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation'
 const DASHBOARD_MAP = {
   admin: '/admin/dashboard',
   bdm: '/bdm/dashboard',
-  team_leader: '/leader/tasks',
-  team_member: '/member/tasks',
+  team_leader: '/leader/dashboard',
+  team_member: '/member/dashboard',
 }
 
 export default function LoginForm() {

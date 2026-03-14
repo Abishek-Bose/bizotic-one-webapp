@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { User, Mail, Shield, Calendar, KeyRound, Phone, Hash, Clock, X, Upload, Eye } from 'lucide-react'
 import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
+import ImageCropper from '@/components/ImageCropper'
 
 const ROLE_LABELS = {
   admin: 'Admin',
@@ -27,6 +28,7 @@ export default function ProfilePage() {
   const [cancelling, setCancelling] = useState(false)
   const [uploadingPicture, setUploadingPicture] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [cropSrc, setCropSrc] = useState(null)
   const toast = useToast()
 
   const isAdmin = user?.role === 'admin'
@@ -114,9 +116,10 @@ export default function ProfilePage() {
     setSaving(false)
   }
 
-  async function handlePictureUpload(e) {
+  function handleFileSelect(e) {
     const file = e.target.files?.[0]
     if (!file) return
+    e.target.value = ''
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
     if (!allowedTypes.includes(file.type)) {
@@ -124,14 +127,23 @@ export default function ProfilePage() {
       return
     }
 
-    if (file.size > 150 * 1024) {
-      toast.error('File size must be less than 150KB')
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('File size must be less than 2MB')
       return
     }
 
+    // Read file and open cropper
+    const reader = new FileReader()
+    reader.onload = () => setCropSrc(reader.result)
+    reader.readAsDataURL(file)
+  }
+
+  async function handleCroppedUpload(blob) {
+    setCropSrc(null)
     setUploadingPicture(true)
+
     const formData = new FormData()
-    formData.append('file', file)
+    formData.append('file', blob, 'profile.jpg')
 
     const res = await fetch('/api/auth/profile-picture', { method: 'POST', body: formData })
     const data = await res.json()
@@ -147,7 +159,6 @@ export default function ProfilePage() {
       toast.success(data.message || 'Profile picture submitted for approval')
     }
     setUploadingPicture(false)
-    e.target.value = ''
   }
 
   async function handleCancelRequest() {
@@ -200,14 +211,14 @@ export default function ProfilePage() {
             <div className="mt-3 flex items-center gap-2">
               <label
                 className={`flex items-center gap-1.5 rounded-lg border border-zinc-300 dark:border-zinc-600 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer ${uploadingPicture ? 'opacity-50 pointer-events-none' : ''}`}
-                title="Upload profile picture (max 150KB)"
+                title="Upload profile picture (max 2MB)"
               >
                 <Upload size={14} />
                 {uploadingPicture ? 'Uploading...' : 'Upload'}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={handlePictureUpload}
+                  onChange={handleFileSelect}
                   disabled={uploadingPicture}
                   className="hidden"
                 />
@@ -225,7 +236,7 @@ export default function ProfilePage() {
               )}
             </div>
             <p className="mt-1.5 text-[11px] text-zinc-400 dark:text-zinc-500">
-              {isAdmin ? 'Max 150KB' : 'Max 150KB · Requires approval'}
+              {isAdmin ? 'Max 2MB' : 'Max 2MB · Requires approval'}
             </p>
 
             {/* Preview Modal */}
@@ -252,6 +263,14 @@ export default function ProfilePage() {
                   <p className="mt-2 text-center text-xs text-zinc-500 dark:text-zinc-400">{user.name}</p>
                 </div>
               </div>
+            )}
+            {/* Crop Modal */}
+            {cropSrc && (
+              <ImageCropper
+                imageSrc={cropSrc}
+                onCropDone={handleCroppedUpload}
+                onCancel={() => setCropSrc(null)}
+              />
             )}
             <h2 className="mt-4 text-lg font-bold text-zinc-900 dark:text-zinc-100">{user?.name}</h2>
             <span className="mt-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">

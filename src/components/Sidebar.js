@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText } from 'lucide-react'
+import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText, Clock } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
 const adminLinks = [
@@ -13,6 +13,7 @@ const adminLinks = [
   { href: '/admin/tasks', label: 'Tasks', icon: ListTodo },
   { href: '/admin/billing', label: 'Billing', icon: Receipt },
   { href: '/admin/profile-requests', label: 'Profile Requests', icon: ClipboardCheck },
+  { href: '/admin/time-logs', label: 'Time Logs', icon: Clock },
   { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
   { href: '/admin/profile', label: 'Profile', icon: UserCircle },
 ]
@@ -26,14 +27,18 @@ const bdmLinks = [
 ]
 
 const leaderLinks = [
+  { href: '/leader/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/leader/tasks', label: 'Tasks', icon: ListTodo },
   { href: '/leader/team', label: 'My Team', icon: UsersRound },
+  { href: '/leader/reports', label: 'Reports', icon: FileText },
   { href: '/leader/profile', label: 'Profile', icon: UserCircle },
 ]
 
 const memberLinks = [
+  { href: '/member/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/member/tasks', label: 'Tasks', icon: ListTodo },
   { href: '/member/team', label: 'My Team', icon: UsersRound },
+  { href: '/member/reports', label: 'Reports', icon: FileText },
   { href: '/member/profile', label: 'Profile', icon: UserCircle },
 ]
 
@@ -80,7 +85,7 @@ export default function Sidebar({ role }) {
       {/* Sidebar */}
       <aside className={`fixed left-0 top-0 z-50 flex h-screen w-56 flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-transform duration-200 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-14 items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5">
-          <span className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Bizotic</span>
+          <img src="/logo.png" alt="Bizotic" className="h-12 w-auto dark:invert dark:hue-rotate-180" />
           <button onClick={() => setOpen(false)} className="rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 lg:hidden">
             <X size={18} />
           </button>

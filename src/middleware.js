@@ -62,8 +62,8 @@ function getDashboard(role) {
   const map = {
     admin: '/admin/dashboard',
     bdm: '/bdm/dashboard',
-    team_leader: '/leader/tasks',
-    team_member: '/member/tasks',
+    team_leader: '/leader/dashboard',
+    team_member: '/member/dashboard',
   }
   return map[role] || '/login'
 }

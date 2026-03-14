@@ -9,7 +9,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Bizotic</h1>
+          <img src="/logo.png" alt="Bizotic" className="mx-auto h-24 w-auto dark:invert dark:hue-rotate-180" />
           <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">Sign in to your account</p>
         </div>
 

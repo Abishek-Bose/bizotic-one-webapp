@@ -26,9 +26,9 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Only JPEG, PNG, WebP, and GIF images are allowed' }, { status: 400 })
     }
 
-    // Validate file size (max 150KB)
-    if (file.size > 150 * 1024) {
-      return NextResponse.json({ error: 'File size must be less than 150KB' }, { status: 400 })
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      return NextResponse.json({ error: 'File size must be less than 2MB' }, { status: 400 })
     }
 
     // Upload to Cloudinary
