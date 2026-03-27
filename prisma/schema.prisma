@@ -6,6 +6,35 @@ datasource db {
   provider = "sqlite"
 }
 
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  PARTIALLY_PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum GstType {
+  CGST_SGST
+  IGST
+  EXEMPT
+}
+
+enum DocumentType {
+  SALE_INVOICE
+  ESTIMATE
+  PROFORMA
+  CREDIT_NOTE
+  DELIVERY_CHALLAN
+  SALE_ORDER
+}
+
+enum PaymentDirection {
+  PAYMENT_IN
+  PAYMENT_OUT
+}
+
 model User {
   id              String           @id @default(cuid())
   name            String
@@ -14,6 +43,7 @@ model User {
   role            String           @default("member")
   phone           String?
   employeeId      String?          @unique
+  designation     String?
   teamId          String?
   profilePicture  String?
   isActive        Boolean          @default(true)
@@ -33,6 +63,8 @@ model User {
   timeLogs        TimeLog[]
   teamsLed        Team[]           @relation("TeamLeaderOf")
   team            Team?            @relation("TeamMembers", fields: [teamId], references: [id])
+  createdInvoices Invoice[]        @relation("InvoiceCreator")
+  expenses        Expense[]
 }
 
 model ProfileRequest {
@@ -50,16 +82,27 @@ model ProfileRequest {
 }
 
 model Client {
-  id              String    @id @default(cuid())
-  clientName      String
-  clientShortCode String    @unique
-  bdmId           String
-  totalRevenue    Float     @default(0)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  invoices        Billing[]
-  bdm             User      @relation("BdmClients", fields: [bdmId], references: [id])
-  tasks           Task[]
+  id                  String    @id @default(cuid())
+  clientName          String
+  clientShortCode     String    @unique
+  bdmId               String
+  totalRevenue        Float     @default(0)
+  gstin               String?
+  gstRegistrationType String?
+  state               String?
+  email               String?
+  phone               String?
+  billingAddress      String?
+  shippingAddress     String?
+  creditLimit         Float?
+  openingBalance      Float     @default(0)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  invoices            Billing[]
+  newInvoices         Invoice[]
+  payments            Payment[]
+  bdm                 User      @relation("BdmClients", fields: [bdmId], references: [id])
+  tasks               Task[]
 }
 
 model Task {
@@ -77,6 +120,7 @@ model Task {
   startedAt    DateTime?
   activities   Activity[]
   invoices     Billing[]
+  invoice      Invoice?   @relation("InvoiceTask")
   files        File[]
   teamLeader   User       @relation("TeamLeader", fields: [teamLeaderId], references: [id])
   assignedBy   User       @relation("AssignedBy", fields: [assignedById], references: [id])
@@ -162,4 +206,131 @@ model Billing {
   updatedAt     DateTime  @updatedAt
   client        Client    @relation(fields: [clientId], references: [id])
   task          Task      @relation(fields: [taskId], references: [id])
+}
+
+// ─── Billing Module: New Models ─────────────────────────────────
+
+model ItemCategory {
+  id    String @id @default(cuid())
+  name  String @unique
+  items Item[]
+}
+
+model ItemUnit {
+  id        String @id @default(cuid())
+  name      String @unique
+  shortName String
+  items     Item[]
+}
+
+model Item {
+  id                   String        @id @default(cuid())
+  name                 String
+  type                 String        @default("product")
+  hsnCode              String?
+  unitId               String?
+  categoryId           String?
+  itemCode             String?       @unique
+  imageUrl             String?
+  salePrice            Float         @default(0)
+  salePriceWithTax     Boolean       @default(false)
+  wholesalePrice       Float?
+  purchasePrice        Float         @default(0)
+  purchasePriceWithTax Boolean       @default(false)
+  taxRate              Float         @default(0)
+  stockQty             Float         @default(0)
+  stockValue           Float         @default(0)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  unit                 ItemUnit?     @relation(fields: [unitId], references: [id])
+  category             ItemCategory? @relation(fields: [categoryId], references: [id])
+  invoiceItems         InvoiceItem[]
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique
+  clientId      String
+  createdById   String
+  taskId        String?       @unique
+  documentType  DocumentType  @default(SALE_INVOICE)
+  status        InvoiceStatus @default(DRAFT)
+  gstType       GstType       @default(CGST_SGST)
+  paymentMode   String        @default("credit")
+  stateOfSupply String?
+  subtotal      Float
+  totalGst      Float
+  grandTotal    Float
+  roundOff      Float         @default(0)
+  dueDate       DateTime?
+  invoiceDate   DateTime      @default(now())
+  notes         String?
+  pdfUrl        String?
+  imageUrl      String?
+  items         InvoiceItem[]
+  payments      Payment[]
+  recurring     RecurringInvoice?
+  client        Client        @relation(fields: [clientId], references: [id])
+  createdBy     User          @relation("InvoiceCreator", fields: [createdById], references: [id])
+  task          Task?         @relation("InvoiceTask", fields: [taskId], references: [id])
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model InvoiceItem {
+  id           String  @id @default(cuid())
+  invoiceId    String
+  itemId       String?
+  description  String
+  hsnCode      String?
+  qty          Float
+  unit         String?
+  rate         Float
+  priceWithTax Boolean @default(false)
+  taxPercent   Float   @default(0)
+  cgst         Float   @default(0)
+  sgst         Float   @default(0)
+  igst         Float   @default(0)
+  total        Float
+  invoice      Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  item         Item?   @relation(fields: [itemId], references: [id])
+}
+
+model Payment {
+  id            String           @id @default(cuid())
+  invoiceId     String?
+  clientId      String
+  amount        Float
+  mode          String           @default("cash")
+  direction     PaymentDirection @default(PAYMENT_IN)
+  receiptNo     String?
+  reference     String?
+  description   String?
+  attachmentUrl String?
+  paidAt        DateTime         @default(now())
+  createdAt     DateTime         @default(now())
+  invoice       Invoice?         @relation(fields: [invoiceId], references: [id])
+  client        Client           @relation(fields: [clientId], references: [id])
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  userId      String
+  category    String
+  amount      Float
+  date        DateTime
+  description String?
+  receiptUrl  String?
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model RecurringInvoice {
+  id            String    @id @default(cuid())
+  invoiceId     String    @unique
+  interval      String
+  nextDate      DateTime
+  active        Boolean   @default(true)
+  lastGenerated DateTime?
+  invoice       Invoice   @relation(fields: [invoiceId], references: [id])
 }

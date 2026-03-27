@@ -24,6 +24,7 @@ export async function GET(req, { params }) {
         name: true,
         email: true,
         role: true,
+        designation: true,
         teamId: true,
         isActive: true,
         isDeleted: true,
@@ -113,6 +114,7 @@ export async function PUT(req, { params }) {
         ...(body.isActive !== undefined && { isActive: body.isActive }),
         ...(body.phone !== undefined && { phone: body.phone || null }),
         ...(body.employeeId !== undefined && { employeeId: body.employeeId || null }),
+        ...(body.designation !== undefined && { designation: body.designation || null }),
       },
       select: {
         id: true,
@@ -121,6 +123,7 @@ export async function PUT(req, { params }) {
         phone: true,
         employeeId: true,
         role: true,
+        designation: true,
         teamId: true,
         isActive: true,
         updatedAt: true

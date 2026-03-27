@@ -35,7 +35,7 @@ export default function Header({ user }) {
         </button>
         <NotificationBell />
         <span className="hidden sm:inline rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-          {roleLabels[user?.role] || user?.role}
+          {roleLabels[user?.role] || user?.role}{user?.designation ? ` · ${user.designation}` : ''}
         </span>
         <Link href={profileHref} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
           <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{user?.name}</span>

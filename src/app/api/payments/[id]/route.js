@@ -1,0 +1,129 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+// GET /api/payments/[id] — Get single payment
+export async function GET(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+
+    const payment = await prisma.payment.findUnique({
+      where: { id },
+      include: {
+        client: { select: { id: true, clientName: true, clientShortCode: true } },
+        invoice: { select: { id: true, invoiceNumber: true, grandTotal: true, status: true } },
+      },
+    })
+
+    if (!payment) {
+      return NextResponse.json({ error: 'Payment not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({ payment })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// PUT /api/payments/[id] — Update payment
+export async function PUT(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const body = await req.json()
+
+    const existing = await prisma.payment.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Payment not found' }, { status: 404 })
+    }
+
+    const payment = await prisma.payment.update({
+      where: { id },
+      data: {
+        ...(body.amount !== undefined && { amount: parseFloat(body.amount) }),
+        ...(body.mode !== undefined && { mode: body.mode }),
+        ...(body.reference !== undefined && { reference: body.reference || null }),
+        ...(body.description !== undefined && { description: body.description || null }),
+        ...(body.attachmentUrl !== undefined && { attachmentUrl: body.attachmentUrl || null }),
+        ...(body.paidAt !== undefined && { paidAt: new Date(body.paidAt) }),
+      },
+      include: {
+        client: { select: { id: true, clientName: true } },
+        invoice: { select: { id: true, invoiceNumber: true } },
+      },
+    })
+
+    return NextResponse.json({ payment })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// DELETE /api/payments/[id] — Delete payment (admin only)
+export async function DELETE(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+
+    const existing = await prisma.payment.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Payment not found' }, { status: 404 })
+    }
+
+    await prisma.payment.delete({ where: { id } })
+
+    // If linked to an invoice, recalculate invoice status
+    if (existing.invoiceId) {
+      const invoice = await prisma.invoice.findUnique({
+        where: { id: existing.invoiceId },
+        include: { payments: true },
+      })
+
+      if (invoice) {
+        const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0)
+        let newStatus
+        if (totalPaid <= 0) {
+          newStatus = invoice.status === 'CANCELLED' ? 'CANCELLED' : 'SENT'
+        } else if (totalPaid >= invoice.grandTotal - 0.01) {
+          newStatus = 'PAID'
+        } else {
+          newStatus = 'PARTIALLY_PAID'
+        }
+
+        await prisma.invoice.update({
+          where: { id: existing.invoiceId },
+          data: { status: newStatus },
+        })
+      }
+    }
+
+    return NextResponse.json({ success: true, message: 'Payment deleted' })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

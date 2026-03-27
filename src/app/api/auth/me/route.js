@@ -13,7 +13,7 @@ export async function GET() {
       where: { id: decoded.id },
       select: {
         id: true, name: true, email: true, phone: true, employeeId: true,
-        role: true, teamId: true, profilePicture: true, isActive: true, createdAt: true,
+        role: true, designation: true, teamId: true, profilePicture: true, isActive: true, createdAt: true,
       }
     })
 

@@ -27,7 +27,29 @@ export async function GET(req, { params }) {
           }
         },
         invoices: true,
-        _count: { select: { tasks: true, invoices: true } }
+        newInvoices: {
+          orderBy: { invoiceDate: 'desc' },
+          select: {
+            id: true,
+            invoiceNumber: true,
+            documentType: true,
+            status: true,
+            grandTotal: true,
+            invoiceDate: true,
+          }
+        },
+        payments: {
+          orderBy: { paidAt: 'desc' },
+          select: {
+            id: true,
+            receiptNo: true,
+            amount: true,
+            mode: true,
+            direction: true,
+            paidAt: true,
+          }
+        },
+        _count: { select: { tasks: true, invoices: true, newInvoices: true, payments: true } }
       }
     })
 
@@ -90,6 +112,15 @@ export async function PUT(req, { params }) {
         ...(body.clientName && { clientName: body.clientName }),
         ...(body.clientShortCode && { clientShortCode: body.clientShortCode }),
         ...(body.bdmId && { bdmId: body.bdmId }),
+        ...(body.gstin !== undefined && { gstin: body.gstin || null }),
+        ...(body.gstRegistrationType !== undefined && { gstRegistrationType: body.gstRegistrationType || null }),
+        ...(body.state !== undefined && { state: body.state || null }),
+        ...(body.email !== undefined && { email: body.email || null }),
+        ...(body.phone !== undefined && { phone: body.phone || null }),
+        ...(body.billingAddress !== undefined && { billingAddress: body.billingAddress || null }),
+        ...(body.shippingAddress !== undefined && { shippingAddress: body.shippingAddress || null }),
+        ...(body.creditLimit !== undefined && { creditLimit: body.creditLimit != null ? parseFloat(body.creditLimit) : null }),
+        ...(body.openingBalance !== undefined && { openingBalance: parseFloat(body.openingBalance) || 0 }),
       },
       include: {
         bdm: { select: { id: true, name: true, email: true } }

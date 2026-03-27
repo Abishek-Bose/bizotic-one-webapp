@@ -9,17 +9,32 @@ import Pagination from '@/components/Pagination'
 const ROLES = ['admin', 'bdm', 'team_leader', 'team_member']
 const ROLE_LABELS = { admin: 'Admin', bdm: 'BDM', team_leader: 'Team Leader', team_member: 'Team Member' }
 
+const DESIGNATIONS = {
+  'Technical': ['Lead Developer', 'Full Stack Developer', 'Frontend Developer', 'Backend Developer', 'Mobile Developer', 'DevOps Engineer', 'QA Engineer'],
+  'Creative': ['UI/UX Designer', 'Graphic Designer', 'Video Editor', 'Content Writer'],
+  'Marketing': ['Digital Marketer', 'SEO Specialist', 'Social Media Manager'],
+  'Business': ['Sales Executive', 'HR Manager', 'Accountant', 'Business Analyst', 'Project Manager'],
+  'Other': ['Intern', 'Trainee', 'Other'],
+}
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editingUser, setEditingUser] = useState(null)
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'team_member', teamId: '', phone: '', employeeId: '' })
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'team_member', designation: '', teamId: '', phone: '', employeeId: '' })
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [teams, setTeams] = useState([])
   const toast = useToast()
+
+  async function fetchTeams() {
+    const res = await fetch('/api/teams?limit=100')
+    const data = await res.json()
+    setTeams(data.teams || [])
+  }
 
   async function fetchUsers() {
     const params = new URLSearchParams()
@@ -33,18 +48,18 @@ export default function AdminUsersPage() {
     setLoading(false)
   }
 
-  useEffect(() => { fetchUsers() }, [filter, page])
+  useEffect(() => { fetchUsers(); fetchTeams() }, [filter, page])
   useEffect(() => { setPage(1) }, [filter])
 
   function resetForm() {
-    setForm({ name: '', email: '', password: '', role: 'team_member', teamId: '', phone: '', employeeId: '' })
+    setForm({ name: '', email: '', password: '', role: 'team_member', designation: '', teamId: '', phone: '', employeeId: '' })
     setEditingUser(null)
     setShowForm(false)
     setError('')
   }
 
   function handleEdit(user) {
-    setForm({ name: user.name, email: user.email, password: '', role: user.role, teamId: user.teamId || '', phone: user.phone || '', employeeId: user.employeeId || '' })
+    setForm({ name: user.name, email: user.email, password: '', role: user.role, designation: user.designation || '', teamId: user.teamId || '', phone: user.phone || '', employeeId: user.employeeId || '' })
     setEditingUser(user)
     setShowForm(true)
     setError('')
@@ -56,7 +71,6 @@ export default function AdminUsersPage() {
 
     const body = { ...form }
     if (!body.password && editingUser) delete body.password
-    if (!body.teamId) delete body.teamId
 
     const url = editingUser ? `/api/users/${editingUser.id}` : '/api/users'
     const method = editingUser ? 'PUT' : 'POST'
@@ -188,24 +202,45 @@ export default function AdminUsersPage() {
                 <option key={r} value={r}>{ROLE_LABELS[r]}</option>
               ))}
             </select>
+            <select
+              value={form.designation}
+              onChange={e => setForm({ ...form, designation: e.target.value })}
+              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+            >
+              <option value="">Select Designation (optional)</option>
+              {Object.entries(DESIGNATIONS).map(([group, items]) => (
+                <optgroup key={group} label={group}>
+                  {items.map(d => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
             <input
-              placeholder="Phone (optional)"
+              placeholder="Phone Number"
+              required
               value={form.phone}
               onChange={e => setForm({ ...form, phone: e.target.value })}
               className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
             />
             <input
-              placeholder="Employee ID (optional)"
+              placeholder="Employee ID"
+              required
               value={form.employeeId}
               onChange={e => setForm({ ...form, employeeId: e.target.value })}
               className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
             />
-            <input
-              placeholder="Team ID (optional)"
+            <select
+              required
               value={form.teamId}
               onChange={e => setForm({ ...form, teamId: e.target.value })}
               className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
-            />
+            >
+              <option value="">Select Team</option>
+              {teams.map(t => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
             <div className="flex gap-2">
               <button type="submit" className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200">
                 {editingUser ? 'Update' : 'Create'}
@@ -226,6 +261,7 @@ export default function AdminUsersPage() {
               <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Name</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Email</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Role</th>
+              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Designation</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Team</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Status</th>
               <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Actions</th>
@@ -240,6 +276,9 @@ export default function AdminUsersPage() {
                   <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300">
                     {ROLE_LABELS[u.role] || u.role}
                   </span>
+                </td>
+                <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400 text-xs">
+                  {u.designation || '—'}
                 </td>
                 <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400 text-xs">
                   {u.team?.name || '—'}
@@ -269,7 +308,7 @@ export default function AdminUsersPage() {
               </tr>
             ))}
             {users.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">No users found</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">No users found</td></tr>
             )}
           </tbody>
         </table>

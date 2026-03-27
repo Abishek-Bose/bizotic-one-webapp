@@ -37,6 +37,7 @@ export async function GET(req) {
           phone: true,
           employeeId: true,
           role: true,
+          designation: true,
           teamId: true,
           team: { select: { id: true, name: true } },
           isActive: true,
@@ -68,11 +69,11 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { name, email, password, role, teamId, phone, employeeId } = await req.json()
+    const { name, email, password, role, teamId, phone, employeeId, designation } = await req.json()
 
-    if (!name || !email || !password || !role) {
+    if (!name || !email || !password || !role || !phone || !employeeId || !teamId) {
       return NextResponse.json(
-        { error: 'name, email, password, and role are required' },
+        { error: 'name, email, password, role, phone, employee ID, and team are required' },
         { status: 400 }
       )
     }
@@ -107,9 +108,10 @@ export async function POST(req) {
         email,
         password: hashedPassword,
         role,
-        teamId: teamId || null,
-        phone: phone || null,
-        employeeId: employeeId || null,
+        phone,
+        employeeId,
+        teamId,
+        designation: designation || null,
       },
       select: {
         id: true,
@@ -118,6 +120,7 @@ export async function POST(req) {
         phone: true,
         employeeId: true,
         role: true,
+        designation: true,
         teamId: true,
         isActive: true,
         createdAt: true

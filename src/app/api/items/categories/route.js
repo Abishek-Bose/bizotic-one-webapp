@@ -1,0 +1,63 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+// GET /api/items/categories — List all item categories
+export async function GET() {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const categories = await prisma.itemCategory.findMany({
+      include: { _count: { select: { items: true } } },
+      orderBy: { name: 'asc' },
+    })
+
+    return NextResponse.json({ categories })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// POST /api/items/categories — Create category (Admin only)
+export async function POST(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { name } = await req.json()
+
+    if (!name || !name.trim()) {
+      return NextResponse.json({ error: 'Category name is required' }, { status: 400 })
+    }
+
+    const existing = await prisma.itemCategory.findUnique({
+      where: { name: name.trim() }
+    })
+
+    if (existing) {
+      return NextResponse.json({ error: 'Category already exists' }, { status: 409 })
+    }
+
+    const category = await prisma.itemCategory.create({
+      data: { name: name.trim() },
+      include: { _count: { select: { items: true } } },
+    })
+
+    return NextResponse.json({ category }, { status: 201 })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

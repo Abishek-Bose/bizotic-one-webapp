@@ -74,7 +74,27 @@
       "Bash(git remote:*)",
       "Bash(git push:*)",
       "Bash(npm install:*)",
-      "Bash(git config:*)"
+      "Bash(git config:*)",
+      "Bash(curl -s -X POST http://localhost:3000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@bizotic.com\",\"password\":\"admin123\"}' 2>&1)",
+      "Bash(cd \"C:\\\\Users\\\\GANESH\\\\projects\\\\Bizotic_WebApp\\\\bizotic_webapp\" && node -e \"const { PrismaClient } = require\\('@prisma/client'\\); const p = new PrismaClient\\(\\); p.user.findMany\\({select:{id:true,name:true,email:true,role:true}}\\).then\\(u => { console.log\\(JSON.stringify\\(u,null,2\\)\\); p.\\\\$disconnect\\(\\) }\\)\" 2>&1)",
+      "Bash(cd \"C:\\\\Users\\\\GANESH\\\\projects\\\\Bizotic_WebApp\\\\bizotic_webapp\" && node -e \"const { PrismaClient } = require\\('@prisma/client'\\); const p = new PrismaClient\\(\\); p.user.findMany\\({select:{id:true,name:true,email:true,role:true}}\\).then\\(u => { console.log\\(JSON.stringify\\(u,null,2\\)\\); p['$disconnect']\\(\\) }\\)\" 2>&1)",
+      "Bash(cd \"C:\\\\Users\\\\GANESH\\\\projects\\\\Bizotic_WebApp\\\\bizotic_webapp\" && node -e \"\nconst { PrismaBetterSqlite3 } = require\\('@prisma/adapter-better-sqlite3'\\);\nconst { PrismaClient } = require\\('@prisma/client'\\);\nconst path = require\\('path'\\);\nconst adapter = new PrismaBetterSqlite3\\({ url: 'file:' + path.join\\(process.cwd\\(\\), 'prisma', 'dev.db'\\) }\\);\nconst p = new PrismaClient\\({ adapter }\\);\np.user.findMany\\({select:{id:true,name:true,email:true,role:true}}\\).then\\(u => { console.log\\(JSON.stringify\\(u,null,2\\)\\); process.exit\\(0\\); }\\).catch\\(e => { console.error\\(e\\); process.exit\\(1\\); }\\);\n\" 2>&1)",
+      "Bash(curl -s -X POST http://localhost:3000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@mail\",\"password\":\"admin123\"}' 2>&1)",
+      "Bash(cd \"C:\\\\Users\\\\GANESH\\\\projects\\\\Bizotic_WebApp\\\\bizotic_webapp\" && node -e \"\nconst { PrismaBetterSqlite3 } = require\\('@prisma/adapter-better-sqlite3'\\);\nconst { PrismaClient } = require\\('@prisma/client'\\);\nconst path = require\\('path'\\);\nconst adapter = new PrismaBetterSqlite3\\({ url: 'file:' + path.join\\(process.cwd\\(\\), 'prisma', 'dev.db'\\) }\\);\nconst p = new PrismaClient\\({ adapter }\\);\np.user.findFirst\\({where:{email:'admin@mail'}}\\).then\\(u => { console.log\\(JSON.stringify\\(u,null,2\\)\\); process.exit\\(0\\); }\\).catch\\(e => { console.error\\(e\\); process.exit\\(1\\); }\\);\n\" 2>&1)",
+      "Bash(cd \"C:\\\\Users\\\\GANESH\\\\projects\\\\Bizotic_WebApp\\\\bizotic_webapp\" && node -e \"\nconst bcrypt = require\\('bcryptjs'\\);\nbcrypt.compare\\('admin123', '\\\\$2b\\\\$10\\\\$uGRTdlLkss.VMzJNxsjOIuLzdNrDgFa2cneVBoagnSfwF7wPY7X7m'\\).then\\(r => console.log\\('match:', r\\)\\);\n\" 2>&1)",
+      "Bash(sleep 2 && curl -s -X POST http://localhost:3000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@mail\",\"password\":\"admin123\"}' 2>&1)",
+      "Bash(cd:*)",
+      "Bash(sleep:*)",
+      "Bash(curl:*)",
+      "Bash(taskkill:*)",
+      "Read(//c/Users/GANESH/projects/Bizotic_WebApp/billing structure_UI//**)",
+      "Bash(python -c \":*)",
+      "Bash(python -u -c \":*)",
+      "Bash(wc:*)",
+      "Bash(PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=\"yes\" npx prisma migrate reset --force)",
+      "Bash(node:*)",
+      "Bash(grep -E \"\\\\.\\(js|jsx\\)$\")",
+      "Bash(openspec status:*)"
     ]
   }
 }

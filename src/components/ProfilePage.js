@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { User, Mail, Shield, Calendar, KeyRound, Phone, Hash, Clock, X, Upload, Eye } from 'lucide-react'
+import { User, Mail, Shield, Calendar, KeyRound, Phone, Hash, Clock, X, Upload, Eye, Briefcase } from 'lucide-react'
 import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import ImageCropper from '@/components/ImageCropper'
@@ -273,9 +273,16 @@ export default function ProfilePage() {
               />
             )}
             <h2 className="mt-4 text-lg font-bold text-zinc-900 dark:text-zinc-100">{user?.name}</h2>
-            <span className="mt-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              {ROLE_LABELS[user?.role] || user?.role}
-            </span>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                {ROLE_LABELS[user?.role] || user?.role}
+              </span>
+              {user?.designation && (
+                <span className="rounded-full bg-blue-50 dark:bg-blue-950 px-3 py-1 text-xs font-medium text-blue-700 dark:text-blue-300">
+                  {user.designation}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="mt-6 space-y-3">
@@ -299,6 +306,12 @@ export default function ProfilePage() {
               <Shield size={15} className="text-zinc-400 dark:text-zinc-500" />
               <span className="text-zinc-600 dark:text-zinc-400">{ROLE_LABELS[user?.role]}</span>
             </div>
+            {user?.designation && (
+              <div className="flex items-center gap-3 text-sm">
+                <Briefcase size={15} className="text-zinc-400 dark:text-zinc-500" />
+                <span className="text-zinc-600 dark:text-zinc-400">{user.designation}</span>
+              </div>
+            )}
             <div className="flex items-center gap-3 text-sm">
               <Calendar size={15} className="text-zinc-400 dark:text-zinc-500" />
               <span className="text-zinc-600 dark:text-zinc-400">Joined {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</span>

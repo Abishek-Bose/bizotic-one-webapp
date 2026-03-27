@@ -1,0 +1,80 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+// GET /api/items/units — List all item units
+export async function GET(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { searchParams } = new URL(req.url)
+    const search = searchParams.get('search')
+
+    const where = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { shortName: { contains: search, mode: 'insensitive' } },
+          ],
+        }
+      : {}
+
+    const units = await prisma.itemUnit.findMany({
+      where,
+      include: { _count: { select: { items: true } } },
+      orderBy: { name: 'asc' },
+    })
+
+    return NextResponse.json({ units })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// POST /api/items/units — Create unit (Admin only)
+export async function POST(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { name, shortName } = await req.json()
+
+    if (!name || !name.trim()) {
+      return NextResponse.json({ error: 'Unit name is required' }, { status: 400 })
+    }
+
+    if (!shortName || !shortName.trim()) {
+      return NextResponse.json({ error: 'Short name is required' }, { status: 400 })
+    }
+
+    const existing = await prisma.itemUnit.findUnique({
+      where: { name: name.trim() }
+    })
+
+    if (existing) {
+      return NextResponse.json({ error: 'Unit already exists' }, { status: 409 })
+    }
+
+    const unit = await prisma.itemUnit.create({
+      data: { name: name.trim(), shortName: shortName.trim() },
+      include: { _count: { select: { items: true } } },
+    })
+
+    return NextResponse.json({ unit }, { status: 201 })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

@@ -61,7 +61,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { clientName, clientShortCode, bdmId } = await req.json()
+    const body = await req.json()
+    const { clientName, clientShortCode, bdmId } = body
 
     if (!clientName || !clientShortCode || !bdmId) {
       return NextResponse.json({ error: 'clientName, clientShortCode, and bdmId are required' }, { status: 400 })
@@ -83,7 +84,20 @@ export async function POST(req) {
     }
 
     const client = await prisma.client.create({
-      data: { clientName, clientShortCode, bdmId },
+      data: {
+        clientName,
+        clientShortCode,
+        bdmId,
+        ...(body.gstin != null && { gstin: body.gstin }),
+        ...(body.gstRegistrationType != null && { gstRegistrationType: body.gstRegistrationType }),
+        ...(body.state != null && { state: body.state }),
+        ...(body.email != null && { email: body.email }),
+        ...(body.phone != null && { phone: body.phone }),
+        ...(body.billingAddress != null && { billingAddress: body.billingAddress }),
+        ...(body.shippingAddress != null && { shippingAddress: body.shippingAddress }),
+        ...(body.creditLimit != null && { creditLimit: parseFloat(body.creditLimit) }),
+        ...(body.openingBalance != null && { openingBalance: parseFloat(body.openingBalance) }),
+      },
       include: {
         bdm: { select: { id: true, name: true, email: true } }
       }
