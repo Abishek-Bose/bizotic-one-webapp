@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-// GET /api/revenue/by-client — Revenue grouped by client (Admin & BDM)
+// GET /api/revenue/by-client — Revenue grouped by client
 export async function GET() {
   try {
     const user = await getAuthUser()
@@ -14,58 +14,65 @@ export async function GET() {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const whereClause = {}
-    // BDM can only see their own clients
+    const clientWhere = {}
     if (user.role === 'bdm') {
-      whereClause.bdmId = user.id
+      clientWhere.bdmId = user.id
     }
 
     const clients = await prisma.client.findMany({
-      where: whereClause,
+      where: clientWhere,
       select: {
         id: true,
         clientName: true,
         clientShortCode: true,
         totalRevenue: true,
         bdm: { select: { id: true, name: true } },
-        _count: { select: { tasks: true, invoices: true } },
-        invoices: {
+        _count: { select: { tasks: true } },
+        newInvoices: {
+          where: {
+            documentType: 'SALE_INVOICE',
+            status: { notIn: ['CANCELLED'] },
+          },
           select: {
-            amount: true,
-            paymentStatus: true
-          }
-        }
+            grandTotal: true,
+            status: true,
+            payments: { select: { amount: true } },
+          },
+        },
       },
-      orderBy: { totalRevenue: 'desc' }
+      orderBy: { totalRevenue: 'desc' },
     })
 
     const clientRevenue = clients.map(client => {
-      const paidAmount = client.invoices
-        .filter(inv => inv.paymentStatus === 'PAID')
-        .reduce((sum, inv) => sum + inv.amount, 0)
+      let totalInvoiced = 0
+      let totalPaid = 0
+      let totalOutstanding = 0
 
-      const pendingAmount = client.invoices
-        .filter(inv => inv.paymentStatus === 'PENDING')
-        .reduce((sum, inv) => sum + inv.amount, 0)
+      for (const inv of client.newInvoices) {
+        totalInvoiced += inv.grandTotal
+        const paid = inv.payments.reduce((sum, p) => sum + p.amount, 0)
+        totalPaid += paid
+        totalOutstanding += inv.grandTotal - paid
+      }
 
       return {
-        id: client.id,
+        clientId: client.id,
         clientName: client.clientName,
         clientShortCode: client.clientShortCode,
         bdm: client.bdm,
         totalProjects: client._count.tasks,
-        totalInvoices: client._count.invoices,
-        totalRevenue: client.totalRevenue,
-        paidAmount,
-        pendingAmount
+        totalInvoiced,
+        totalPaid,
+        totalOutstanding,
+        legacyRevenue: client.totalRevenue,
       }
     })
 
     const totals = {
-      totalRevenue: clientRevenue.reduce((sum, c) => sum + c.totalRevenue, 0),
-      totalPaid: clientRevenue.reduce((sum, c) => sum + c.paidAmount, 0),
-      totalPending: clientRevenue.reduce((sum, c) => sum + c.pendingAmount, 0),
-      totalClients: clientRevenue.length
+      totalInvoiced: clientRevenue.reduce((sum, c) => sum + c.totalInvoiced, 0),
+      totalPaid: clientRevenue.reduce((sum, c) => sum + c.totalPaid, 0),
+      totalOutstanding: clientRevenue.reduce((sum, c) => sum + c.totalOutstanding, 0),
+      totalClients: clientRevenue.length,
     }
 
     return NextResponse.json({ clients: clientRevenue, totals })

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-// GET /api/revenue/monthly — Monthly revenue summary (Admin & BDM)
+// GET /api/revenue/monthly — Monthly revenue breakdown for current FY
 export async function GET() {
   try {
     const user = await getAuthUser()
@@ -14,47 +14,69 @@ export async function GET() {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    // Get paid invoices from the last 12 months
-    const twelveMonthsAgo = new Date()
-    twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12)
+    // Current financial year (Apr-Mar)
+    const now = new Date()
+    const fyStart = now.getMonth() >= 3
+      ? new Date(now.getFullYear(), 3, 1)
+      : new Date(now.getFullYear() - 1, 3, 1)
 
-    const whereClause = {
-      paymentStatus: 'PAID',
-      invoiceDate: { gte: twelveMonthsAgo }
+    const where = {
+      documentType: 'SALE_INVOICE',
+      status: { notIn: ['CANCELLED'] },
+      invoiceDate: { gte: fyStart },
     }
 
-    // BDM can only see revenue from their own tasks
+    // BDM sees only own invoices
     if (user.role === 'bdm') {
-      whereClause.task = { assignedById: user.id }
+      where.createdById = user.id
     }
 
-    const invoices = await prisma.billing.findMany({
-      where: whereClause,
-      select: {
-        amount: true,
-        invoiceDate: true
-      },
-      orderBy: { invoiceDate: 'asc' }
+    const invoices = await prisma.invoice.findMany({
+      where,
+      select: { invoiceDate: true, grandTotal: true, status: true },
     })
 
-    // Group by month
-    const monthlyMap = {}
-    for (const inv of invoices) {
-      const date = new Date(inv.invoiceDate)
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-
-      if (!monthlyMap[monthKey]) {
-        monthlyMap[monthKey] = { month: monthKey, revenue: 0, count: 0 }
-      }
-      monthlyMap[monthKey].revenue += inv.amount
-      monthlyMap[monthKey].count += 1
+    // Build 12-month grid
+    const months = {}
+    for (let m = 0; m < 12; m++) {
+      const monthDate = new Date(fyStart)
+      monthDate.setMonth(fyStart.getMonth() + m)
+      const key = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`
+      months[key] = { month: key, totalInvoiced: 0, totalPaid: 0, totalOverdue: 0 }
     }
 
-    const monthly = Object.values(monthlyMap).sort((a, b) => a.month.localeCompare(b.month))
+    for (const inv of invoices) {
+      const d = new Date(inv.invoiceDate)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      if (!months[key]) continue
+      months[key].totalInvoiced += inv.grandTotal
+      if (inv.status === 'PAID') months[key].totalPaid += inv.grandTotal
+      if (inv.status === 'OVERDUE') months[key].totalOverdue += inv.grandTotal
+    }
 
-    const totalRevenue = invoices.reduce((sum, inv) => sum + inv.amount, 0)
+    // Also include legacy billing data
+    const legacyWhere = { invoiceDate: { gte: fyStart } }
+    if (user.role === 'bdm') {
+      legacyWhere.task = { assignedById: user.id }
+    }
 
-    return NextResponse.json({ monthly, totalRevenue })
+    const legacyInvoices = await prisma.billing.findMany({
+      where: legacyWhere,
+      select: { amount: true, invoiceDate: true, paymentStatus: true },
+    })
+
+    for (const inv of legacyInvoices) {
+      if (!inv.invoiceDate) continue
+      const d = new Date(inv.invoiceDate)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      if (!months[key]) continue
+      months[key].totalInvoiced += inv.amount
+      if (inv.paymentStatus === 'PAID') months[key].totalPaid += inv.amount
+    }
+
+    const totalRevenue = Object.values(months).reduce((sum, m) => sum + m.totalInvoiced, 0)
+
+    return NextResponse.json({ months: Object.values(months), totalRevenue })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }

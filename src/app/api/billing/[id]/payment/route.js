@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
+import { logBillingActivity } from '@/lib/billingActivity'
 
 // POST /api/billing/[id]/payment — Record a payment against an invoice
 export async function POST(req, { params }) {
@@ -82,6 +83,12 @@ export async function POST(req, { params }) {
         data: { status: newStatus },
       }),
     ])
+
+    await logBillingActivity(
+      'PAYMENT_RECORDED',
+      `Payment of Rs.${amount.toFixed(2)} via ${mode} recorded for invoice ${invoice.invoiceNumber} (${receiptNo})`,
+      user.id
+    )
 
     // Notify invoice creator
     if (invoice.createdById !== user.id) {

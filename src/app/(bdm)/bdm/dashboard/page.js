@@ -25,6 +25,7 @@ const PROGRESS_COLORS = {
 
 export default function BdmDashboard() {
   const [stats, setStats] = useState(null)
+  const [billingStats, setBillingStats] = useState({ invoiced: 0, collected: 0, outstanding: 0, overdue: 0 })
   const [tasks, setTasks] = useState([])
   const [weekly, setWeekly] = useState([])
   const [monthly, setMonthly] = useState([])
@@ -35,13 +36,14 @@ export default function BdmDashboard() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [clientsRes, tasksRes, billingRes, weeklyRes, monthlyRes, byClientRes] = await Promise.all([
+        const [clientsRes, tasksRes, billingRes, weeklyRes, monthlyRes, byClientRes, invoicesRes] = await Promise.all([
           fetch('/api/clients?limit=1000'),
           fetch('/api/tasks?limit=1000'),
           fetch('/api/billing?limit=1000'),
           fetch('/api/revenue/weekly'),
           fetch('/api/revenue/monthly'),
           fetch('/api/revenue/by-client'),
+          fetch('/api/invoices?limit=500'),
         ])
 
         const clientsData = await clientsRes.json()
@@ -50,6 +52,7 @@ export default function BdmDashboard() {
         const weeklyData = await weeklyRes.json()
         const monthlyData = await monthlyRes.json()
         const byClientData = await byClientRes.json()
+        const invoicesData = invoicesRes.ok ? await invoicesRes.json() : { invoices: [] }
 
         const clients = clientsData.clients || []
         const allTasks = tasksData.tasks || []
@@ -82,6 +85,13 @@ export default function BdmDashboard() {
 
         setWeekly(weeklyData.weekly || [])
         setMonthly(monthlyData.monthly || [])
+        // Billing stats from new Invoice model
+        const newInvoices = invoicesData.invoices || []
+        const totalInvoiced = newInvoices.filter(i => i.status !== 'CANCELLED').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
+        const paidInvoices = newInvoices.filter(i => i.status === 'PAID').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
+        const overdueInvoices = newInvoices.filter(i => i.status === 'OVERDUE').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
+        setBillingStats({ invoiced: totalInvoiced, collected: paidInvoices, outstanding: totalInvoiced - paidInvoices, overdue: overdueInvoices })
+
         setClientRevenue(
           (byClientData.clients || [])
             .filter(c => c.paidAmount > 0 || c.pendingAmount > 0)
@@ -148,6 +158,14 @@ export default function BdmDashboard() {
         <StatsCard label="In Progress" value={stats?.runningTasks || 0} subtitle="Being worked on" />
         <StatsCard label="Completed" value={stats?.completedTasks || 0} />
         <StatsCard label="Pending Bills" value={stats?.pendingBills || 0} />
+      </div>
+
+      {/* Billing Stats */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatsCard label="Total Invoiced" value={`₹${billingStats.invoiced.toLocaleString()}`} />
+        <StatsCard label="Collected" value={`₹${billingStats.collected.toLocaleString()}`} />
+        <StatsCard label="Outstanding" value={`₹${billingStats.outstanding.toLocaleString()}`} />
+        <StatsCard label="Overdue" value={`₹${billingStats.overdue.toLocaleString()}`} />
       </div>
 
       {/* Task Progress Overview */}

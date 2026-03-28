@@ -1,0 +1,463 @@
+'use client'
+
+import { useState, useEffect, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ArrowLeft, Search, Image, FileText } from 'lucide-react'
+import Link from 'next/link'
+import { useToast } from '@/components/Toast'
+import LineItemsEditor from '@/components/billing/LineItemsEditor'
+import { calcInvoiceTotals } from '@/lib/gst'
+
+const INDIAN_STATES = [
+  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
+  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
+  'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
+  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+  'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Puducherry', 'Chandigarh',
+  'Andaman and Nicobar Islands', 'Dadra and Nagar Haveli and Daman and Diu', 'Lakshadweep',
+]
+
+const GST_TYPES = [
+  { value: 'CGST_SGST', label: 'CGST + SGST (Intra-State)' },
+  { value: 'IGST', label: 'IGST (Inter-State)' },
+  { value: 'EXEMPT', label: 'Tax Exempt' },
+]
+
+const DOC_TYPE_CONFIG = {
+  SALE_INVOICE: { label: 'Sale Invoice', numberLabel: 'Invoice Number' },
+  ESTIMATE: { label: 'Estimate / Quotation', numberLabel: 'Reference Number' },
+  PROFORMA: { label: 'Proforma Invoice', numberLabel: 'Proforma Number' },
+  SALE_ORDER: { label: 'Sale Order', numberLabel: 'Order Number' },
+  DELIVERY_CHALLAN: { label: 'Delivery Challan', numberLabel: 'Challan Number' },
+  CREDIT_NOTE: { label: 'Credit Note', numberLabel: 'Credit Note Number' },
+}
+
+export default function NewInvoicePage() {
+  return <Suspense fallback={<div className="flex items-center justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900" /></div>}><NewInvoiceForm /></Suspense>
+}
+
+function NewInvoiceForm() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const toast = useToast()
+
+  const documentType = searchParams.get('type') || 'SALE_INVOICE'
+  const config = DOC_TYPE_CONFIG[documentType] || DOC_TYPE_CONFIG.SALE_INVOICE
+
+  const [form, setForm] = useState({
+    paymentMode: 'credit',
+    clientId: '',
+    clientSearch: '',
+    gstType: 'CGST_SGST',
+    stateOfSupply: '',
+    invoiceDate: new Date().toISOString().split('T')[0],
+    dueDate: '',
+    notes: '',
+    imageUrl: '',
+    roundOff: false,
+  })
+
+  const [invoiceNumber, setInvoiceNumber] = useState('Loading...')
+  const [lineItems, setLineItems] = useState([])
+  const [calculatedItems, setCalculatedItems] = useState([])
+  const [clients, setClients] = useState([])
+  const [showClients, setShowClients] = useState(false)
+  const [selectedClient, setSelectedClient] = useState(null)
+  const [units, setUnits] = useState([])
+  const [saving, setSaving] = useState(false)
+  const [errors, setErrors] = useState({})
+
+  // Fetch invoice number and units on mount
+  useEffect(() => {
+    fetch(`/api/invoices/next-number?type=${documentType}`)
+      .then(r => r.json())
+      .then(d => setInvoiceNumber(d.number || 'N/A'))
+      .catch(() => setInvoiceNumber('N/A'))
+
+    fetch('/api/items/units')
+      .then(r => r.json())
+      .then(d => setUnits(d.units || []))
+      .catch(() => {})
+  }, [documentType])
+
+  const searchClients = async (term) => {
+    setForm(prev => ({ ...prev, clientSearch: term, clientId: '' }))
+    setSelectedClient(null)
+    if (term.length < 2) {
+      setClients([])
+      setShowClients(false)
+      return
+    }
+    try {
+      const res = await fetch(`/api/clients?search=${encodeURIComponent(term)}&limit=8`)
+      const data = await res.json()
+      setClients(data.clients || [])
+      setShowClients(true)
+    } catch {
+      setClients([])
+    }
+  }
+
+  const selectClient = (client) => {
+    setForm(prev => ({
+      ...prev,
+      clientId: client.id,
+      clientSearch: client.clientName,
+      stateOfSupply: client.state || prev.stateOfSupply,
+      gstType: client.state ? 'CGST_SGST' : prev.gstType,
+    }))
+    setSelectedClient(client)
+    setShowClients(false)
+    setErrors(prev => ({ ...prev, client: '' }))
+  }
+
+  // Calculate totals from line items
+  const totals = (() => {
+    if (calculatedItems.length === 0) return { subtotal: 0, totalGst: 0, grandTotal: 0, roundOff: 0 }
+    const items = calculatedItems.map(i => ({
+      rate: parseFloat(i.rate) || 0,
+      qty: parseFloat(i.qty) || 0,
+      taxPercent: parseFloat(i.taxPercent) || 0,
+      priceWithTax: i.priceWithTax || false,
+    }))
+    return calcInvoiceTotals(items, form.gstType, form.roundOff)
+  })()
+
+  const validate = () => {
+    const errs = {}
+    if (!form.clientId) errs.client = 'Please select a party'
+    if (calculatedItems.length === 0 || calculatedItems.every(i => !i.description && !i.rate)) {
+      errs.items = 'Add at least one line item'
+    }
+    setErrors(errs)
+    return Object.keys(errs).length === 0
+  }
+
+  const handleSubmit = async (status = 'DRAFT') => {
+    if (!validate()) return
+    setSaving(true)
+
+    try {
+      const body = {
+        clientId: form.clientId,
+        documentType,
+        status,
+        gstType: form.gstType,
+        paymentMode: form.paymentMode,
+        stateOfSupply: form.stateOfSupply || null,
+        invoiceDate: form.invoiceDate,
+        dueDate: form.dueDate || null,
+        notes: form.notes || null,
+        imageUrl: form.imageUrl || null,
+        roundOff: form.roundOff,
+        items: calculatedItems.map(i => ({
+          itemId: i.itemId || null,
+          description: i.description,
+          hsnCode: i.hsnCode || null,
+          qty: parseFloat(i.qty) || 0,
+          unit: i.unit || null,
+          rate: parseFloat(i.rate) || 0,
+          priceWithTax: i.priceWithTax || false,
+          taxPercent: parseFloat(i.taxPercent) || 0,
+          name: i.description,
+        })),
+      }
+
+      const res = await fetch('/api/invoices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+
+      const data = await res.json()
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to create invoice')
+        return
+      }
+
+      toast.success(`${config.label} created`)
+      router.push(`/admin/billing/${data.invoice.id}`)
+    } catch {
+      toast.error('Network error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/billing"
+            className="rounded-lg p-2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          >
+            <ArrowLeft size={18} />
+          </Link>
+          <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+            Create {config.label}
+          </h1>
+        </div>
+      </div>
+
+      {/* Credit / Cash Toggle */}
+      <div className="flex gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1 w-fit">
+        {['credit', 'cash'].map(t => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setForm(prev => ({ ...prev, paymentMode: t }))}
+            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+              form.paymentMode === t
+                ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-300'
+            }`}
+          >
+            {t.charAt(0).toUpperCase() + t.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left Column — Party */}
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Party Details</h2>
+
+          {/* Party Search */}
+          <div className="relative">
+            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+              Party Name <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <input
+                value={form.clientSearch}
+                onChange={e => searchClients(e.target.value)}
+                placeholder="Search party by name or phone"
+                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-8 pr-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              />
+              <Search size={14} className="absolute left-2.5 top-2.5 text-zinc-400" />
+            </div>
+            {errors.client && <p className="text-xs text-red-500 mt-1">{errors.client}</p>}
+
+            {showClients && clients.length > 0 && (
+              <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg max-h-48 overflow-y-auto">
+                {clients.map(c => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => selectClient(c)}
+                    className="w-full text-left px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                  >
+                    <span className="text-zinc-900 dark:text-zinc-100">{c.clientName}</span>
+                    {c.phone && <span className="text-zinc-400 text-xs ml-2">{c.phone}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Selected client details */}
+          {selectedClient && (
+            <div className="text-xs text-zinc-500 dark:text-zinc-400 space-y-1 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg p-3">
+              {selectedClient.gstin && <p>GSTIN: {selectedClient.gstin}</p>}
+              {selectedClient.phone && <p>Phone: {selectedClient.phone}</p>}
+              {selectedClient.billingAddress && <p>Address: {selectedClient.billingAddress}</p>}
+            </div>
+          )}
+        </div>
+
+        {/* Right Column — Invoice Details */}
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Invoice Details</h2>
+
+          <div className="grid grid-cols-2 gap-4">
+            {/* Invoice Number */}
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">{config.numberLabel}</label>
+              <input
+                value={invoiceNumber}
+                readOnly
+                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-600 dark:text-zinc-400 outline-none"
+              />
+            </div>
+
+            {/* Invoice Date */}
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Date</label>
+              <input
+                type="date"
+                value={form.invoiceDate}
+                onChange={e => setForm(prev => ({ ...prev, invoiceDate: e.target.value }))}
+                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              />
+            </div>
+
+            {/* State of Supply */}
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">State of Supply</label>
+              <select
+                value={form.stateOfSupply}
+                onChange={e => setForm(prev => ({ ...prev, stateOfSupply: e.target.value }))}
+                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              >
+                <option value="">Select State</option>
+                {INDIAN_STATES.map(s => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* GST Type */}
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">GST Type</label>
+              <select
+                value={form.gstType}
+                onChange={e => setForm(prev => ({ ...prev, gstType: e.target.value }))}
+                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              >
+                {GST_TYPES.map(g => (
+                  <option key={g.value} value={g.value}>{g.label}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Due Date */}
+            {documentType === 'SALE_INVOICE' && (
+              <div>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Due Date</label>
+                <input
+                  type="date"
+                  value={form.dueDate}
+                  onChange={e => setForm(prev => ({ ...prev, dueDate: e.target.value }))}
+                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Line Items */}
+      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-4">Line Items</h2>
+        {errors.items && <p className="text-xs text-red-500 mb-3">{errors.items}</p>}
+        <LineItemsEditor
+          items={lineItems}
+          onChange={setCalculatedItems}
+          gstType={form.gstType}
+          units={units}
+        />
+      </div>
+
+      {/* Totals & Options */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left — Description & Image */}
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Description / Notes</label>
+            <textarea
+              value={form.notes}
+              onChange={e => setForm(prev => ({ ...prev, notes: e.target.value }))}
+              rows={3}
+              placeholder="Add notes..."
+              className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none resize-none focus:border-zinc-900 dark:focus:border-zinc-400"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Image URL</label>
+            <div className="flex gap-2">
+              <input
+                value={form.imageUrl}
+                onChange={e => setForm(prev => ({ ...prev, imageUrl: e.target.value }))}
+                placeholder="https://..."
+                className="flex-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              />
+              <button type="button" className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 text-zinc-500">
+                <Image size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right — Totals */}
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+          <div className="space-y-3">
+            <div className="flex justify-between text-sm">
+              <span className="text-zinc-500 dark:text-zinc-400">Subtotal</span>
+              <span className="text-zinc-900 dark:text-zinc-100 font-medium">Rs.{totals.subtotal.toFixed(2)}</span>
+            </div>
+            {form.gstType === 'CGST_SGST' && (
+              <>
+                <div className="flex justify-between text-sm">
+                  <span className="text-zinc-500 dark:text-zinc-400">CGST</span>
+                  <span className="text-zinc-900 dark:text-zinc-100">Rs.{(totals.totalCgst || 0).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-zinc-500 dark:text-zinc-400">SGST</span>
+                  <span className="text-zinc-900 dark:text-zinc-100">Rs.{(totals.totalSgst || 0).toFixed(2)}</span>
+                </div>
+              </>
+            )}
+            {form.gstType === 'IGST' && (
+              <div className="flex justify-between text-sm">
+                <span className="text-zinc-500 dark:text-zinc-400">IGST</span>
+                <span className="text-zinc-900 dark:text-zinc-100">Rs.{(totals.totalIgst || 0).toFixed(2)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-sm">
+              <span className="text-zinc-500 dark:text-zinc-400">Total GST</span>
+              <span className="text-zinc-900 dark:text-zinc-100">Rs.{totals.totalGst.toFixed(2)}</span>
+            </div>
+
+            {/* Round Off */}
+            <div className="flex items-center justify-between border-t border-zinc-200 dark:border-zinc-800 pt-3">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={form.roundOff}
+                  onChange={e => setForm(prev => ({ ...prev, roundOff: e.target.checked }))}
+                  className="rounded border-zinc-300 dark:border-zinc-600"
+                />
+                <span className="text-sm text-zinc-500 dark:text-zinc-400">Round Off</span>
+              </label>
+              {form.roundOff && (
+                <span className="text-sm text-zinc-500">Rs.{totals.roundOff.toFixed(2)}</span>
+              )}
+            </div>
+
+            <div className="flex justify-between border-t border-zinc-200 dark:border-zinc-800 pt-3">
+              <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Grand Total</span>
+              <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Rs.{totals.grandTotal.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex justify-end gap-3 pb-6">
+        <Link
+          href="/admin/billing"
+          className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-5 py-2.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+        >
+          Cancel
+        </Link>
+        <button
+          onClick={() => handleSubmit('DRAFT')}
+          disabled={saving}
+          className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-5 py-2.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700 disabled:opacity-50"
+        >
+          {saving ? 'Saving...' : 'Save as Draft'}
+        </button>
+        <button
+          onClick={() => handleSubmit('SENT')}
+          disabled={saving}
+          className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-5 py-2.5 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+        >
+          {saving ? 'Saving...' : 'Save & Send'}
+        </button>
+      </div>
+    </div>
+  )
+}

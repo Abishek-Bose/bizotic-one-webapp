@@ -1,0 +1,211 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+import { calcInvoiceTotals } from '@/lib/gst'
+import { logBillingActivity } from '@/lib/billingActivity'
+
+// GET /api/invoices/[id] — Get single invoice with all related data
+export async function GET(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+
+    const invoice = await prisma.invoice.findUnique({
+      where: { id },
+      include: {
+        items: {
+          include: {
+            item: { select: { id: true, name: true, hsnCode: true } },
+          },
+          orderBy: { id: 'asc' },
+        },
+        client: true,
+        payments: { orderBy: { paidAt: 'desc' } },
+        createdBy: { select: { id: true, name: true, email: true } },
+      },
+    })
+
+    if (!invoice) {
+      return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
+    }
+
+    // BDM can only view invoices they created
+    if (user.role === 'bdm' && invoice.createdById !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Calculate paid amount and balance
+    const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0)
+    const balance = Math.round((invoice.grandTotal - totalPaid) * 100) / 100
+
+    return NextResponse.json({ invoice, totalPaid, balance })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// PUT /api/invoices/[id] — Update a draft invoice (replace line items, recalc totals)
+export async function PUT(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const existing = await prisma.invoice.findUnique({ where: { id } })
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
+    }
+
+    if (existing.status !== 'DRAFT') {
+      return NextResponse.json({ error: 'Cannot edit a non-draft invoice' }, { status: 400 })
+    }
+
+    if (user.role === 'bdm' && existing.createdById !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const body = await req.json()
+    const {
+      clientId, gstType, paymentMode, stateOfSupply, invoiceDate, dueDate,
+      notes, imageUrl, items, roundOff: applyRoundOff,
+    } = body
+
+    // Build update data for invoice fields
+    const data = {}
+    if (clientId !== undefined) data.clientId = clientId
+    if (gstType !== undefined) data.gstType = gstType
+    if (paymentMode !== undefined) data.paymentMode = paymentMode
+    if (stateOfSupply !== undefined) data.stateOfSupply = stateOfSupply || null
+    if (invoiceDate !== undefined) data.invoiceDate = new Date(invoiceDate)
+    if (dueDate !== undefined) data.dueDate = dueDate ? new Date(dueDate) : null
+    if (notes !== undefined) data.notes = notes || null
+    if (imageUrl !== undefined) data.imageUrl = imageUrl || null
+
+    // If line items provided, replace them and recalculate totals
+    if (items && items.length > 0) {
+      const effectiveGstType = gstType || existing.gstType
+      const shouldRoundOff = applyRoundOff !== undefined ? applyRoundOff : existing.roundOff !== 0
+
+      const { subtotal, totalGst, grandTotal, roundOff, itemDetails } = calcInvoiceTotals(
+        items.map(item => ({
+          rate: parseFloat(item.rate),
+          qty: parseFloat(item.qty),
+          taxPercent: parseFloat(item.taxPercent || 0),
+          priceWithTax: item.priceWithTax || false,
+        })),
+        effectiveGstType,
+        shouldRoundOff
+      )
+
+      data.subtotal = subtotal
+      data.totalGst = totalGst
+      data.grandTotal = grandTotal
+      data.roundOff = roundOff
+
+      // Delete old line items and create new ones in a transaction
+      await prisma.$transaction([
+        prisma.invoiceItem.deleteMany({ where: { invoiceId: id } }),
+        prisma.invoice.update({
+          where: { id },
+          data: {
+            ...data,
+            items: {
+              create: items.map((item, idx) => {
+                const calc = itemDetails[idx]
+                return {
+                  itemId: item.itemId || null,
+                  description: item.description || item.name || '',
+                  hsnCode: item.hsnCode || null,
+                  qty: parseFloat(item.qty),
+                  unit: item.unit || null,
+                  rate: parseFloat(item.rate),
+                  priceWithTax: item.priceWithTax || false,
+                  taxPercent: parseFloat(item.taxPercent || 0),
+                  cgst: calc.cgst,
+                  sgst: calc.sgst,
+                  igst: calc.igst,
+                  total: calc.total,
+                }
+              }),
+            },
+          },
+        }),
+      ])
+    } else if (Object.keys(data).length > 0) {
+      await prisma.invoice.update({ where: { id }, data })
+    }
+
+    // Return updated invoice
+    const invoice = await prisma.invoice.findUnique({
+      where: { id },
+      include: {
+        items: { orderBy: { id: 'asc' } },
+        client: { select: { id: true, clientName: true } },
+        createdBy: { select: { id: true, name: true } },
+      },
+    })
+
+    return NextResponse.json({ invoice })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// DELETE /api/invoices/[id] — Cancel an invoice (soft delete)
+export async function DELETE(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const existing = await prisma.invoice.findUnique({ where: { id } })
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
+    }
+
+    if (existing.status === 'PAID') {
+      return NextResponse.json({ error: 'Cannot cancel a fully paid invoice' }, { status: 400 })
+    }
+
+    if (existing.status === 'CANCELLED') {
+      return NextResponse.json({ error: 'Invoice is already cancelled' }, { status: 400 })
+    }
+
+    if (user.role === 'bdm' && existing.createdById !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    await prisma.invoice.update({
+      where: { id },
+      data: { status: 'CANCELLED' },
+    })
+
+    await logBillingActivity('INVOICE_CANCELLED', `Cancelled invoice ${existing.invoiceNumber}`, user.id)
+
+    return NextResponse.json({ success: true, message: 'Invoice cancelled' })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

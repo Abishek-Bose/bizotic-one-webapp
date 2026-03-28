@@ -9,6 +9,7 @@ import { SkeletonCard, SkeletonChart } from '@/components/Skeleton'
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null)
+  const [billingStats, setBillingStats] = useState({ invoiced: 0, collected: 0, outstanding: 0, overdue: 0 })
   const [tasks, setTasks] = useState([])
   const [weekly, setWeekly] = useState([])
   const [monthly, setMonthly] = useState([])
@@ -17,12 +18,13 @@ export default function AdminDashboard() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [clientsRes, tasksRes, billingRes, weeklyRes, monthlyRes] = await Promise.all([
+        const [clientsRes, tasksRes, billingRes, weeklyRes, monthlyRes, invoicesRes] = await Promise.all([
           fetch('/api/clients?limit=1000'),
           fetch('/api/tasks?limit=1000'),
           fetch('/api/billing?limit=1000'),
           fetch('/api/revenue/weekly'),
           fetch('/api/revenue/monthly'),
+          fetch('/api/invoices?limit=500'),
         ])
 
         const clientsData = await clientsRes.json()
@@ -30,14 +32,27 @@ export default function AdminDashboard() {
         const billingData = await billingRes.json()
         const weeklyData = await weeklyRes.json()
         const monthlyData = await monthlyRes.json()
+        const invoicesData = invoicesRes.ok ? await invoicesRes.json() : { invoices: [] }
 
         const clients = clientsData.clients || []
         const tasks = tasksData.tasks || []
         const invoices = billingData.invoices || []
+        const newInvoices = invoicesData.invoices || []
 
         setTasks(tasks)
         const totalRevenue = invoices.filter(i => i.paymentStatus === 'PAID').reduce((sum, i) => sum + i.amount, 0)
         const pendingBills = invoices.filter(i => i.paymentStatus === 'PENDING').length
+
+        // Calculate billing stats from new Invoice model
+        const totalInvoiced = newInvoices.filter(i => i.status !== 'CANCELLED').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
+        const paidInvoices = newInvoices.filter(i => i.status === 'PAID').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
+        const overdueInvoices = newInvoices.filter(i => i.status === 'OVERDUE').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
+        setBillingStats({
+          invoiced: totalInvoiced,
+          collected: paidInvoices,
+          outstanding: totalInvoiced - paidInvoices,
+          overdue: overdueInvoices,
+        })
         const runningTasks = tasks.filter(t => t.status === 'PROCESSING').length
         const completedTasks = tasks.filter(t => t.status === 'COMPLETED').length
 
@@ -91,6 +106,14 @@ export default function AdminDashboard() {
         <StatsCard label="Running Tasks" value={stats?.runningTasks || 0} />
         <StatsCard label="Completed Tasks" value={stats?.completedTasks || 0} />
         <StatsCard label="Pending Bills" value={stats?.pendingBills || 0} />
+      </div>
+
+      {/* Billing Stats */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatsCard label="Total Invoiced" value={`₹${billingStats.invoiced.toLocaleString()}`} />
+        <StatsCard label="Collected" value={`₹${billingStats.collected.toLocaleString()}`} />
+        <StatsCard label="Outstanding" value={`₹${billingStats.outstanding.toLocaleString()}`} />
+        <StatsCard label="Overdue" value={`₹${billingStats.overdue.toLocaleString()}`} />
       </div>
 
       <DeadlineAlerts tasks={tasks} />

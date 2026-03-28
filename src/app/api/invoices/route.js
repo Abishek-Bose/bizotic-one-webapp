@@ -1,0 +1,196 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+import { generateInvoiceNumber } from '@/lib/invoiceNumber'
+import { calcInvoiceTotals } from '@/lib/gst'
+import { logBillingActivity } from '@/lib/billingActivity'
+import { createNotification } from '@/lib/notifications'
+
+// GET /api/invoices — List invoices (new Invoice model)
+export async function GET(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { searchParams } = new URL(req.url)
+    const status = searchParams.get('status')
+    const documentType = searchParams.get('documentType')
+    const clientId = searchParams.get('clientId')
+    const from = searchParams.get('from')
+    const to = searchParams.get('to')
+    const search = searchParams.get('search')
+    const page = parseInt(searchParams.get('page') || '1', 10)
+    const limit = parseInt(searchParams.get('limit') || '15', 10)
+
+    const where = {}
+
+    if (status) where.status = status
+    if (documentType) where.documentType = documentType
+    if (clientId) where.clientId = clientId
+
+    if (from || to) {
+      where.invoiceDate = {}
+      if (from) where.invoiceDate.gte = new Date(from)
+      if (to) where.invoiceDate.lte = new Date(to + 'T23:59:59.999Z')
+    }
+
+    if (search) {
+      where.OR = [
+        { invoiceNumber: { contains: search } },
+        { client: { clientName: { contains: search } } },
+      ]
+    }
+
+    // BDM sees only invoices for their clients
+    if (user.role === 'bdm') {
+      where.client = { ...where.client, bdmId: user.id }
+    }
+
+    const [invoices, total] = await Promise.all([
+      prisma.invoice.findMany({
+        where,
+        include: {
+          client: { select: { id: true, clientName: true, clientShortCode: true } },
+          createdBy: { select: { id: true, name: true } },
+          _count: { select: { items: true, payments: true } },
+        },
+        orderBy: { invoiceDate: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.invoice.count({ where }),
+    ])
+
+    return NextResponse.json({ invoices, total, page, limit, totalPages: Math.ceil(total / limit) })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// POST /api/invoices — Create a new invoice with line items
+export async function POST(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (!['admin', 'bdm'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const body = await req.json()
+    const {
+      clientId, documentType = 'SALE_INVOICE', gstType = 'CGST_SGST',
+      paymentMode = 'credit', stateOfSupply, invoiceDate, dueDate,
+      notes, imageUrl, items, roundOff: applyRoundOff = false,
+    } = body
+
+    if (!clientId) {
+      return NextResponse.json({ error: 'clientId is required' }, { status: 400 })
+    }
+
+    if (!items || items.length === 0) {
+      return NextResponse.json({ error: 'At least one line item is required' }, { status: 400 })
+    }
+
+    // Verify client exists
+    const client = await prisma.client.findUnique({ where: { id: clientId } })
+    if (!client) {
+      return NextResponse.json({ error: 'Client not found' }, { status: 404 })
+    }
+
+    // Calculate totals
+    const { subtotal, totalGst, grandTotal, roundOff, itemDetails } = calcInvoiceTotals(
+      items.map(item => ({
+        rate: parseFloat(item.rate),
+        qty: parseFloat(item.qty),
+        taxPercent: parseFloat(item.taxPercent || 0),
+        priceWithTax: item.priceWithTax || false,
+      })),
+      gstType,
+      applyRoundOff
+    )
+
+    // Generate invoice number
+    const invoiceNumber = await generateInvoiceNumber(documentType)
+
+    const invoice = await prisma.invoice.create({
+      data: {
+        invoiceNumber,
+        clientId,
+        createdById: user.id,
+        documentType,
+        status: body.status === 'SENT' ? 'SENT' : 'DRAFT',
+        gstType,
+        paymentMode,
+        stateOfSupply: stateOfSupply || null,
+        subtotal,
+        totalGst,
+        grandTotal,
+        roundOff,
+        invoiceDate: invoiceDate ? new Date(invoiceDate) : new Date(),
+        dueDate: dueDate ? new Date(dueDate) : null,
+        notes: notes || null,
+        imageUrl: imageUrl || null,
+        items: {
+          create: items.map((item, idx) => {
+            const calc = itemDetails[idx]
+            return {
+              itemId: item.itemId || null,
+              description: item.description || item.name || '',
+              hsnCode: item.hsnCode || null,
+              qty: parseFloat(item.qty),
+              unit: item.unit || null,
+              rate: parseFloat(item.rate),
+              priceWithTax: item.priceWithTax || false,
+              taxPercent: parseFloat(item.taxPercent || 0),
+              cgst: calc.cgst,
+              sgst: calc.sgst,
+              igst: calc.igst,
+              total: calc.total,
+            }
+          }),
+        },
+      },
+      include: {
+        items: true,
+        client: { select: { id: true, clientName: true } },
+        createdBy: { select: { id: true, name: true } },
+      },
+    })
+
+    await logBillingActivity(
+      'INVOICE_CREATED',
+      `Created ${documentType} ${invoiceNumber} for Rs.${grandTotal.toFixed(2)}`,
+      user.id
+    )
+
+    // Notify admin users about new invoice (if created by BDM)
+    if (user.role === 'bdm') {
+      const admins = await prisma.user.findMany({
+        where: { role: 'admin', isActive: true, isDeleted: false },
+        select: { id: true },
+      })
+      for (const admin of admins) {
+        createNotification({
+          userId: admin.id,
+          type: 'INVOICE_CREATED',
+          title: 'New Invoice Created',
+          message: `${user.name} created ${documentType.replace(/_/g, ' ')} ${invoiceNumber} for Rs.${grandTotal.toFixed(2)} (${client.clientName})`,
+          link: '/admin/billing',
+        })
+      }
+    }
+
+    return NextResponse.json({ invoice }, { status: 201 })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

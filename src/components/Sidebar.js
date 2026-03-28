@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText, Clock, Package } from 'lucide-react'
+import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText, Clock, Package, Wallet } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
 const adminLinks = [
@@ -13,6 +13,7 @@ const adminLinks = [
   { href: '/admin/tasks', label: 'Tasks', icon: ListTodo },
   { href: '/admin/billing', label: 'Billing', icon: Receipt },
   { href: '/admin/items', label: 'Items', icon: Package },
+  { href: '/admin/expenses', label: 'Expenses', icon: Wallet },
   { href: '/admin/profile-requests', label: 'Profile Requests', icon: ClipboardCheck },
   { href: '/admin/time-logs', label: 'Time Logs', icon: Clock },
   { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
@@ -25,6 +26,7 @@ const bdmLinks = [
   { href: '/bdm/clients', label: 'Clients', icon: Building2 },
   { href: '/bdm/billing', label: 'Billing', icon: Receipt },
   { href: '/bdm/items', label: 'Items', icon: Package },
+  { href: '/bdm/expenses', label: 'Expenses', icon: Wallet },
   { href: '/bdm/profile', label: 'Profile', icon: UserCircle },
 ]
 
