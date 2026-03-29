@@ -69,11 +69,11 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { name, email, password, role, teamId, phone, employeeId, designation } = await req.json()
+    const { name, email, password, role, teamId, phone, designation } = await req.json()
 
-    if (!name || !email || !password || !role || !phone || !employeeId || !teamId) {
+    if (!name || !email || !password || !role || !phone) {
       return NextResponse.json(
-        { error: 'name, email, password, role, phone, employee ID, and team are required' },
+        { error: 'name, email, password, role, and phone are required' },
         { status: 400 }
       )
     }
@@ -94,13 +94,14 @@ export async function POST(req) {
 
     const hashedPassword = await bcrypt.hash(password, 10)
 
-    // Check employeeId uniqueness
-    if (employeeId) {
-      const empExists = await prisma.user.findUnique({ where: { employeeId } })
-      if (empExists) {
-        return NextResponse.json({ error: 'Employee ID already in use' }, { status: 409 })
-      }
-    }
+    // Auto-generate serial employee ID (EMP001, EMP002, ...)
+    const lastUser = await prisma.user.findFirst({
+      where: { employeeId: { not: null } },
+      orderBy: { employeeId: 'desc' },
+      select: { employeeId: true },
+    })
+    const lastNum = lastUser?.employeeId ? parseInt(lastUser.employeeId.replace('EMP', ''), 10) : 0
+    const employeeId = `EMP${String((lastNum || 0) + 1).padStart(3, '0')}`
 
     const newUser = await prisma.user.create({
       data: {
@@ -110,8 +111,8 @@ export async function POST(req) {
         role,
         phone,
         employeeId,
-        teamId,
         designation: designation || null,
+        ...(teamId ? { team: { connect: { id: teamId } } } : {}),
       },
       select: {
         id: true,
@@ -128,7 +129,8 @@ export async function POST(req) {
     })
 
     return NextResponse.json({ user: newUser }, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  } catch (err) {
+    console.error('Create user error:', err)
+    return NextResponse.json({ error: 'Server error', details: err?.message || String(err) }, { status: 500 })
   }
 }

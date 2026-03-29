@@ -110,7 +110,7 @@ export async function PUT(req, { params }) {
         ...(body.email && { email: body.email }),
         ...(hashedPassword && { password: hashedPassword }),
         ...(body.role && { role: body.role }),
-        ...(body.teamId !== undefined && { teamId: body.teamId || null }),
+        ...(body.teamId !== undefined && (body.teamId ? { team: { connect: { id: body.teamId } } } : { team: { disconnect: true } })),
         ...(body.isActive !== undefined && { isActive: body.isActive }),
         ...(body.phone !== undefined && { phone: body.phone || null }),
         ...(body.employeeId !== undefined && { employeeId: body.employeeId || null }),

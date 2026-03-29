@@ -94,7 +94,26 @@
       "Bash(PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION=\"yes\" npx prisma migrate reset --force)",
       "Bash(node:*)",
       "Bash(grep -E \"\\\\.\\(js|jsx\\)$\")",
-      "Bash(openspec status:*)"
+      "Bash(openspec status:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(ls -la /c/Users/GANESH/projects/Bizotic_WebApp/bizotic_webapp/src/app/\\\\\\(bdm\\\\\\)/bdm/items/)",
+      "Bash(ls -la /c/Users/GANESH/projects/Bizotic_WebApp/bizotic_webapp/src/app/\\\\\\(bdm\\\\\\)/bdm/billing/)",
+      "Bash(xargs grep:*)",
+      "Bash(grep -r \"puppeteer\\\\|pdf\\\\|jsPDF\\\\|pdfkit\" /c/Users/GANESH/projects/Bizotic_WebApp/bizotic_webapp/src --include=*.js)",
+      "Bash(openspec new:*)",
+      "Bash(openspec instructions:*)",
+      "Bash(gh auth:*)",
+      "Bash(npm list:*)",
+      "Bash(find /c/Users/GANESH/projects/Bizotic_WebApp/bizotic_webapp -name middleware* -type f)",
+      "Bash(find /c/Users/GANESH/projects/Bizotic_WebApp/bizotic_webapp -type f \\\\\\(-name *admin* -o -name *user* -o -name *team* \\\\\\) \\\\\\(-name *.js -o -name *.jsx -o -name *.ts -o -name *.tsx \\\\\\))",
+      "Bash(find /c/Users/GANESH/projects/Bizotic_WebApp/bizotic_webapp/src/app/api -type f -name *users* -o -name *teams*)",
+      "Bash(tasklist)",
+      "Bash(findstr /I node)",
+      "Bash(npm uninstall:*)",
+      "Bash(npx:*)",
+      "WebFetch(domain:neon.com)",
+      "Bash(find /c/Users/GANESH/projects/Bizotic_WebApp/bizotic_webapp -name .env* -o -name *.env*)"
     ]
   }
 }

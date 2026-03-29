@@ -22,7 +22,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editingUser, setEditingUser] = useState(null)
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'team_member', designation: '', teamId: '', phone: '', employeeId: '' })
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'team_member', designation: '', teamId: '', phone: '' })
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -52,14 +52,14 @@ export default function AdminUsersPage() {
   useEffect(() => { setPage(1) }, [filter])
 
   function resetForm() {
-    setForm({ name: '', email: '', password: '', role: 'team_member', designation: '', teamId: '', phone: '', employeeId: '' })
+    setForm({ name: '', email: '', password: '', role: 'team_member', designation: '', teamId: '', phone: '' })
     setEditingUser(null)
     setShowForm(false)
     setError('')
   }
 
   function handleEdit(user) {
-    setForm({ name: user.name, email: user.email, password: '', role: user.role, designation: user.designation || '', teamId: user.teamId || '', phone: user.phone || '', employeeId: user.employeeId || '' })
+    setForm({ name: user.name, email: user.email, password: '', role: user.role, designation: user.designation || '', teamId: user.teamId || '', phone: user.phone || '' })
     setEditingUser(user)
     setShowForm(true)
     setError('')
@@ -223,20 +223,12 @@ export default function AdminUsersPage() {
               onChange={e => setForm({ ...form, phone: e.target.value })}
               className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
             />
-            <input
-              placeholder="Employee ID"
-              required
-              value={form.employeeId}
-              onChange={e => setForm({ ...form, employeeId: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
-            />
             <select
-              required
               value={form.teamId}
               onChange={e => setForm({ ...form, teamId: e.target.value })}
               className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
             >
-              <option value="">Select Team</option>
+              <option value="">Select Team (optional)</option>
               {teams.map(t => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
