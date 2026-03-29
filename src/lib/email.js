@@ -1,37 +1,4 @@
-import nodemailer from 'nodemailer'
-
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: parseInt(process.env.SMTP_PORT || '587'),
-  secure: process.env.SMTP_PORT === '465',
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-})
-
-function isEmailConfigured() {
-  return !!(process.env.SMTP_USER && process.env.SMTP_PASS)
-}
-
-async function sendMail({ to, subject, html }) {
-  if (!isEmailConfigured()) {
-    console.log(`[Email Skipped] To: ${to} | Subject: ${subject}`)
-    return
-  }
-
-  try {
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || 'Bizotic <noreply@bizotic.com>',
-      to,
-      subject,
-      html,
-    })
-    console.log(`[Email Sent] To: ${to} | Subject: ${subject}`)
-  } catch (err) {
-    console.error(`[Email Error] To: ${to} | ${err.message}`)
-  }
-}
+import { sendMail } from '@/lib/ses'
 
 const appUrl = process.env.APP_URL || 'http://localhost:3000'
 

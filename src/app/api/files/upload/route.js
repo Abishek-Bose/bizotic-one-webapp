@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import cloudinary from '@/lib/cloudinary'
+import { uploadToS3, getPublicUrl } from '@/lib/s3'
 import { createNotification } from '@/lib/notifications'
 
 // POST /api/files/upload — Upload file to a task (BDM, Team Leader, Team Member)
@@ -40,34 +40,22 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    // Convert file to buffer and upload to Cloudinary
+    // Convert file to buffer and upload to S3
     const bytes = await file.arrayBuffer()
     const buffer = Buffer.from(bytes)
     const originalName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
 
-    const result = await new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        {
-          folder: `bizotic/tasks/${taskId}`,
-          resource_type: 'auto',
-          public_id: `${Date.now()}_${originalName.replace(/\.[^.]+$/, '')}`,
-        },
-        (error, result) => {
-          if (error) reject(error)
-          else resolve(result)
-        }
-      )
-      stream.end(buffer)
-    })
+    const key = `tasks/${taskId}/${Date.now()}_${originalName}`
+    await uploadToS3(buffer, key, file.type || 'application/octet-stream')
 
     // Save record in DB
     const savedFile = await prisma.file.create({
       data: {
         taskId,
-        filePath: result.secure_url,
+        filePath: key,
         fileName: originalName,
-        cloudinaryUrl: result.secure_url,
-        cloudinaryId: result.public_id,
+        cloudinaryUrl: getPublicUrl(key),
+        cloudinaryId: key,
         uploadedBy: user.id,
       },
       include: {

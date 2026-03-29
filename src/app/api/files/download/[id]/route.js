@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { getSignedDownloadUrl } from '@/lib/s3'
 
-// GET /api/files/download/[id] — Download a file (redirects to Cloudinary URL)
+// GET /api/files/download/[id] — Download a file (redirects to S3 signed URL)
 export async function GET(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -34,10 +35,11 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    // Redirect to Cloudinary URL
-    const downloadUrl = file.cloudinaryUrl || file.filePath
+    // Generate signed URL and redirect
+    const key = file.cloudinaryId || file.filePath
+    const signedUrl = await getSignedDownloadUrl(key, 3600)
 
-    return NextResponse.redirect(downloadUrl)
+    return NextResponse.redirect(signedUrl)
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }

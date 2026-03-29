@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import cloudinary from '@/lib/cloudinary'
+import { uploadToS3, getPublicUrl } from '@/lib/s3'
 
 // GET /api/reports — Get daily reports
 // Team members see their own reports, Team leaders see their team's reports
@@ -83,28 +83,15 @@ export async function POST(req) {
     let screenshotUrl = null
     let screenshotId = null
 
-    // Upload screenshot to Cloudinary if provided
+    // Upload screenshot to S3 if provided
     if (screenshot && screenshot.size > 0) {
       const bytes = await screenshot.arrayBuffer()
       const buffer = Buffer.from(bytes)
 
-      const result = await new Promise((resolve, reject) => {
-        const stream = cloudinary.uploader.upload_stream(
-          {
-            folder: `bizotic/reports/${user.id}`,
-            resource_type: 'image',
-            public_id: `report_${Date.now()}`,
-          },
-          (error, result) => {
-            if (error) reject(error)
-            else resolve(result)
-          }
-        )
-        stream.end(buffer)
-      })
-
-      screenshotUrl = result.secure_url
-      screenshotId = result.public_id
+      const key = `reports/${user.id}/report_${Date.now()}`
+      await uploadToS3(buffer, key, screenshot.type || 'image/png')
+      screenshotUrl = getPublicUrl(key)
+      screenshotId = key
     }
 
     const report = await prisma.dailyReport.create({

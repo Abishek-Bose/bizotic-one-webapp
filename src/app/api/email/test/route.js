@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
-import nodemailer from 'nodemailer'
+import { sendMail } from '@/lib/ses'
 
 // POST /api/email/test — Send a test email (admin only)
 export async function POST(req) {
@@ -10,8 +10,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
     }
 
-    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-      return NextResponse.json({ error: 'SMTP not configured. Set SMTP_USER and SMTP_PASS in .env' }, { status: 400 })
+    if (!process.env.AWS_REGION || !process.env.SES_FROM_EMAIL) {
+      return NextResponse.json({ error: 'Email not configured. Set AWS_REGION and SES_FROM_EMAIL in .env' }, { status: 400 })
     }
 
     const { to } = await req.json()
@@ -19,18 +19,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Recipient email is required' }, { status: 400 })
     }
 
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: process.env.SMTP_PORT === '465',
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    })
-
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || 'Bizotic <noreply@bizotic.com>',
+    await sendMail({
       to,
       subject: 'Bizotic — Test Email',
       html: `

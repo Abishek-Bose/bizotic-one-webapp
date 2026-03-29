@@ -9,11 +9,13 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1019.0",
+    "@aws-sdk/client-ses": "^3.1019.0",
+    "@aws-sdk/s3-request-presigner": "^3.1019.0",
     "@prisma/adapter-neon": "^7.6.0",
     "@prisma/client": "^7.4.2",
     "@react-pdf/renderer": "^4.3.2",
     "bcryptjs": "^3.0.3",
-    "cloudinary": "^2.9.0",
     "clsx": "^2.1.1",
     "jose": "^6.2.1",
     "jsonwebtoken": "^9.0.3",
@@ -22,12 +24,12 @@
     "lucide-react": "^0.577.0",
     "next": "16.1.6",
     "next-auth": "^4.24.13",
-    "nodemailer": "^7.0.13",
     "prisma": "^7.4.2",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-easy-crop": "^5.5.6",
     "recharts": "^3.8.0",
+    "sharp": "^0.34.5",
     "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {

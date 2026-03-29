@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { generateInvoicePdf } from '@/lib/generatePdf'
-import { getTransporter, getFromAddress } from '@/lib/mailer'
+import { sendMailWithAttachment } from '@/lib/ses'
 import { logBillingActivity } from '@/lib/billingActivity'
 import { createNotification } from '@/lib/notifications'
 
@@ -21,9 +21,8 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    const transporter = getTransporter()
-    if (!transporter) {
-      return NextResponse.json({ error: 'Email not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASS environment variables.' }, { status: 500 })
+    if (!process.env.AWS_REGION || !process.env.SES_FROM_EMAIL) {
+      return NextResponse.json({ error: 'Email not configured. Set AWS_REGION and SES_FROM_EMAIL environment variables.' }, { status: 500 })
     }
 
     const { id } = await params
@@ -58,9 +57,8 @@ export async function POST(req, { params }) {
     const filename = `Invoice-${invoice.invoiceNumber.replace(/\//g, '-')}.pdf`
     const docTitle = DOC_TITLES[invoice.documentType] || 'Invoice'
 
-    // Send email
-    await transporter.sendMail({
-      from: getFromAddress(),
+    // Send email via SES
+    await sendMailWithAttachment({
       to: invoice.client.email,
       subject: `${docTitle} ${invoice.invoiceNumber} from Bizotic`,
       html: `

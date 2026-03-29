@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import cloudinary from '@/lib/cloudinary'
+import { uploadToS3, getPublicUrl } from '@/lib/s3'
+import sharp from 'sharp'
 import { createNotification } from '@/lib/notifications'
 
 // POST /api/auth/profile-picture — Upload profile picture
@@ -31,30 +32,18 @@ export async function POST(req) {
       return NextResponse.json({ error: 'File size must be less than 2MB' }, { status: 400 })
     }
 
-    // Upload to Cloudinary
+    // Resize with sharp and upload to S3
     const bytes = await file.arrayBuffer()
     const buffer = Buffer.from(bytes)
 
-    const result = await new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        {
-          folder: 'bizotic/profile-pictures',
-          resource_type: 'image',
-          public_id: `user_${decoded.id}_${Date.now()}`,
-          eager: [
-            { width: 300, height: 300, crop: 'fill', gravity: 'face', quality: 'auto', fetch_format: 'auto' },
-          ],
-        },
-        (error, result) => {
-          if (error) reject(error)
-          else resolve(result)
-        }
-      )
-      stream.end(buffer)
-    })
+    const resizedBuffer = await sharp(buffer)
+      .resize(300, 300, { fit: 'cover' })
+      .webp({ quality: 80 })
+      .toBuffer()
 
-    // Use the eager-transformed URL if available, otherwise fallback to original
-    const imageUrl = result.eager?.[0]?.secure_url || result.secure_url
+    const key = `profile-pictures/user_${decoded.id}_${Date.now()}.webp`
+    await uploadToS3(resizedBuffer, key, 'image/webp')
+    const imageUrl = getPublicUrl(key)
 
     // Admin: direct update
     if (decoded.role === 'admin') {
@@ -123,9 +112,6 @@ export async function POST(req) {
     })
   } catch (err) {
     console.error('Profile picture upload error:', err?.message || err)
-    const message = err?.message?.includes('cloud_name')
-      ? 'Cloudinary configuration error — check your CLOUDINARY_CLOUD_NAME'
-      : err?.message || 'Server error'
-    return NextResponse.json({ error: message }, { status: 500 })
+    return NextResponse.json({ error: err?.message || 'Server error' }, { status: 500 })
   }
 }

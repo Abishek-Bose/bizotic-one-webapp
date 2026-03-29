@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import cloudinary from '@/lib/cloudinary'
+import { deleteFromS3 } from '@/lib/s3'
 
 // GET /api/files/[taskId] — List files for a task
 export async function GET(req, { params }) {
@@ -81,13 +81,12 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    // Delete from Cloudinary if it has a cloudinaryId
+    // Delete from S3 if it has a storage key
     if (file.cloudinaryId) {
       try {
-        await cloudinary.uploader.destroy(file.cloudinaryId, { resource_type: 'raw' })
+        await deleteFromS3(file.cloudinaryId)
       } catch {
-        // Continue even if Cloudinary delete fails
-        console.error('Failed to delete from Cloudinary:', file.cloudinaryId)
+        console.error('Failed to delete from S3:', file.cloudinaryId)
       }
     }
 
