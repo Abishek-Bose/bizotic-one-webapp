@@ -28,6 +28,7 @@ const EXPORT_COLUMNS = [
   { label: 'Payment Mode', accessor: i => i.paymentMode },
   { label: 'Status', accessor: i => i.status },
   { label: 'Amount', accessor: i => i.grandTotal },
+  { label: 'Due Amount', accessor: i => i.dueAmount ?? i.grandTotal },
 ]
 
 export default function AdminBillingPage() {
@@ -99,6 +100,7 @@ export default function AdminBillingPage() {
       type: DOC_TYPE_LABELS[inv.documentType] || inv.documentType,
       paymentMode: inv.paymentMode || '—',
       amount: inv.grandTotal || 0,
+      dueAmount: inv.dueAmount ?? inv.grandTotal ?? 0,
       status: inv.status,
       isNew: true,
     })),
@@ -111,6 +113,7 @@ export default function AdminBillingPage() {
       type: 'Billing',
       paymentMode: '—',
       amount: inv.amount || 0,
+      dueAmount: inv.paymentStatus === 'PAID' ? 0 : (inv.amount || 0),
       status: inv.paymentStatus === 'PAID' ? 'PAID' : 'SENT',
       isNew: false,
     })) : []),
@@ -221,12 +224,13 @@ export default function AdminBillingPage() {
                   <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Payment</th>
                   <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Status</th>
                   <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Amount</th>
+                  <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Due Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {allInvoices.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-zinc-400 dark:text-zinc-500">
+                    <td colSpan={8} className="px-4 py-12 text-center text-zinc-400 dark:text-zinc-500">
                       <FileText size={32} className="mx-auto mb-2" />
                       <p>No invoices found</p>
                     </td>
@@ -255,6 +259,7 @@ export default function AdminBillingPage() {
                         <StatusBadge status={inv.status} />
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-zinc-900 dark:text-zinc-100">₹{inv.amount.toLocaleString()}</td>
+                      <td className={`px-4 py-3 text-right font-medium ${inv.dueAmount > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>₹{inv.dueAmount.toLocaleString()}</td>
                     </tr>
                   ))
                 )}

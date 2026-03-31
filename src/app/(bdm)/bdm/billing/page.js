@@ -23,6 +23,7 @@ const EXPORT_COLUMNS = [
   { label: 'Type', accessor: i => DOC_TYPE_LABELS[i.documentType] || i.documentType },
   { label: 'Status', accessor: i => i.status },
   { label: 'Amount', accessor: i => i.grandTotal },
+  { label: 'Due Amount', accessor: i => i.dueAmount ?? i.grandTotal },
 ]
 
 export default function BdmBillingPage() {
@@ -57,8 +58,8 @@ export default function BdmBillingPage() {
   useEffect(() => { setPage(1) }, [statusFilter, dateFrom, dateTo])
 
   const totalAmount = invoices.reduce((sum, i) => sum + (i.grandTotal || 0), 0)
-  const receivedAmount = invoices.filter(i => i.status === 'PAID').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
-  const balanceAmount = totalAmount - receivedAmount
+  const receivedAmount = invoices.reduce((sum, i) => sum + (i.paidAmount || 0), 0)
+  const balanceAmount = invoices.reduce((sum, i) => sum + (i.dueAmount ?? i.grandTotal ?? 0), 0)
 
   const inputClass = 'rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-2.5 py-1.5 text-xs outline-none focus:border-zinc-900 dark:focus:border-zinc-400'
 
@@ -114,11 +115,12 @@ export default function BdmBillingPage() {
                   <th className="px-4 py-3 text-left font-medium text-zinc-500">Payment</th>
                   <th className="px-4 py-3 text-left font-medium text-zinc-500">Status</th>
                   <th className="px-4 py-3 text-right font-medium text-zinc-500">Amount</th>
+                  <th className="px-4 py-3 text-right font-medium text-zinc-500">Due Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {invoices.length === 0 ? (
-                  <tr><td colSpan={6} className="px-4 py-12 text-center text-zinc-400"><FileText size={32} className="mx-auto mb-2" /><p>No invoices found</p></td></tr>
+                  <tr><td colSpan={7} className="px-4 py-12 text-center text-zinc-400"><FileText size={32} className="mx-auto mb-2" /><p>No invoices found</p></td></tr>
                 ) : invoices.map(inv => (
                   <tr key={inv.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0 hover:bg-zinc-50 dark:hover:bg-zinc-800/30 cursor-pointer transition-colors" onClick={() => window.location.href = `/bdm/billing/${inv.id}`}>
                     <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</td>
@@ -127,6 +129,7 @@ export default function BdmBillingPage() {
                     <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400 capitalize text-xs">{inv.paymentMode || '—'}</td>
                     <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>
                     <td className="px-4 py-3 text-right font-medium text-zinc-900 dark:text-zinc-100">Rs.{(inv.grandTotal || 0).toLocaleString()}</td>
+                    <td className={`px-4 py-3 text-right font-medium ${(inv.dueAmount ?? inv.grandTotal) > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>Rs.{(inv.dueAmount ?? inv.grandTotal ?? 0).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>

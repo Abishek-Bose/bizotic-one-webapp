@@ -58,6 +58,7 @@ export async function GET(req) {
         include: {
           client: { select: { id: true, clientName: true, clientShortCode: true } },
           createdBy: { select: { id: true, name: true } },
+          payments: { select: { amount: true } },
           _count: { select: { items: true, payments: true } },
         },
         orderBy: { invoiceDate: 'desc' },
@@ -67,7 +68,13 @@ export async function GET(req) {
       prisma.invoice.count({ where }),
     ])
 
-    return NextResponse.json({ invoices, total, page, limit, totalPages: Math.ceil(total / limit) })
+    const enriched = invoices.map(inv => {
+      const paidAmount = inv.payments.reduce((sum, p) => sum + p.amount, 0)
+      const dueAmount = Math.round((inv.grandTotal - paidAmount) * 100) / 100
+      return { ...inv, paidAmount, dueAmount }
+    })
+
+    return NextResponse.json({ invoices: enriched, total, page, limit, totalPages: Math.ceil(total / limit) })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
