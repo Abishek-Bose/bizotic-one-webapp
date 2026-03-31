@@ -2,10 +2,11 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Search, Image, FileText } from 'lucide-react'
+import { ArrowLeft, Search, Image, FileText, Plus, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
 import { useToast } from '@/components/Toast'
 import LineItemsEditor from '@/components/billing/LineItemsEditor'
+import AddClientForm from '@/components/billing/AddClientForm'
 import { calcInvoiceTotals } from '@/lib/gst'
 
 const INDIAN_STATES = [
@@ -67,6 +68,9 @@ function NewInvoiceForm() {
   const [units, setUnits] = useState([])
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
+  const [showAddParty, setShowAddParty] = useState(false)
+  const [bdms, setBdms] = useState([])
+  const [recentClients, setRecentClients] = useState([])
 
   // Fetch invoice number and units on mount
   useEffect(() => {
@@ -79,7 +83,29 @@ function NewInvoiceForm() {
       .then(r => r.json())
       .then(d => setUnits(d.units || []))
       .catch(() => {})
+
+    fetch('/api/clients?limit=6')
+      .then(r => r.json())
+      .then(d => setRecentClients(d.clients || []))
+      .catch(() => {})
   }, [documentType])
+
+  const openAddParty = async () => {
+    setShowClients(false)
+    if (bdms.length === 0) {
+      try {
+        const res = await fetch('/api/users?role=bdm')
+        const data = await res.json()
+        setBdms(data.users || [])
+      } catch {}
+    }
+    setShowAddParty(true)
+  }
+
+  const handlePartySaved = (client) => {
+    selectClient(client)
+    setShowAddParty(false)
+  }
 
   const searchClients = async (term) => {
     setForm(prev => ({ ...prev, clientSearch: term, clientId: '' }))
@@ -221,49 +247,120 @@ function NewInvoiceForm() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Column — Party */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Party Details</h2>
-
-          {/* Party Search */}
-          <div className="relative">
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Party Name <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <input
-                value={form.clientSearch}
-                onChange={e => searchClients(e.target.value)}
-                placeholder="Search party by name or phone"
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-8 pr-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
-              />
-              <Search size={14} className="absolute left-2.5 top-2.5 text-zinc-400" />
+        {/* Left Column — Party Details */}
+        <div className={`rounded-xl border p-5 space-y-4 ${selectedClient ? 'border-green-300 dark:border-green-800 bg-white dark:bg-zinc-900' : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'}`}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Party Details</h2>
+              {selectedClient && <CheckCircle2 size={16} className="text-green-500" />}
             </div>
-            {errors.client && <p className="text-xs text-red-500 mt-1">{errors.client}</p>}
-
-            {showClients && clients.length > 0 && (
-              <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg max-h-48 overflow-y-auto">
-                {clients.map(c => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => selectClient(c)}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800"
-                  >
-                    <span className="text-zinc-900 dark:text-zinc-100">{c.clientName}</span>
-                    {c.phone && <span className="text-zinc-400 text-xs ml-2">{c.phone}</span>}
-                  </button>
-                ))}
-              </div>
+            {selectedClient && (
+              <button
+                type="button"
+                onClick={() => { setSelectedClient(null); setForm(prev => ({ ...prev, clientId: '', clientSearch: '' })) }}
+                className="cursor-pointer text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"
+              >
+                Change Party
+              </button>
             )}
           </div>
 
-          {/* Selected client details */}
-          {selectedClient && (
-            <div className="text-xs text-zinc-500 dark:text-zinc-400 space-y-1 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg p-3">
-              {selectedClient.gstin && <p>GSTIN: {selectedClient.gstin}</p>}
-              {selectedClient.phone && <p>Phone: {selectedClient.phone}</p>}
-              {selectedClient.billingAddress && <p>Address: {selectedClient.billingAddress}</p>}
+          {!selectedClient ? (
+            /* Party Search */
+            <div className="space-y-3">
+              <div className="relative">
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                  Party Name <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    value={form.clientSearch}
+                    onChange={e => searchClients(e.target.value)}
+                    placeholder="Search party by name or phone"
+                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-8 pr-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  />
+                  <Search size={14} className="absolute left-2.5 top-2.5 text-zinc-400" />
+                </div>
+                {errors.client && <p className="text-xs text-red-500 mt-1">{errors.client}</p>}
+
+                {showClients && (
+                  <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg max-h-48 overflow-y-auto">
+                    {clients.map(c => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => selectClient(c)}
+                        className="cursor-pointer w-full text-left px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                      >
+                        <span className="text-zinc-900 dark:text-zinc-100">{c.clientName}</span>
+                        {c.phone && <span className="text-zinc-400 text-xs ml-2">{c.phone}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {recentClients.length > 0 && !form.clientSearch && (
+                <div>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500 mb-2">Recent Parties</p>
+                  <div className="flex flex-wrap gap-2">
+                    {recentClients.map(c => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => selectClient(c)}
+                        className="cursor-pointer rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors"
+                      >
+                        {c.clientName} <span className="text-zinc-400 font-mono">{c.clientShortCode}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={openAddParty}
+                className="cursor-pointer w-full flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
+              >
+                <Plus size={14} /> Add New Party
+              </button>
+            </div>
+          ) : (
+            /* Selected Party Full Details */
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{selectedClient.clientName}</h3>
+                {selectedClient.clientShortCode && <span className="text-xs text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded font-mono">{selectedClient.clientShortCode}</span>}
+              </div>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
+                <div>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500">GSTIN</p>
+                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.gstin || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500">Phone</p>
+                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.phone || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500">Email</p>
+                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.email || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500">State</p>
+                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.state || '—'}</p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500">Billing Address</p>
+                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.billingAddress || '—'}</p>
+                </div>
+                {selectedClient.bdm && (
+                  <div>
+                    <p className="text-xs text-zinc-400 dark:text-zinc-500">BDM</p>
+                    <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.bdm.name}</p>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -458,6 +555,14 @@ function NewInvoiceForm() {
           {saving ? 'Saving...' : 'Save & Send'}
         </button>
       </div>
+
+      {showAddParty && (
+        <AddClientForm
+          bdms={bdms}
+          onClose={() => setShowAddParty(false)}
+          onSaved={handlePartySaved}
+        />
+      )}
     </div>
   )
 }
