@@ -24,8 +24,9 @@ export async function GET(req) {
     // Search by client name or short code
     if (search) {
       where.OR = [
-        { clientName: { contains: search } },
-        { clientShortCode: { contains: search } },
+        { clientName: { contains: search, mode: 'insensitive' } },
+        { clientShortCode: { contains: search, mode: 'insensitive' } },
+        { phone: { contains: search } },
       ]
     }
 
