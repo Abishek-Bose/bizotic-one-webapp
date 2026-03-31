@@ -19,7 +19,6 @@ const GST_TYPES = ['Unregistered', 'Registered', 'Composition']
 
 const INITIAL_FORM = {
   clientName: '',
-  clientShortCode: '',
   bdmId: '',
   gstin: '',
   gstRegistrationType: '',
@@ -45,7 +44,6 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
     if (client) {
       setForm({
         clientName: client.clientName || '',
-        clientShortCode: client.clientShortCode || '',
         bdmId: client.bdmId || client.bdm?.id || '',
         gstin: client.gstin || '',
         gstRegistrationType: client.gstRegistrationType || '',
@@ -70,7 +68,6 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
     try {
       const body = {
         clientName: form.clientName.trim(),
-        clientShortCode: form.clientShortCode.trim().toUpperCase(),
         bdmId: form.bdmId,
         gstin: form.gstin.trim() || null,
         gstRegistrationType: form.gstRegistrationType || null,
@@ -155,6 +152,25 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
               />
             </div>
             <div>
+              <label className={labelClass}>
+                Assigned BDM <span className="text-red-500">*</span>
+              </label>
+              <select
+                required
+                value={form.bdmId}
+                onChange={e => set('bdmId', e.target.value)}
+                className={inputClass}
+              >
+                <option value="">Select BDM</option>
+                {bdms.map(b => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
               <label className={labelClass}>GSTIN</label>
               <input
                 value={form.gstin}
@@ -180,7 +196,6 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
             {[
               { key: 'gst', label: 'GST & Address' },
               { key: 'credit', label: 'Credit & Balance' },
-              { key: 'additional', label: 'Additional Fields' },
             ].map(t => (
               <button
                 key={t.key}
@@ -292,42 +307,7 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
             </div>
           )}
 
-          {/* Additional Fields Tab */}
-          {tab === 'additional' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className={labelClass}>
-                  Short Code <span className="text-red-500">*</span>
-                </label>
-                <input
-                  required
-                  value={form.clientShortCode}
-                  onChange={e => set('clientShortCode', e.target.value.toUpperCase())}
-                  placeholder="e.g. ABCM"
-                  className={inputClass}
-                />
-                <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">Unique identifier code for this party</p>
-              </div>
-              <div>
-                <label className={labelClass}>
-                  Assigned BDM <span className="text-red-500">*</span>
-                </label>
-                <select
-                  required
-                  value={form.bdmId}
-                  onChange={e => set('bdmId', e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">Select BDM</option>
-                  {bdms.map(b => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* Footer Buttons */}
+{/* Footer Buttons */}
           <div className="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-800">
             <button
               type="button"

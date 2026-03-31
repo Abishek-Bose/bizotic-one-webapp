@@ -62,20 +62,25 @@ export async function POST(req) {
     }
 
     const body = await req.json()
-    const { clientName, clientShortCode, bdmId } = body
+    const { clientName, bdmId } = body
 
-    if (!clientName || !clientShortCode || !bdmId) {
-      return NextResponse.json({ error: 'clientName, clientShortCode, and bdmId are required' }, { status: 400 })
+    if (!clientName || !bdmId) {
+      return NextResponse.json({ error: 'clientName and bdmId are required' }, { status: 400 })
     }
 
-    // Check if short code already exists
-    const existing = await prisma.client.findUnique({
-      where: { clientShortCode }
+    // Auto-generate serial short code: C0001, C0002, ...
+    const lastClient = await prisma.client.findFirst({
+      where: { clientShortCode: { startsWith: 'C' } },
+      orderBy: { clientShortCode: 'desc' },
+      select: { clientShortCode: true },
     })
 
-    if (existing) {
-      return NextResponse.json({ error: 'Client short code already exists' }, { status: 409 })
+    let nextNum = 1
+    if (lastClient) {
+      const num = parseInt(lastClient.clientShortCode.slice(1), 10)
+      if (!isNaN(num)) nextNum = num + 1
     }
+    const clientShortCode = `C${String(nextNum).padStart(4, '0')}`
 
     // Verify BDM exists and has the bdm role
     const bdm = await prisma.user.findUnique({ where: { id: bdmId } })
