@@ -34,9 +34,9 @@ export default function DashboardShell({ role, children }) {
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
         <Sidebar role={role} />
         <ActiveMembers />
-        <div className="lg:ml-56 lg:mr-56">
+        <div className="md:ml-56 lg:mr-56">
           <Header user={user} />
-          <main className="p-4 pt-14 lg:p-6 lg:pt-6">
+          <main className="p-3 pt-14 md:p-4 md:pt-4 lg:p-6 lg:pt-6">
             {children}
           </main>
         </div>

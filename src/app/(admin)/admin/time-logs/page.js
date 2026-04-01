@@ -66,7 +66,7 @@ export default function TimeLogsPage() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Date navigation */}
-        <div className="flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900">
+        <div className="flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 w-full sm:w-auto">
           <button
             onClick={() => shiftDate(-1)}
             className="p-2 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
@@ -102,12 +102,12 @@ export default function TimeLogsPage() {
         )}
 
         {/* User filter */}
-        <div className="flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2">
+        <div className="flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 w-full sm:w-auto">
           <Filter size={14} className="text-zinc-400" />
           <select
             value={selectedUser}
             onChange={e => setSelectedUser(e.target.value)}
-            className="border-0 bg-transparent text-sm text-zinc-900 dark:text-zinc-100 outline-none [&>option]:bg-white [&>option]:text-zinc-900 dark:[&>option]:bg-zinc-800 dark:[&>option]:text-zinc-100"
+            className="border-0 bg-transparent text-sm text-zinc-900 dark:text-zinc-100 outline-none w-full [&>option]:bg-white [&>option]:text-zinc-900 dark:[&>option]:bg-zinc-800 dark:[&>option]:text-zinc-100"
           >
             <option value="">All Users</option>
             {users.map(u => (
@@ -155,8 +155,8 @@ function UserTimeCard({ group }) {
   return (
     <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
       {/* User header */}
-      <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 px-4 py-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800 px-4 py-3">
+        <div className="flex items-center gap-3 min-w-0">
           {user.profilePicture ? (
             <img src={user.profilePicture} alt={user.name} className="h-9 w-9 rounded-full object-cover" />
           ) : (
@@ -171,7 +171,7 @@ function UserTimeCard({ group }) {
             </p>
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-left sm:text-right pl-12 sm:pl-0">
           {totalTime && (
             <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{totalTime}</p>
           )}

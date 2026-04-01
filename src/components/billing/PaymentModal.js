@@ -137,11 +137,11 @@ export default function PaymentModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl"
+        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-none sm:rounded-xl border-0 sm:border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl mx-2 sm:mx-auto"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-5 py-3.5">
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             {direction === 'IN' ? 'Payment In' : 'Payment Out'}
           </h3>
@@ -150,7 +150,7 @@ export default function PaymentModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4">
           {error && (
             <div className="rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-600 dark:text-red-400">
               {error}
@@ -198,7 +198,7 @@ export default function PaymentModal({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Receipt No */}
             <div>
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Receipt No</label>

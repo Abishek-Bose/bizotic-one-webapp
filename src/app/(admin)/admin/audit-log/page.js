@@ -114,7 +114,7 @@ export default function AuditLogPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Audit Log</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -135,7 +135,7 @@ export default function AuditLogPage() {
 
       {/* Search & Filter Bar */}
       <div className="space-y-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <form onSubmit={handleSearch} className="relative flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
             <input
@@ -162,7 +162,7 @@ export default function AuditLogPage() {
         {/* Expanded Filters */}
         {showFilters && (
           <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 p-4">
-            <div className="min-w-[160px]">
+            <div className="w-full sm:w-auto sm:min-w-[160px]">
               <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Action Type</label>
               <select
                 value={action}

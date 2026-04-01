@@ -62,7 +62,7 @@ export default function MemberTeamPage() {
       <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
         <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{team.name}</h2>
         {team.description && <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{team.description}</p>}
-        <div className="flex items-center gap-4 mt-3">
+        <div className="flex flex-wrap items-center gap-4 mt-3">
           <span className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
             <Users size={15} /> {team.members?.length || 0} members
           </span>

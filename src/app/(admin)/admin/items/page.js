@@ -242,14 +242,14 @@ export default function AdminItemsPage() {
       {(tab === 'PRODUCTS' || tab === 'SERVICES') && (
         <>
           {/* Search + Actions Bar */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="relative">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative w-full sm:w-auto">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
               <input
                 placeholder="Search name, code, HSN..."
                 value={itemSearch}
                 onChange={e => setItemSearch(e.target.value)}
-                className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-56"
+                className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-full sm:w-56"
               />
             </div>
             <div className="flex items-center gap-3">
@@ -343,7 +343,7 @@ export default function AdminItemsPage() {
                   </div>
 
                   {/* Details Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {[
                       { label: 'Sale Price', value: `₹${selectedItem.salePrice}` },
                       { label: 'Purchase Price', value: `₹${selectedItem.purchasePrice}` },
@@ -420,7 +420,7 @@ export default function AdminItemsPage() {
             {catError && (
               <p className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{catError}</p>
             )}
-            <form onSubmit={handleCatSubmit} className="flex gap-3 items-end">
+            <form onSubmit={handleCatSubmit} className="flex flex-col sm:flex-row gap-3 sm:items-end">
               <div className="flex-1">
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Category Name</label>
                 <input
@@ -506,7 +506,7 @@ export default function AdminItemsPage() {
             {unitError && (
               <p className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{unitError}</p>
             )}
-            <form onSubmit={handleUnitSubmit} className="flex gap-3 items-end">
+            <form onSubmit={handleUnitSubmit} className="flex flex-col sm:flex-row gap-3 sm:items-end">
               <div className="flex-1">
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Unit Name</label>
                 <input

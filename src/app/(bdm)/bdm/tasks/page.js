@@ -149,9 +149,9 @@ export default function BdmTasksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">My Tasks</h1>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
         <ExportButton columns={EXPORT_COLUMNS} rows={tasks} filename="my-tasks" title="My Tasks Report" />
         <button
           onClick={() => { resetForm(); setShowForm(true) }}
@@ -171,7 +171,7 @@ export default function BdmTasksPage() {
           placeholder="Search client or category..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-64 placeholder-zinc-400 dark:placeholder-zinc-500"
+          className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-full sm:w-64 placeholder-zinc-400 dark:placeholder-zinc-500"
         />
       </div>
 
@@ -301,7 +301,7 @@ export default function BdmTasksPage() {
                       </button>
                     </div>
                     {uploadTaskId === t.id && (
-                      <div className="mt-2 flex items-center gap-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         <input
                           type="file"
                           onChange={e => setUploadFile(e.target.files[0])}

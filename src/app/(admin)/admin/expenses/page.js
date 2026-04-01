@@ -92,11 +92,11 @@ export default function AdminExpensesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Expenses</h1>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 w-full sm:w-auto"
         >
           <Plus size={16} /> Add Expense
         </button>
@@ -110,14 +110,14 @@ export default function AdminExpensesPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
-        <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} className={inputClass}>
+        <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} className={`${inputClass} w-full sm:w-auto`}>
           <option value="">All Categories</option>
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
-        <div className="flex items-center gap-2 ml-auto">
-          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
+          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={`${inputClass} flex-1 sm:flex-none`} />
           <span className="text-xs text-zinc-400">to</span>
-          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
+          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={`${inputClass} flex-1 sm:flex-none`} />
           {(dateFrom || dateTo) && (
             <button onClick={() => { setDateFrom(''); setDateTo('') }} className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-2 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">Clear</button>
           )}
@@ -127,15 +127,15 @@ export default function AdminExpensesPage() {
       {/* Table */}
       {loading ? <SkeletonTable rows={6} cols={6} /> : (
         <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm min-w-[600px]">
             <thead>
               <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">Date</th>
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">Category</th>
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">Description</th>
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">User</th>
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">Receipt</th>
-                <th className="px-4 py-3 text-right font-medium text-zinc-500">Amount</th>
+                <th className="px-4 py-3 text-left font-medium text-zinc-500 whitespace-nowrap">Date</th>
+                <th className="px-4 py-3 text-left font-medium text-zinc-500 whitespace-nowrap">Category</th>
+                <th className="px-4 py-3 text-left font-medium text-zinc-500 whitespace-nowrap">Description</th>
+                <th className="px-4 py-3 text-left font-medium text-zinc-500 whitespace-nowrap">User</th>
+                <th className="px-4 py-3 text-left font-medium text-zinc-500 whitespace-nowrap">Receipt</th>
+                <th className="px-4 py-3 text-right font-medium text-zinc-500 whitespace-nowrap">Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -162,8 +162,8 @@ export default function AdminExpensesPage() {
 
       {/* Add Expense Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowForm(false)}>
-          <div className="w-full max-w-md rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4" onClick={() => setShowForm(false)}>
+          <div className="w-full max-w-md rounded-t-xl sm:rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5 py-3.5">
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Add Expense</h3>
               <button onClick={() => setShowForm(false)} className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"><X size={18} /></button>
@@ -175,7 +175,7 @@ export default function AdminExpensesPage() {
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Amount <span className="text-red-500">*</span></label>
                   <input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} required className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none" />

@@ -24,8 +24,8 @@ export default function Header({ user }) {
   const { theme, toggleTheme } = useTheme()
 
   return (
-    <header className="flex h-14 items-center justify-end border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 lg:px-6">
-      <div className="flex items-center gap-3">
+    <header className="flex h-14 items-center justify-end border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 pl-12 pr-3 md:pl-4 md:pr-4 lg:px-6">
+      <div className="flex items-center gap-2 md:gap-3 min-w-0">
         <button
           onClick={toggleTheme}
           className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors"
@@ -37,8 +37,8 @@ export default function Header({ user }) {
         <span className="hidden sm:inline rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
           {roleLabels[user?.role] || user?.role}{user?.designation ? ` · ${user.designation}` : ''}
         </span>
-        <Link href={profileHref} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{user?.name}</span>
+        <Link href={profileHref} className="flex items-center gap-2 md:gap-3 hover:opacity-80 transition-opacity min-w-0">
+          <span className="hidden sm:inline truncate max-w-[120px] md:max-w-none text-sm font-medium text-zinc-700 dark:text-zinc-300">{user?.name}</span>
           {user?.profilePicture ? (
             <img
               src={user.profilePicture}

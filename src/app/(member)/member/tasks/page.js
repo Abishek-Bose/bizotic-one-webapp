@@ -95,7 +95,7 @@ export default function MemberTasksPage() {
     return (
       <div className="space-y-6">
         <div className="h-6 w-28 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
         <SkeletonTable rows={4} cols={5} />
@@ -108,7 +108,7 @@ export default function MemberTasksPage() {
       <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">My Tasks</h1>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
           <p className="text-sm text-zinc-500 dark:text-zinc-400">Total Tasks</p>
           <p className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{tasks.length}</p>
@@ -132,7 +132,7 @@ export default function MemberTasksPage() {
           placeholder="Search client or category..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-64 placeholder-zinc-400 dark:placeholder-zinc-500"
+          className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-full sm:w-64 placeholder-zinc-400 dark:placeholder-zinc-500"
         />
       </div>
 
@@ -164,13 +164,13 @@ export default function MemberTasksPage() {
                 onClick={() => toggleExpand(t.id)}
               >
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className="font-medium text-zinc-900 dark:text-zinc-100">{t.client?.clientName}</span>
                     <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-xs font-mono text-zinc-500 dark:text-zinc-400">{t.client?.clientShortCode}</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[t.status]}`}>{t.status}</span>
                   </div>
                   <p className="text-sm text-zinc-700 dark:text-zinc-300"><span className="font-medium">{t.category}</span> — {t.description}</p>
-                  <div className="mt-1 flex items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
                     <span>Leader: {t.teamLeader?.name}</span>
                     <span className={isOverdue ? 'font-medium text-red-600 dark:text-red-400' : ''}>
                       Deadline: {new Date(t.deadline).toLocaleDateString()}
@@ -192,7 +192,7 @@ export default function MemberTasksPage() {
                   {t.status !== 'COMPLETED' && (
                     <div className="mb-4">
                       <p className="mb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">Upload Work</p>
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
                         <input
                           type="file"
                           onChange={e => { setUploadFile(e.target.files[0]); setUploadTaskId(t.id) }}

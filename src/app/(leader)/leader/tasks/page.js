@@ -164,7 +164,7 @@ export default function LeaderTasksPage() {
           placeholder="Search client or category..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-64 placeholder-zinc-400 dark:placeholder-zinc-500"
+          className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-full sm:w-64 placeholder-zinc-400 dark:placeholder-zinc-500"
         />
       </div>
 
@@ -192,15 +192,15 @@ export default function LeaderTasksPage() {
           return (
             <div key={t.id} className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
               {/* Task Header */}
-              <div className="flex items-center justify-between px-5 py-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-4 gap-3">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className="font-medium text-zinc-900 dark:text-zinc-100">{t.client?.clientName}</span>
                     <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-xs font-mono text-zinc-500 dark:text-zinc-400">{t.client?.clientShortCode}</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[t.status]}`}>{t.status}</span>
                   </div>
                   <p className="text-sm text-zinc-700 dark:text-zinc-300"><span className="font-medium">{t.category}</span> — {t.description}</p>
-                  <div className="mt-1 flex items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
                     <span>Assigned by: {t.assignedBy?.name}</span>
                     <span className={isOverdue ? 'font-medium text-red-600 dark:text-red-400' : ''}>
                       Deadline: {new Date(t.deadline).toLocaleDateString()}
@@ -210,7 +210,7 @@ export default function LeaderTasksPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 ml-4">
+                <div className="flex flex-wrap items-center gap-2 sm:ml-4">
                   {/* Status Change Buttons */}
                   {nextStatuses.map(status => (
                     <button
@@ -246,7 +246,7 @@ export default function LeaderTasksPage() {
                 <div className="border-t border-zinc-100 dark:border-zinc-800 px-5 py-4">
                   {/* Upload */}
                   <div className="mb-4">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <input
                         type="file"
                         onChange={e => { setUploadFile(e.target.files[0]); setUploadTaskId(t.id) }}

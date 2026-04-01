@@ -77,7 +77,7 @@ export default function ProfileRequestsPage() {
       <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Profile Requests</h1>
 
       {/* Status Filter */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {['', 'PENDING', 'APPROVED', 'REJECTED'].map(s => (
           <button
             key={s}
@@ -91,15 +91,15 @@ export default function ProfileRequestsPage() {
 
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm min-w-[700px]">
           <thead>
             <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">User</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Role</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Requested Changes</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Submitted</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Status</th>
-              <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Actions</th>
+              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">User</th>
+              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Role</th>
+              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Requested Changes</th>
+              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Submitted</th>
+              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Status</th>
+              <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody>

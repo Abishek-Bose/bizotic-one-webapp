@@ -73,7 +73,7 @@ export default function Sidebar({ role }) {
       {/* Mobile toggle button */}
       <button
         onClick={() => setOpen(true)}
-        className="fixed left-4 top-3.5 z-40 rounded-lg bg-white dark:bg-zinc-900 p-1.5 shadow border border-zinc-200 dark:border-zinc-700 lg:hidden"
+        className="fixed left-4 top-3.5 z-40 rounded-lg bg-white dark:bg-zinc-900 p-1.5 shadow border border-zinc-200 dark:border-zinc-700 md:hidden"
       >
         <Menu size={20} className="text-zinc-700 dark:text-zinc-300" />
       </button>
@@ -81,16 +81,16 @@ export default function Sidebar({ role }) {
       {/* Overlay */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/30 md:hidden"
           onClick={() => setOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <aside className={`fixed left-0 top-0 z-50 flex h-screen w-56 flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-transform duration-200 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed left-0 top-0 z-50 flex h-screen w-56 flex-col border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-transform duration-200 md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-14 items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5">
           <img src="/logo.png" alt="Bizotic" className="h-12 w-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] dark:invert dark:hue-rotate-180 dark:drop-shadow-[0_2px_4px_rgba(255,255,255,0.3)]" />
-          <button onClick={() => setOpen(false)} className="rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 lg:hidden">
+          <button onClick={() => setOpen(false)} className="rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 md:hidden">
             <X size={18} />
           </button>
         </div>
@@ -103,7 +103,7 @@ export default function Sidebar({ role }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 md:py-2 text-sm font-medium transition-colors min-h-[44px] md:min-h-0 ${
                   active
                     ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
                     : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100'
@@ -119,7 +119,7 @@ export default function Sidebar({ role }) {
         <div className="border-t border-zinc-200 dark:border-zinc-800 px-3 py-4">
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 transition-colors hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 md:py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 transition-colors hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 min-h-[44px] md:min-h-0"
           >
             <LogOut size={18} />
             Sign out

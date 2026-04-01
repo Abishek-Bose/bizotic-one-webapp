@@ -86,7 +86,7 @@ export default function MemberReportsPage() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Daily Reports</h1>
         <button
           onClick={() => setShowForm(!showForm)}
@@ -128,7 +128,7 @@ export default function MemberReportsPage() {
             <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
               Screenshot <span className="text-zinc-400">(optional)</span>
             </label>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700">
                 <Image size={16} />
                 {screenshot ? screenshot.name : 'Choose file'}

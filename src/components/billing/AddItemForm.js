@@ -117,11 +117,11 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl"
+        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-none sm:rounded-xl border-0 sm:border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl mx-2 sm:mx-auto"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-5 py-3.5">
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             {isEdit ? 'Edit Item' : 'Add New Item'}
           </h3>
@@ -130,7 +130,7 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-5">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 sm:space-y-5">
           {error && (
             <div className="rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-600 dark:text-red-400">
               {error}

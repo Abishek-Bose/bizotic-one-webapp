@@ -176,7 +176,7 @@ export default function AdminClientsPage() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Parties</h1>
         <div className="flex items-center gap-3">
           <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="clients" title="Clients Report" />
@@ -258,8 +258,8 @@ export default function AdminClientsPage() {
           ) : clientDetail ? (
             <div className="flex flex-col h-full overflow-y-auto">
               {/* Party Header */}
-              <div className="p-5 border-b border-zinc-200 dark:border-zinc-800">
-                <div className="flex items-start justify-between">
+              <div className="p-4 sm:p-5 border-b border-zinc-200 dark:border-zinc-800">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{clientDetail.clientName}</h2>
                     <p className="text-sm text-zinc-500 dark:text-zinc-500 mt-0.5">
@@ -339,7 +339,7 @@ export default function AdminClientsPage() {
               </div>
 
               {/* Summary Cards */}
-              <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="rounded-lg bg-zinc-50 dark:bg-zinc-800/50 p-3">
                   <p className="text-xs text-zinc-500 dark:text-zinc-500">Revenue</p>
                   <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100 mt-1">₹{(clientDetail.totalRevenue || 0).toLocaleString()}</p>
