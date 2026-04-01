@@ -21,8 +21,10 @@ export function exportCSV(columns, rows, filename) {
 
 // --- PDF Export ---
 export async function exportPDF(columns, rows, filename, title) {
-  const { default: jsPDF } = await import('jspdf')
-  await import('jspdf-autotable')
+  const jspdfModule = await import('jspdf')
+  const jsPDF = jspdfModule.jsPDF || jspdfModule.default
+  const autoTableModule = await import('jspdf-autotable')
+  const autoTable = autoTableModule.default || autoTableModule.applyPlugin || autoTableModule
 
   const doc = new jsPDF({ orientation: columns.length > 5 ? 'landscape' : 'portrait' })
 
@@ -41,15 +43,27 @@ export async function exportPDF(columns, rows, filename, title) {
     columns.map(c => String(c.accessor(row) ?? ''))
   )
 
-  doc.autoTable({
-    head,
-    body,
-    startY: 30,
-    styles: { fontSize: 8, cellPadding: 2 },
-    headStyles: { fillColor: [24, 24, 27], textColor: [255, 255, 255], fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [248, 248, 248] },
-    margin: { left: 14, right: 14 },
-  })
+  if (typeof autoTable === 'function') {
+    autoTable(doc, {
+      head,
+      body,
+      startY: 30,
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [24, 24, 27], textColor: [255, 255, 255], fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [248, 248, 248] },
+      margin: { left: 14, right: 14 },
+    })
+  } else {
+    doc.autoTable({
+      head,
+      body,
+      startY: 30,
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [24, 24, 27], textColor: [255, 255, 255], fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [248, 248, 248] },
+      margin: { left: 14, right: 14 },
+    })
+  }
 
   doc.save(`${filename}.pdf`)
 }

@@ -17,6 +17,9 @@ export default function ExportButton({ columns, rows, filename, title }) {
       } else {
         await exportPDF(columns, rows, filename, title)
       }
+    } catch (err) {
+      console.error('Export error:', err)
+      alert('Export failed. Please try again.')
     } finally {
       setExporting(false)
     }
