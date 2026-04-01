@@ -6,7 +6,7 @@ import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 
-const CATEGORIES = ['Travel', 'Food', 'Office Supplies', 'Communication', 'Software', 'Marketing', 'Miscellaneous']
+const CATEGORIES = ['Salary', 'Travel', 'Food', 'Office Supplies', 'Communication', 'Software', 'Marketing', 'Miscellaneous', 'Other']
 
 export default function BdmExpensesPage() {
   const [expenses, setExpenses] = useState([])
@@ -67,7 +67,7 @@ export default function BdmExpensesPage() {
       const res = await fetch('/api/expenses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, amount: parseFloat(form.amount), receiptUrl: form.receiptUrl || null, description: form.description || null }),
+        body: JSON.stringify({ ...form, category: form.category === 'Other' ? (form.customCategory || 'Other') : form.category, amount: parseFloat(form.amount), receiptUrl: form.receiptUrl || null, description: form.description || null }),
       })
       if (res.ok) {
         toast.success('Expense added')
@@ -151,9 +151,18 @@ export default function BdmExpensesPage() {
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Category</label>
-                <select value={form.category} onChange={e => setForm(prev => ({ ...prev, category: e.target.value }))} className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none">
+                <select value={form.category} onChange={e => setForm(prev => ({ ...prev, category: e.target.value, customCategory: '' }))} className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none">
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
+                {form.category === 'Other' && (
+                  <input
+                    value={form.customCategory || ''}
+                    onChange={e => setForm(prev => ({ ...prev, customCategory: e.target.value }))}
+                    placeholder="Enter category name"
+                    className="mt-2 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    required
+                  />
+                )}
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
