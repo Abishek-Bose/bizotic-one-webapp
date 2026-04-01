@@ -10,16 +10,14 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    // All authenticated users can view clients
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search')
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '10', 10)
 
-    const where = user.role === 'bdm' ? { bdmId: user.id } : {}
+    const where = {}
 
     // Search by client name or short code
     if (search) {

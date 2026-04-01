@@ -14,10 +14,6 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
-
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
     const documentType = searchParams.get('documentType')
@@ -47,10 +43,7 @@ export async function GET(req) {
       ]
     }
 
-    // BDM sees only invoices for their clients
-    if (user.role === 'bdm') {
-      where.client = { ...where.client, bdmId: user.id }
-    }
+    // All roles see all invoices
 
     const [invoices, total] = await Promise.all([
       prisma.invoice.findMany({
@@ -86,10 +79,6 @@ export async function POST(req) {
     const user = await getAuthUser()
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
-
-    if (!['admin', 'bdm'].includes(user.role)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const body = await req.json()

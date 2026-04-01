@@ -36,6 +36,7 @@ const leaderLinks = [
   { href: '/leader/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/leader/tasks', label: 'Tasks', icon: ListTodo },
   { href: '/leader/team', label: 'My Team', icon: UsersRound },
+  { href: '/leader/billing', label: 'Billing', icon: Receipt },
   { href: '/leader/reports', label: 'Reports', icon: FileText },
   { href: '/leader/profile', label: 'Profile', icon: UserCircle },
 ]
@@ -44,6 +45,7 @@ const memberLinks = [
   { href: '/member/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/member/tasks', label: 'Tasks', icon: ListTodo },
   { href: '/member/team', label: 'My Team', icon: UsersRound },
+  { href: '/member/billing', label: 'Billing', icon: Receipt },
   { href: '/member/reports', label: 'Reports', icon: FileText },
   { href: '/member/profile', label: 'Profile', icon: UserCircle },
 ]
