@@ -16,6 +16,16 @@ export default function ActiveMembers() {
   const [users, setUsers] = useState([])
   const [collapsed, setCollapsed] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  // Listen for toggle event from header
+  useEffect(() => {
+    function handleToggle() {
+      setMobileOpen(prev => !prev)
+    }
+    window.addEventListener('toggle-active-members', handleToggle)
+    return () => window.removeEventListener('toggle-active-members', handleToggle)
+  }, [])
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -68,24 +78,34 @@ export default function ActiveMembers() {
 
   if (loading && users.length === 0) {
     return (
-      <aside className="fixed right-0 top-0 z-30 hidden h-screen border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-all duration-200 lg:block w-56">
-        <div className="flex h-14 items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-3">
-          <div className="h-4 w-20 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
-        </div>
-        <div className="p-3 space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-full bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
-              <div className="h-3 w-24 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
-            </div>
-          ))}
-        </div>
-      </aside>
+      <>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMobileOpen(false)} />
+        )}
+        <aside className={`fixed right-0 top-0 z-50 h-screen border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-transform duration-200 w-56 lg:z-30 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'} hidden lg:block`}>
+          <div className="flex h-14 items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-3">
+            <div className="h-4 w-20 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+          </div>
+          <div className="p-3 space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-full bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+                <div className="h-3 w-24 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+              </div>
+            ))}
+          </div>
+        </aside>
+      </>
     )
   }
 
   return (
-    <aside className={`fixed right-0 top-0 z-30 hidden h-screen border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-all duration-200 lg:block ${collapsed ? 'w-12' : 'w-56'}`}>
+    <>
+      {/* Mobile overlay */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMobileOpen(false)} />
+      )}
+    <aside className={`fixed right-0 top-0 z-50 h-screen border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 transition-all duration-200 lg:z-30 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'} ${collapsed ? 'w-12' : 'w-56'}`}>
       {/* Header */}
       <div className="flex h-14 items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-3">
         {!collapsed && (
@@ -97,12 +117,20 @@ export default function ActiveMembers() {
             </span>
           </div>
         )}
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="rounded p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300"
-        >
-          {collapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setMobileOpen(false)}
+            className="rounded p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300 lg:hidden"
+          >
+            <ChevronRight size={16} />
+          </button>
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="rounded p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300 hidden lg:block"
+          >
+            {collapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+          </button>
+        </div>
       </div>
 
       {/* Collapsed: just show online avatars */}
@@ -170,6 +198,7 @@ export default function ActiveMembers() {
         </div>
       )}
     </aside>
+    </>
   )
 }
 
