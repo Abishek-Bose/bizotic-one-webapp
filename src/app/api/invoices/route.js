@@ -97,6 +97,7 @@ export async function POST(req) {
       clientId, documentType = 'SALE_INVOICE', gstType = 'CGST_SGST',
       paymentMode = 'credit', stateOfSupply, invoiceDate, dueDate,
       notes, imageUrl, items, roundOff: applyRoundOff = false,
+      receivedAmount,
     } = body
 
     if (!clientId) {
@@ -172,6 +173,29 @@ export async function POST(req) {
         createdBy: { select: { id: true, name: true } },
       },
     })
+
+    // Create initial payment if received amount is provided
+    if (receivedAmount && receivedAmount > 0) {
+      await prisma.payment.create({
+        data: {
+          invoiceId: invoice.id,
+          clientId,
+          amount: receivedAmount,
+          mode: paymentMode,
+          direction: 'PAYMENT_IN',
+          description: 'Initial payment on invoice creation',
+          paidAt: invoiceDate ? new Date(invoiceDate) : new Date(),
+        },
+      })
+
+      // Update invoice status based on payment
+      const newStatus = receivedAmount >= grandTotal ? 'PAID' : 'PARTIALLY_PAID'
+      await prisma.invoice.update({
+        where: { id: invoice.id },
+        data: { status: newStatus },
+      })
+      invoice.status = newStatus
+    }
 
     await logBillingActivity(
       'INVOICE_CREATED',

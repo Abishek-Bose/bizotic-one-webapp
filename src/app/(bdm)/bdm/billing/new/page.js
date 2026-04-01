@@ -47,7 +47,7 @@ function BdmNewInvoiceForm() {
   const [form, setForm] = useState({
     paymentMode: 'credit', clientId: '', clientSearch: '', gstType: 'CGST_SGST',
     stateOfSupply: '', invoiceDate: new Date().toISOString().split('T')[0],
-    dueDate: '', notes: '', imageUrl: '', roundOff: false,
+    dueDate: '', notes: '', imageUrl: '', roundOff: false, received: '',
   })
   const [invoiceNumber, setInvoiceNumber] = useState('Loading...')
   const [calculatedItems, setCalculatedItems] = useState([])
@@ -114,6 +114,7 @@ function BdmNewInvoiceForm() {
     if (Object.keys(errs).length > 0) return
 
     setSaving(true)
+    const receivedAmt = form.received !== '' ? parseFloat(form.received) || 0 : 0
     try {
       const res = await fetch('/api/invoices', {
         method: 'POST',
@@ -123,6 +124,7 @@ function BdmNewInvoiceForm() {
           paymentMode: form.paymentMode, stateOfSupply: form.stateOfSupply || null,
           invoiceDate: form.invoiceDate, dueDate: form.dueDate || null,
           notes: form.notes || null, imageUrl: form.imageUrl || null, roundOff: form.roundOff,
+          receivedAmount: receivedAmt > 0 ? receivedAmt : undefined,
           items: calculatedItems.map(i => ({
             itemId: i.itemId || null, description: i.description, hsnCode: i.hsnCode || null,
             qty: parseFloat(i.qty) || 0, unit: i.unit || null, rate: parseFloat(i.rate) || 0,
@@ -269,7 +271,29 @@ function BdmNewInvoiceForm() {
             <label className="flex items-center gap-2"><input type="checkbox" checked={form.roundOff} onChange={e => setForm(prev => ({ ...prev, roundOff: e.target.checked }))} className="rounded border-zinc-300" /><span className="text-sm text-zinc-500">Round Off</span></label>
             {form.roundOff && <span className="text-sm text-zinc-500">Rs.{totals.roundOff.toFixed(2)}</span>}
           </div>
-          <div className="flex justify-between border-t border-zinc-200 dark:border-zinc-800 pt-2"><span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Grand Total</span><span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Rs.{totals.grandTotal.toFixed(2)}</span></div>
+          <div className="flex justify-between border-t border-zinc-200 dark:border-zinc-800 pt-2"><span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Total</span><span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Rs.{totals.grandTotal.toFixed(2)}</span></div>
+
+          {/* Received */}
+          <div className="flex items-center justify-between border-t border-zinc-200 dark:border-zinc-800 pt-2">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={form.received !== ''} onChange={e => setForm(prev => ({ ...prev, received: e.target.checked ? '0' : '' }))} className="rounded border-zinc-300" />
+              <span className="text-sm text-zinc-500">Received</span>
+            </label>
+            {form.received !== '' && (
+              <input type="number" step="0.01" min="0" max={totals.grandTotal} value={form.received} onChange={e => setForm(prev => ({ ...prev, received: e.target.value }))}
+                className="w-32 text-right rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400" />
+            )}
+          </div>
+
+          {/* Balance */}
+          {form.received !== '' && (
+            <div className="flex justify-between pt-1">
+              <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Balance</span>
+              <span className={`text-base font-bold ${(totals.grandTotal - (parseFloat(form.received) || 0)) > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
+                Rs.{(totals.grandTotal - (parseFloat(form.received) || 0)).toFixed(2)}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

@@ -60,6 +60,13 @@ export default function BdmBillingPage() {
   const totalAmount = invoices.reduce((sum, i) => sum + (i.grandTotal || 0), 0)
   const receivedAmount = invoices.reduce((sum, i) => sum + (i.paidAmount || 0), 0)
   const balanceAmount = invoices.reduce((sum, i) => sum + (i.dueAmount ?? i.grandTotal ?? 0), 0)
+  const overdueAmount = invoices.reduce((sum, i) => {
+    const due = i.dueAmount ?? i.grandTotal ?? 0
+    if (due <= 0) return sum
+    const invoiceDate = new Date(i.invoiceDate)
+    const daysSince = Math.floor((Date.now() - invoiceDate.getTime()) / (1000 * 60 * 60 * 24))
+    return daysSince > 15 ? sum + due : sum
+  }, 0)
 
   const inputClass = 'rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-2.5 py-1.5 text-xs outline-none focus:border-zinc-900 dark:focus:border-zinc-400'
 
@@ -88,7 +95,7 @@ export default function BdmBillingPage() {
         <SaleSubMenu basePrefix="/bdm" />
 
         <div className="flex-1 space-y-4">
-          <InvoiceSummaryCard total={totalAmount} received={receivedAmount} balance={balanceAmount} />
+          <InvoiceSummaryCard total={totalAmount} received={receivedAmount} balance={balanceAmount} overdue={overdueAmount} />
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex gap-1.5">

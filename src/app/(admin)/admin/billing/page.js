@@ -124,8 +124,15 @@ export default function AdminBillingPage() {
 
   // Calculate summary from all data
   const totalAmount = allInvoices.reduce((sum, i) => sum + i.amount, 0)
-  const receivedAmount = allInvoices.filter(i => i.status === 'PAID').reduce((sum, i) => sum + i.amount, 0)
-  const balanceAmount = totalAmount - receivedAmount
+  const paidAmount = allInvoices.reduce((sum, i) => sum + (i.amount - i.dueAmount), 0)
+  const balanceAmount = allInvoices.reduce((sum, i) => sum + i.dueAmount, 0)
+  // Overdue: invoices with due > 0 and older than 15 days from invoice date
+  const overdueAmount = allInvoices.reduce((sum, i) => {
+    if (i.dueAmount <= 0) return sum
+    const invoiceDate = new Date(i.date)
+    const daysSince = Math.floor((Date.now() - invoiceDate.getTime()) / (1000 * 60 * 60 * 24))
+    return daysSince > 15 ? sum + i.dueAmount : sum
+  }, 0)
 
   const inputClass = 'rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-2.5 py-1.5 text-xs outline-none focus:border-zinc-900 dark:focus:border-zinc-400'
 
@@ -165,7 +172,7 @@ export default function AdminBillingPage() {
         {/* Main Content */}
         <div className="flex-1 space-y-4">
           {/* Summary Cards */}
-          <InvoiceSummaryCard total={totalAmount} received={receivedAmount} balance={balanceAmount} />
+          <InvoiceSummaryCard total={totalAmount} received={paidAmount} balance={balanceAmount} overdue={overdueAmount} />
 
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-3">
