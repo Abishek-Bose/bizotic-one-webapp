@@ -36,7 +36,7 @@ export default function DashboardShell({ role, children }) {
         <ActiveMembers />
         <div className="md:ml-56 lg:mr-56">
           <Header user={user} />
-          <main className="p-3 pt-14 md:p-4 md:pt-4 lg:p-6 lg:pt-6">
+          <main className="p-3 md:p-4 lg:p-6">
             {children}
           </main>
         </div>
