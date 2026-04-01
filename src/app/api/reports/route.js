@@ -12,7 +12,7 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['team_leader', 'team_member', 'admin'].includes(user.role)) {
+    if (!['team_leader', 'team_member', 'admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -37,7 +37,7 @@ export async function GET(req) {
       memberIds.push(user.id)
       where = { userId: { in: memberIds } }
     }
-    // admin sees all
+    // admin and bdm see all reports
 
     const [reports, total] = await Promise.all([
       prisma.dailyReport.findMany({
@@ -67,7 +67,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['team_leader', 'team_member'].includes(user.role)) {
+    if (!['team_leader', 'team_member', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

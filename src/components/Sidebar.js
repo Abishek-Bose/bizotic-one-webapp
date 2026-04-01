@@ -16,6 +16,7 @@ const adminLinks = [
   { href: '/admin/expenses', label: 'Expenses', icon: Wallet },
   { href: '/admin/profile-requests', label: 'Profile Requests', icon: ClipboardCheck },
   { href: '/admin/time-logs', label: 'Time Logs', icon: Clock },
+  { href: '/admin/reports', label: 'Reports', icon: FileText },
   { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
   { href: '/admin/profile', label: 'Profile', icon: UserCircle },
 ]
@@ -27,6 +28,7 @@ const bdmLinks = [
   { href: '/bdm/billing', label: 'Billing', icon: Receipt },
   { href: '/bdm/items', label: 'Items', icon: Package },
   { href: '/bdm/expenses', label: 'Expenses', icon: Wallet },
+  { href: '/bdm/reports', label: 'Reports', icon: FileText },
   { href: '/bdm/profile', label: 'Profile', icon: UserCircle },
 ]
 
