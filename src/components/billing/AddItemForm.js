@@ -171,13 +171,13 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
               />
             </div>
 
-            {/* HSN Code */}
+            {/* HSN / SAC Code */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">HSN Code</label>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">{form.type === 'service' ? 'SAC Code' : 'HSN Code'}</label>
               <input
                 value={form.hsnCode}
                 onChange={e => set('hsnCode', e.target.value)}
-                placeholder="e.g. 8471"
+                placeholder={form.type === 'service' ? 'e.g. 998314' : 'e.g. 8471'}
                 className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
               />
             </div>
