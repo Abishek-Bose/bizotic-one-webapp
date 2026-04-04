@@ -58,7 +58,10 @@ export async function POST(req) {
         fileName: file.name,
         fileType: file.type,
       },
-      include: { sender: { select: SENDER_SELECT } },
+      include: {
+        sender: { select: SENDER_SELECT },
+        seenBy: { include: { user: { select: { id: true, name: true, profilePicture: true } } } },
+      },
     })
 
     return NextResponse.json({ message }, { status: 201 })

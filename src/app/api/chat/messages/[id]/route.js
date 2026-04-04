@@ -3,7 +3,9 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { deleteFromS3 } from '@/lib/s3'
 
-// DELETE /api/chat/messages/[id] — Delete a message (admin or sender)
+const DELETE_WINDOW_MS = 10 * 60 * 1000 // 10 minutes
+
+// DELETE /api/chat/messages/[id] — Delete a message (within 10 min, sender or admin)
 export async function DELETE(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -21,6 +23,15 @@ export async function DELETE(req, { params }) {
     // Only admin or the sender can delete
     if (user.role !== 'admin' && message.senderId !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Enforce 10-minute delete window
+    const age = Date.now() - new Date(message.createdAt).getTime()
+    if (age > DELETE_WINDOW_MS) {
+      return NextResponse.json(
+        { error: 'Cannot delete messages older than 10 minutes' },
+        { status: 400 }
+      )
     }
 
     // Delete file from S3 if exists

@@ -36,7 +36,10 @@ export async function GET(req) {
 
     const messages = await prisma.chatMessage.findMany({
       where,
-      include: { sender: { select: SENDER_SELECT } },
+      include: {
+        sender: { select: SENDER_SELECT },
+        seenBy: { include: { user: { select: { id: true, name: true, profilePicture: true } } } },
+      },
       orderBy: { createdAt: afterId ? 'asc' : 'desc' },
       take: limit,
     })
@@ -70,7 +73,10 @@ export async function POST(req) {
 
     const message = await prisma.chatMessage.create({
       data: { senderId: user.id, content: content.trim() },
-      include: { sender: { select: SENDER_SELECT } },
+      include: {
+        sender: { select: SENDER_SELECT },
+        seenBy: { include: { user: { select: { id: true, name: true, profilePicture: true } } } },
+      },
     })
 
     return NextResponse.json({ message }, { status: 201 })
