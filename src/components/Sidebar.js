@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText, Clock, Package, Wallet } from 'lucide-react'
+import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText, Clock, Package, Wallet, CalendarCheck } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
 const adminLinks = [
@@ -15,6 +15,7 @@ const adminLinks = [
   { href: '/admin/items', label: 'Items', icon: Package },
   { href: '/admin/expenses', label: 'Expenses', icon: Wallet },
   { href: '/admin/profile-requests', label: 'Profile Requests', icon: ClipboardCheck },
+  { href: '/admin/attendance', label: 'Attendance', icon: CalendarCheck },
   { href: '/admin/time-logs', label: 'Time Logs', icon: Clock },
   { href: '/admin/reports', label: 'Reports', icon: FileText },
   { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
@@ -28,6 +29,7 @@ const bdmLinks = [
   { href: '/bdm/billing', label: 'Billing', icon: Receipt },
   { href: '/bdm/items', label: 'Items', icon: Package },
   { href: '/bdm/expenses', label: 'Expenses', icon: Wallet },
+  { href: '/bdm/attendance', label: 'Attendance', icon: CalendarCheck },
   { href: '/bdm/reports', label: 'Reports', icon: FileText },
   { href: '/bdm/profile', label: 'Profile', icon: UserCircle },
 ]
@@ -37,6 +39,7 @@ const leaderLinks = [
   { href: '/leader/tasks', label: 'Tasks', icon: ListTodo },
   { href: '/leader/team', label: 'My Team', icon: UsersRound },
   { href: '/leader/billing', label: 'Billing', icon: Receipt },
+  { href: '/leader/attendance', label: 'Attendance', icon: CalendarCheck },
   { href: '/leader/reports', label: 'Reports', icon: FileText },
   { href: '/leader/profile', label: 'Profile', icon: UserCircle },
 ]
@@ -46,6 +49,7 @@ const memberLinks = [
   { href: '/member/tasks', label: 'Tasks', icon: ListTodo },
   { href: '/member/team', label: 'My Team', icon: UsersRound },
   { href: '/member/billing', label: 'Billing', icon: Receipt },
+  { href: '/member/attendance', label: 'Attendance', icon: CalendarCheck },
   { href: '/member/reports', label: 'Reports', icon: FileText },
   { href: '/member/profile', label: 'Profile', icon: UserCircle },
 ]
@@ -68,6 +72,7 @@ export default function Sidebar({ role }) {
   }, [pathname])
 
   async function handleLogout() {
+    await fetch('/api/attendance/check-out', { method: 'POST' }).catch(() => {})
     await fetch('/api/auth/logout', { method: 'POST' })
     window.location.href = '/login?logout=1'
   }

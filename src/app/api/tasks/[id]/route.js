@@ -47,7 +47,7 @@ export async function GET(req, { params }) {
   }
 }
 
-// PUT /api/tasks/[id] — Edit task details (BDM only)
+// PUT /api/tasks/[id] — Edit task details (Admin or BDM)
 export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -55,7 +55,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'bdm') {
+    if (!['admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -67,7 +67,8 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
 
-    if (existing.assignedById !== user.id) {
+    // BDM can only edit their own tasks
+    if (user.role === 'bdm' && existing.assignedById !== user.id) {
       return NextResponse.json({ error: 'This task does not belong to you' }, { status: 403 })
     }
 
@@ -84,6 +85,14 @@ export async function PUT(req, { params }) {
       }
     }
 
+    // If admin is changing the BDM (assignedBy), verify the new one
+    if (body.bdmId && user.role === 'admin') {
+      const bdm = await prisma.user.findUnique({ where: { id: body.bdmId } })
+      if (!bdm || bdm.role !== 'bdm') {
+        return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
+      }
+    }
+
     const task = await prisma.task.update({
       where: { id },
       data: {
@@ -91,6 +100,7 @@ export async function PUT(req, { params }) {
         ...(body.description && { description: body.description }),
         ...(body.deadline && { deadline: new Date(body.deadline) }),
         ...(body.teamLeaderId && { teamLeaderId: body.teamLeaderId }),
+        ...(body.bdmId && user.role === 'admin' && { assignedById: body.bdmId }),
       },
       include: {
         client: { select: { id: true, clientName: true, clientShortCode: true } },

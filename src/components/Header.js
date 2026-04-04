@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Moon, Sun, Users } from 'lucide-react'
 import { useTheme } from '@/components/ThemeProvider'
 import NotificationBell from '@/components/NotificationBell'
+import HeaderClock from '@/components/HeaderClock'
 
 const roleLabels = {
   admin: 'Admin',
@@ -24,7 +25,8 @@ export default function Header({ user }) {
   const { theme, toggleTheme } = useTheme()
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-end border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 pl-12 pr-3 md:pl-4 md:pr-4 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 pl-12 pr-3 md:pl-4 md:pr-4 lg:px-6">
+      <HeaderClock />
       <div className="flex items-center gap-2 md:gap-3 min-w-0">
         <button
           onClick={() => window.dispatchEvent(new Event('toggle-active-members'))}

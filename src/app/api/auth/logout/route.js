@@ -14,6 +14,23 @@ export async function POST() {
       await prisma.timeLog.create({
         data: { userId: user.id, action: 'logout' },
       })
+
+      // Auto check-out attendance
+      try {
+        const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
+        todayIST.setHours(0, 0, 0, 0)
+        const attendance = await prisma.attendance.findUnique({
+          where: { userId_date: { userId: user.id, date: todayIST } },
+        })
+        if (attendance && attendance.checkIn && !attendance.checkOut) {
+          const checkOut = new Date()
+          const totalHours = Math.round(((checkOut - new Date(attendance.checkIn)) / 3600000) * 100) / 100
+          await prisma.attendance.update({
+            where: { id: attendance.id },
+            data: { checkOut, totalHours, status: totalHours < 4 ? 'HALF_DAY' : 'PRESENT' },
+          })
+        }
+      } catch { /* ignore */ }
     }
   } catch {
     // ignore — user might already be invalid

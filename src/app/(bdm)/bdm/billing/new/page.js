@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useToast } from '@/components/Toast'
 import LineItemsEditor from '@/components/billing/LineItemsEditor'
 import AddClientForm from '@/components/billing/AddClientForm'
+import InvoiceAssetUpload from '@/components/billing/InvoiceAssetUpload'
 import { calcInvoiceTotals } from '@/lib/gst'
 
 const INDIAN_STATES = [
@@ -47,7 +48,7 @@ function BdmNewInvoiceForm() {
   const [form, setForm] = useState({
     paymentMode: 'credit', clientId: '', clientSearch: '', gstType: 'CGST_SGST',
     stateOfSupply: '', invoiceDate: new Date().toISOString().split('T')[0],
-    dueDate: '', notes: '', imageUrl: '', roundOff: false, received: '',
+    dueDate: '', notes: '', imageUrl: '', logoUrl: '', signatureUrl: '', roundOff: false, received: '',
   })
   const [invoiceNumber, setInvoiceNumber] = useState('Loading...')
   const [calculatedItems, setCalculatedItems] = useState([])
@@ -123,7 +124,8 @@ function BdmNewInvoiceForm() {
           clientId: form.clientId, documentType, status, gstType: form.gstType,
           paymentMode: form.paymentMode, stateOfSupply: form.stateOfSupply || null,
           invoiceDate: form.invoiceDate, dueDate: form.dueDate || null,
-          notes: form.notes || null, imageUrl: form.imageUrl || null, roundOff: form.roundOff,
+          notes: form.notes || null, imageUrl: form.imageUrl || null,
+          logoUrl: form.logoUrl || null, signatureUrl: form.signatureUrl || null, roundOff: form.roundOff,
           receivedAmount: receivedAmt > 0 ? receivedAmt : undefined,
           items: calculatedItems.map(i => ({
             itemId: i.itemId || null, description: i.description, hsnCode: i.hsnCode || null,
@@ -261,6 +263,25 @@ function BdmNewInvoiceForm() {
         <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-4">Line Items</h2>
         {errors.items && <p className="text-xs text-red-500 mb-3">{errors.items}</p>}
         <LineItemsEditor items={[]} onChange={setCalculatedItems} gstType={form.gstType} units={units} />
+      </div>
+
+      {/* Logo & Signature */}
+      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-4">Branding</h2>
+        <div className="grid grid-cols-2 gap-4">
+          <InvoiceAssetUpload
+            label="Company Logo"
+            value={form.logoUrl}
+            onChange={url => setForm(prev => ({ ...prev, logoUrl: url }))}
+            assetType="logo"
+          />
+          <InvoiceAssetUpload
+            label="Signature"
+            value={form.signatureUrl}
+            onChange={url => setForm(prev => ({ ...prev, signatureUrl: url }))}
+            assetType="signature"
+          />
+        </div>
       </div>
 
       <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">

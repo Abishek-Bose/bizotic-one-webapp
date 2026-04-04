@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useToast } from '@/components/Toast'
 import LineItemsEditor from '@/components/billing/LineItemsEditor'
 import AddClientForm from '@/components/billing/AddClientForm'
+import InvoiceAssetUpload from '@/components/billing/InvoiceAssetUpload'
 import { calcInvoiceTotals } from '@/lib/gst'
 
 const INDIAN_STATES = [
@@ -56,6 +57,8 @@ function NewInvoiceForm() {
     dueDate: '',
     notes: '',
     imageUrl: '',
+    logoUrl: '',
+    signatureUrl: '',
     roundOff: false,
     received: '',
   })
@@ -179,6 +182,8 @@ function NewInvoiceForm() {
         dueDate: form.dueDate || null,
         notes: form.notes || null,
         imageUrl: form.imageUrl || null,
+        logoUrl: form.logoUrl || null,
+        signatureUrl: form.signatureUrl || null,
         roundOff: form.roundOff,
         receivedAmount: receivedAmount > 0 ? receivedAmount : undefined,
         items: calculatedItems.map(i => ({
@@ -466,19 +471,19 @@ function NewInvoiceForm() {
               className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none resize-none focus:border-zinc-900 dark:focus:border-zinc-400"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Image URL</label>
-            <div className="flex gap-2">
-              <input
-                value={form.imageUrl}
-                onChange={e => setForm(prev => ({ ...prev, imageUrl: e.target.value }))}
-                placeholder="https://..."
-                className="flex-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
-              />
-              <button type="button" className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 text-zinc-500">
-                <Image size={16} />
-              </button>
-            </div>
+          <div className="grid grid-cols-2 gap-4">
+            <InvoiceAssetUpload
+              label="Company Logo"
+              value={form.logoUrl}
+              onChange={url => setForm(prev => ({ ...prev, logoUrl: url }))}
+              assetType="logo"
+            />
+            <InvoiceAssetUpload
+              label="Signature"
+              value={form.signatureUrl}
+              onChange={url => setForm(prev => ({ ...prev, signatureUrl: url }))}
+              assetType="signature"
+            />
           </div>
         </div>
 

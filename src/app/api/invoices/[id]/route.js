@@ -82,7 +82,7 @@ export async function PUT(req, { params }) {
     const body = await req.json()
     const {
       clientId, gstType, paymentMode, stateOfSupply, invoiceDate, dueDate,
-      notes, imageUrl, items, roundOff: applyRoundOff,
+      notes, imageUrl, logoUrl, signatureUrl, items, roundOff: applyRoundOff,
     } = body
 
     // Build update data for invoice fields
@@ -95,6 +95,8 @@ export async function PUT(req, { params }) {
     if (dueDate !== undefined) data.dueDate = dueDate ? new Date(dueDate) : null
     if (notes !== undefined) data.notes = notes || null
     if (imageUrl !== undefined) data.imageUrl = imageUrl || null
+    if (logoUrl !== undefined) data.logoUrl = logoUrl || null
+    if (signatureUrl !== undefined) data.signatureUrl = signatureUrl || null
 
     // If line items provided, replace them and recalculate totals
     if (items && items.length > 0) {

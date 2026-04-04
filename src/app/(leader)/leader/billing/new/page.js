@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useToast } from '@/components/Toast'
 import LineItemsEditor from '@/components/billing/LineItemsEditor'
 import AddClientForm from '@/components/billing/AddClientForm'
+import InvoiceAssetUpload from '@/components/billing/InvoiceAssetUpload'
 import { calcInvoiceTotals } from '@/lib/gst'
 
 const INDIAN_STATES = [
@@ -47,7 +48,7 @@ function LeaderNewInvoiceForm() {
   const [form, setForm] = useState({
     paymentMode: 'credit', clientId: '', clientSearch: '', gstType: 'CGST_SGST',
     stateOfSupply: '', invoiceDate: new Date().toISOString().split('T')[0],
-    dueDate: '', notes: '', imageUrl: '', roundOff: false, received: '',
+    dueDate: '', notes: '', imageUrl: '', logoUrl: '', signatureUrl: '', roundOff: false, received: '',
   })
   const [invoiceNumber, setInvoiceNumber] = useState('Loading...')
   const [calculatedItems, setCalculatedItems] = useState([])
@@ -123,7 +124,8 @@ function LeaderNewInvoiceForm() {
           clientId: form.clientId, documentType, status, gstType: form.gstType,
           paymentMode: form.paymentMode, stateOfSupply: form.stateOfSupply || null,
           invoiceDate: form.invoiceDate, dueDate: form.dueDate || null,
-          notes: form.notes || null, imageUrl: form.imageUrl || null, roundOff: form.roundOff,
+          notes: form.notes || null, imageUrl: form.imageUrl || null,
+          logoUrl: form.logoUrl || null, signatureUrl: form.signatureUrl || null, roundOff: form.roundOff,
           receivedAmount: receivedAmt > 0 ? receivedAmt : undefined,
           items: calculatedItems.map(i => ({
             itemId: i.itemId || null, description: i.description, hsnCode: i.hsnCode || null,

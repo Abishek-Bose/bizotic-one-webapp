@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { signToken } from '@/lib/jwt'
+import { createNotification } from '@/lib/notifications'
 
 export async function POST(req) {
   try {
@@ -42,6 +43,29 @@ export async function POST(req) {
     await prisma.timeLog.create({
       data: { userId: user.id, action: 'login', timestamp: new Date() },
     })
+
+    // Create attendance record for today if not exists & send check-in notification
+    try {
+      const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
+      todayIST.setHours(0, 0, 0, 0)
+      const existing = await prisma.attendance.findUnique({
+        where: { userId_date: { userId: user.id, date: todayIST } },
+      })
+      if (!existing) {
+        await prisma.attendance.create({
+          data: { userId: user.id, date: todayIST, status: 'ABSENT' },
+        })
+      }
+      if (!existing?.checkIn) {
+        createNotification({
+          userId: user.id,
+          type: 'ATTENDANCE_CHECKIN',
+          title: 'Mark Your Attendance',
+          message: 'You have logged in. Please check in to mark your attendance for today.',
+          link: null,
+        })
+      }
+    } catch { /* ignore attendance errors */ }
 
     const token = signToken({
       id: user.id,

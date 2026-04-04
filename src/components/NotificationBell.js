@@ -13,6 +13,7 @@ const typeColors = {
   PROFILE_REQUEST: 'bg-orange-500',
   PROFILE_APPROVED: 'bg-green-500',
   PROFILE_REJECTED: 'bg-red-500',
+  ATTENDANCE_CHECKIN: 'bg-teal-500',
 }
 
 const typeIcons = {
@@ -24,6 +25,7 @@ const typeIcons = {
   PROFILE_REQUEST: '👤',
   PROFILE_APPROVED: '✅',
   PROFILE_REJECTED: '❌',
+  ATTENDANCE_CHECKIN: '📍',
 }
 
 export default function NotificationBell() {

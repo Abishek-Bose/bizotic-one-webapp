@@ -1,9 +1,11 @@
 import React from 'react'
-import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
+import { Document, Page, Text, View, Image, StyleSheet } from '@react-pdf/renderer'
 
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 10, fontFamily: 'Helvetica', color: '#1a1a1a' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 30 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20, alignItems: 'flex-start' },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  logo: { width: 60, height: 60, objectFit: 'contain' },
   brand: { fontSize: 20, fontWeight: 'bold', fontFamily: 'Helvetica-Bold' },
   brandSub: { fontSize: 8, color: '#666', marginTop: 2 },
   docTitle: { fontSize: 14, fontFamily: 'Helvetica-Bold', textAlign: 'right' },
@@ -32,6 +34,11 @@ const styles = StyleSheet.create({
   grandTotalRow: { flexDirection: 'row', justifyContent: 'space-between', width: 200, paddingVertical: 6, borderTopWidth: 2, borderColor: '#1a1a1a', marginTop: 4 },
   grandTotalLabel: { fontSize: 11, fontFamily: 'Helvetica-Bold' },
   grandTotalValue: { fontSize: 11, fontFamily: 'Helvetica-Bold' },
+  signatureSection: { marginTop: 40, flexDirection: 'row', justifyContent: 'flex-end' },
+  signatureBlock: { alignItems: 'center', width: 180 },
+  signatureImage: { width: 120, height: 50, objectFit: 'contain', marginBottom: 4 },
+  signatureLine: { width: 150, borderBottomWidth: 1, borderColor: '#ccc', marginBottom: 4 },
+  signatureLabel: { fontSize: 8, color: '#888' },
   footer: { position: 'absolute', bottom: 40, left: 40, right: 40, borderTopWidth: 1, borderColor: '#e4e4e7', paddingTop: 10 },
   footerText: { fontSize: 8, color: '#888', textAlign: 'center' },
 })
@@ -53,9 +60,14 @@ export default function InvoiceTemplate({ invoice, totalPaid = 0, balance = 0 })
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.brand}>BIZOTIC</Text>
-            <Text style={styles.brandSub}>Business Management Platform</Text>
+          <View style={styles.headerLeft}>
+            {invoice.logoUrl && (
+              <Image src={invoice.logoUrl} style={styles.logo} />
+            )}
+            <View>
+              <Text style={styles.brand}>BIZOTIC</Text>
+              <Text style={styles.brandSub}>Business Management Platform</Text>
+            </View>
           </View>
           <View>
             <Text style={styles.docTitle}>{title}</Text>
@@ -141,6 +153,19 @@ export default function InvoiceTemplate({ invoice, totalPaid = 0, balance = 0 })
             <Text style={styles.label}>{invoice.notes}</Text>
           </View>
         )}
+
+        {/* Signature */}
+        <View style={styles.signatureSection}>
+          <View style={styles.signatureBlock}>
+            {invoice.signatureUrl ? (
+              <Image src={invoice.signatureUrl} style={styles.signatureImage} />
+            ) : (
+              <View style={{ height: 50 }} />
+            )}
+            <View style={styles.signatureLine} />
+            <Text style={styles.signatureLabel}>Authorized Signatory</Text>
+          </View>
+        </View>
 
         {/* Footer */}
         <View style={styles.footer}>

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import ActiveMembers from './ActiveMembers'
+import AttendanceCheckIn from './AttendanceCheckIn'
 import { ToastProvider } from './Toast'
 
 export default function DashboardShell({ role, children }) {
@@ -36,6 +37,7 @@ export default function DashboardShell({ role, children }) {
         <ActiveMembers />
         <div className="md:ml-56 lg:mr-56">
           <Header user={user} />
+          <AttendanceCheckIn />
           <main className="p-3 md:p-4 lg:p-6">
             {children}
           </main>

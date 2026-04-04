@@ -74,7 +74,7 @@ export async function GET(req) {
   }
 }
 
-// POST /api/tasks — Create & assign task (BDM only)
+// POST /api/tasks — Create & assign task (Admin or BDM)
 export async function POST(req) {
   try {
     const user = await getAuthUser()
@@ -82,11 +82,11 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'bdm') {
+    if (!['admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { clientId, category, description, deadline, teamLeaderId } = await req.json()
+    const { clientId, category, description, deadline, teamLeaderId, bdmId } = await req.json()
 
     if (!clientId || !category || !description || !deadline || !teamLeaderId) {
       return NextResponse.json(
@@ -95,13 +95,28 @@ export async function POST(req) {
       )
     }
 
-    // Verify client exists and belongs to this BDM
+    // Verify client exists
     const client = await prisma.client.findUnique({ where: { id: clientId } })
     if (!client) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
-    if (client.bdmId !== user.id) {
-      return NextResponse.json({ error: 'Client does not belong to you' }, { status: 403 })
+
+    // Determine the BDM (assignedBy) for this task
+    let assignedById
+    if (user.role === 'admin') {
+      // Admin must specify a BDM, or we use the client's default BDM
+      assignedById = bdmId || client.bdmId
+      // Verify the BDM exists and has the right role
+      const bdm = await prisma.user.findUnique({ where: { id: assignedById } })
+      if (!bdm || bdm.role !== 'bdm') {
+        return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
+      }
+    } else {
+      // BDM can only create tasks for their own clients
+      if (client.bdmId !== user.id) {
+        return NextResponse.json({ error: 'Client does not belong to you' }, { status: 403 })
+      }
+      assignedById = user.id
     }
 
     // Verify team leader exists and has the right role
@@ -116,7 +131,7 @@ export async function POST(req) {
         category,
         description,
         deadline: new Date(deadline),
-        assignedById: user.id,
+        assignedById,
         teamLeaderId,
         status: 'ASSIGNED'
       },
@@ -145,6 +160,17 @@ export async function POST(req) {
       message: `${user.name} assigned you a task: ${category} for ${client.clientName}`,
       link: '/leader/tasks',
     })
+
+    // Notify BDM if admin created the task
+    if (user.role === 'admin') {
+      createNotification({
+        userId: assignedById,
+        type: 'TASK_ASSIGNED',
+        title: 'New Task Assigned to Your Client',
+        message: `Admin assigned a task: ${category} for ${client.clientName}`,
+        link: '/bdm/tasks',
+      })
+    }
 
     // Send email notification to team leader (non-blocking)
     sendTaskAssignedEmail({

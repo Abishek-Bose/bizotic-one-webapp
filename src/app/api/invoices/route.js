@@ -85,7 +85,7 @@ export async function POST(req) {
     const {
       clientId, documentType = 'SALE_INVOICE', gstType = 'CGST_SGST',
       paymentMode = 'credit', stateOfSupply, invoiceDate, dueDate,
-      notes, imageUrl, items, roundOff: applyRoundOff = false,
+      notes, imageUrl, logoUrl, signatureUrl, items, roundOff: applyRoundOff = false,
       receivedAmount,
     } = body
 
@@ -136,6 +136,8 @@ export async function POST(req) {
         dueDate: dueDate ? new Date(dueDate) : null,
         notes: notes || null,
         imageUrl: imageUrl || null,
+        logoUrl: logoUrl || null,
+        signatureUrl: signatureUrl || null,
         items: {
           create: items.map((item, idx) => {
             const calc = itemDetails[idx]
