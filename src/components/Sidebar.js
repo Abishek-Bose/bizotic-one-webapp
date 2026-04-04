@@ -108,7 +108,7 @@ export default function Sidebar({ role }) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto space-y-1 px-3 py-4">
+        <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 px-3 py-4">
           {links.map((link) => {
             const Icon = link.icon
             const active = pathname === link.href || pathname.startsWith(link.href + '/')
@@ -129,7 +129,7 @@ export default function Sidebar({ role }) {
           })}
         </nav>
 
-        <div className="border-t border-zinc-200 dark:border-zinc-800 px-3 py-4">
+        <div className="flex-shrink-0 border-t border-zinc-200 dark:border-zinc-800 px-3 py-4">
           <button
             onClick={handleLogout}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 md:py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 transition-colors hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 min-h-[44px] md:min-h-0"
