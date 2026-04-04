@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, UserCheck, UserX, Clock, CalendarDays, Timer, Hourglass, Pencil, X, Check } from 'lucide-react'
+import { ChevronLeft, ChevronRight, UserCheck, UserX, Clock, CalendarDays, Timer, Hourglass, AlarmClock, Pencil, X, Check } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import { SkeletonTable } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
@@ -53,6 +53,7 @@ const EXPORT_COLUMNS = [
   { label: 'Check Out', accessor: r => formatTime(r.checkOut) },
   { label: 'Working Hours', accessor: r => r.totalHours ? formatHours(r.totalHours) : '—' },
   { label: 'Overtime', accessor: r => { const ot = getOvertime(r.totalHours); return ot > 0 ? formatHours(ot) : '—' } },
+  { label: 'Late', accessor: r => r.isLate ? 'Yes' : 'No' },
   { label: 'Status', accessor: r => r.status },
 ]
 
@@ -182,7 +183,7 @@ export default function AttendanceReport() {
     )
   }
 
-  const colCount = isAdmin ? 10 : 8
+  const colCount = isAdmin ? 11 : 9
 
   return (
     <div className="space-y-6">
@@ -222,7 +223,7 @@ export default function AttendanceReport() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
           <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mb-1">
             <UserCheck size={16} />
@@ -243,6 +244,13 @@ export default function AttendanceReport() {
             <span className="text-xs font-medium uppercase tracking-wide">Half Day</span>
           </div>
           <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{summary.halfDay}</p>
+        </div>
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
+          <div className="flex items-center gap-2 text-rose-500 dark:text-rose-400 mb-1">
+            <AlarmClock size={16} />
+            <span className="text-xs font-medium uppercase tracking-wide">Late</span>
+          </div>
+          <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{summary.late || 0}</p>
         </div>
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
           <div className="flex items-center gap-2 text-blue-500 dark:text-blue-400 mb-1">
@@ -280,6 +288,7 @@ export default function AttendanceReport() {
               <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Check Out</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Working Hours</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Overtime</th>
+              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Late</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Status</th>
               {isAdmin && <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Actions</th>}
             </tr>
@@ -304,6 +313,13 @@ export default function AttendanceReport() {
                   <td className="px-4 py-3 tabular-nums">
                     {overtime > 0 ? (
                       <span className="text-purple-600 dark:text-purple-400 font-medium">+{formatHours(overtime)}</span>
+                    ) : (
+                      <span className="text-zinc-400 dark:text-zinc-500">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {r.isLate ? (
+                      <span className="rounded-full px-2.5 py-0.5 text-xs font-medium bg-rose-50 text-rose-600 dark:bg-rose-900/50 dark:text-rose-300">Late</span>
                     ) : (
                       <span className="text-zinc-400 dark:text-zinc-500">—</span>
                     )}

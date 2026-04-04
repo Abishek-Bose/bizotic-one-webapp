@@ -56,13 +56,14 @@ export async function GET(req) {
 
     // Calculate summary
     const allRecords = month && year
-      ? await prisma.attendance.findMany({ where, select: { status: true, totalHours: true } })
+      ? await prisma.attendance.findMany({ where, select: { status: true, totalHours: true, isLate: true } })
       : records
 
     const summary = {
       present: allRecords.filter(r => r.status === 'PRESENT').length,
       absent: allRecords.filter(r => r.status === 'ABSENT').length,
       halfDay: allRecords.filter(r => r.status === 'HALF_DAY').length,
+      late: allRecords.filter(r => r.isLate).length,
       totalHours: Math.round(allRecords.reduce((sum, r) => sum + (r.totalHours || 0), 0) * 100) / 100,
     }
 

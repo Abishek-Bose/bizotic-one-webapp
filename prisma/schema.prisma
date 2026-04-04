@@ -347,6 +347,7 @@ model Attendance {
   checkIn    DateTime?
   checkOut   DateTime?
   status     String    @default("ABSENT")
+  isLate     Boolean   @default(false)
   totalHours Float?
   notes      String?
   createdAt  DateTime  @default(now())
