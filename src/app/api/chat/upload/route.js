@@ -5,8 +5,8 @@ import { uploadToS3, getPublicUrl } from '@/lib/s3'
 
 const SENDER_SELECT = { id: true, name: true, profilePicture: true, role: true }
 
+const ALLOWED_PREFIXES = ['image/', 'video/', 'audio/']
 const ALLOWED_TYPES = [
-  'image/jpeg', 'image/png', 'image/gif', 'image/webp',
   'application/pdf',
   'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -14,6 +14,11 @@ const ALLOWED_TYPES = [
   'text/plain', 'text/csv',
   'application/zip', 'application/x-rar-compressed',
 ]
+
+function isAllowedType(type) {
+  if (ALLOWED_TYPES.includes(type)) return true
+  return ALLOWED_PREFIXES.some(p => type.startsWith(p))
+}
 
 const MAX_SIZE = 10 * 1024 * 1024 // 10MB
 
@@ -33,7 +38,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'File is required' }, { status: 400 })
     }
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
+    if (!isAllowedType(file.type)) {
       return NextResponse.json({ error: 'File type not allowed' }, { status: 400 })
     }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { SendHorizontal, Paperclip, X, FileText, Download, Trash2, Image as ImageIcon, Smile, Eye } from 'lucide-react'
+import { SendHorizontal, Plus, X, FileText, Download, Trash2, Image as ImageIcon, Smile, Eye, FileImage, Headphones, Film } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 
 const ROLE_COLORS = {
@@ -26,6 +26,8 @@ const EMOJI_LIST = [
 ]
 
 function isImage(fileType) { return fileType?.startsWith('image/') }
+function isVideo(fileType) { return fileType?.startsWith('video/') }
+function isAudio(fileType) { return fileType?.startsWith('audio/') }
 
 function formatTime(dt) {
   return new Date(dt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
@@ -57,12 +59,17 @@ export default function GroupChat() {
   const [hasOlder, setHasOlder] = useState(true)
   const [user, setUser] = useState(null)
   const [showEmoji, setShowEmoji] = useState(false)
+  const [showAttachMenu, setShowAttachMenu] = useState(false)
   const [seenPopup, setSeenPopup] = useState(null)
   const messagesEndRef = useRef(null)
   const containerRef = useRef(null)
   const latestIdRef = useRef(null)
   const fileInputRef = useRef(null)
   const emojiRef = useRef(null)
+  const attachMenuRef = useRef(null)
+  const docInputRef = useRef(null)
+  const mediaInputRef = useRef(null)
+  const audioInputRef = useRef(null)
   const toast = useToast()
 
   useEffect(() => {
@@ -136,6 +143,15 @@ export default function GroupChat() {
     if (showEmoji) document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
   }, [showEmoji])
+
+  // Close attach menu on outside click
+  useEffect(() => {
+    function handleClick(e) {
+      if (attachMenuRef.current && !attachMenuRef.current.contains(e.target)) setShowAttachMenu(false)
+    }
+    if (showAttachMenu) document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [showAttachMenu])
 
   function scrollToBottom() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -221,6 +237,13 @@ export default function GroupChat() {
     if (!f) return
     if (f.size > 10 * 1024 * 1024) { toast.error('File too large (max 10MB)'); return }
     setFile(f)
+    setShowAttachMenu(false)
+  }
+
+  function openFilePicker(type) {
+    if (type === 'document') docInputRef.current?.click()
+    else if (type === 'media') mediaInputRef.current?.click()
+    else if (type === 'audio') audioInputRef.current?.click()
   }
 
   function insertEmoji(emoji) {
@@ -310,6 +333,14 @@ export default function GroupChat() {
                             <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer">
                               <img src={msg.fileUrl} alt={msg.fileName || 'Image'} className="rounded-lg max-h-52 max-w-full object-cover cursor-pointer hover:opacity-90" />
                             </a>
+                          ) : isVideo(msg.fileType) ? (
+                            <video controls className="rounded-lg max-h-52 max-w-full" preload="metadata">
+                              <source src={msg.fileUrl} type={msg.fileType} />
+                            </video>
+                          ) : isAudio(msg.fileType) ? (
+                            <audio controls className="w-full max-w-[240px]" preload="metadata">
+                              <source src={msg.fileUrl} type={msg.fileType} />
+                            </audio>
                           ) : (
                             <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 rounded-lg p-2.5 ${isOwn ? 'bg-emerald-200/60 dark:bg-emerald-800/40' : 'bg-zinc-50 dark:bg-zinc-700/50'} hover:opacity-80 transition-opacity`}>
                               <FileText size={20} className="text-blue-500 flex-shrink-0" />
@@ -393,7 +424,7 @@ export default function GroupChat() {
       {file && (
         <div className="flex items-center gap-2 px-4 py-2 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
           <div className="flex items-center gap-2 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-1.5 min-w-0">
-            {file.type?.startsWith('image/') ? <ImageIcon size={14} className="text-green-500 flex-shrink-0" /> : <FileText size={14} className="text-blue-500 flex-shrink-0" />}
+            {file.type?.startsWith('image/') || file.type?.startsWith('video/') ? <ImageIcon size={14} className="text-green-500 flex-shrink-0" /> : file.type?.startsWith('audio/') ? <Headphones size={14} className="text-orange-500 flex-shrink-0" /> : <FileText size={14} className="text-blue-500 flex-shrink-0" />}
             <span className="text-xs text-zinc-600 dark:text-zinc-300 truncate">{file.name}</span>
             <span className="text-[10px] text-zinc-400 flex-shrink-0">({(file.size / 1024).toFixed(0)} KB)</span>
           </div>
@@ -420,12 +451,45 @@ export default function GroupChat() {
         </div>
       )}
 
+      {/* Hidden file inputs */}
+      <input ref={docInputRef} type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar" onChange={handleFileSelect} />
+      <input ref={mediaInputRef} type="file" className="hidden" accept="image/*,video/*" onChange={handleFileSelect} />
+      <input ref={audioInputRef} type="file" className="hidden" accept="audio/*" onChange={handleFileSelect} />
+
       {/* Input */}
       <div className="flex items-end gap-2 px-4 py-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-        <label className="flex-shrink-0 cursor-pointer rounded-full p-2 text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors">
-          <Paperclip size={18} />
-          <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileSelect} />
-        </label>
+        {/* Attach menu */}
+        <div className="relative flex-shrink-0" ref={attachMenuRef}>
+          <button
+            onClick={() => { setShowAttachMenu(v => !v); setShowEmoji(false) }}
+            className={`rounded-full p-2 transition-all ${showAttachMenu ? 'bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 rotate-45' : 'text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 hover:text-zinc-600 dark:hover:text-zinc-300'}`}
+          >
+            <Plus size={18} />
+          </button>
+
+          {showAttachMenu && (
+            <div className="absolute bottom-full left-0 mb-2 w-48 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg z-20 py-1.5 overflow-hidden">
+              <button onClick={() => openFilePicker('document')} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900/40">
+                  <FileText size={16} className="text-purple-600 dark:text-purple-400" />
+                </div>
+                Document
+              </button>
+              <button onClick={() => openFilePicker('media')} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/40">
+                  <FileImage size={16} className="text-blue-600 dark:text-blue-400" />
+                </div>
+                Photos & Videos
+              </button>
+              <button onClick={() => openFilePicker('audio')} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-900/40">
+                  <Headphones size={16} className="text-orange-600 dark:text-orange-400" />
+                </div>
+                Audio
+              </button>
+            </div>
+          )}
+        </div>
 
         <button
           onClick={() => setShowEmoji(v => !v)}
