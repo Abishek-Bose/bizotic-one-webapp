@@ -108,7 +108,7 @@ export default function Sidebar({ role }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-4">
+        <nav className="flex-1 overflow-y-auto space-y-1 px-3 py-4">
           {links.map((link) => {
             const Icon = link.icon
             const active = pathname === link.href || pathname.startsWith(link.href + '/')
