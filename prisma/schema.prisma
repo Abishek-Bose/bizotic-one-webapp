@@ -66,6 +66,7 @@ model User {
   createdInvoices Invoice[]        @relation("InvoiceCreator")
   expenses        Expense[]
   attendances     Attendance[]
+  chatMessages    ChatMessage[]    @relation("ChatMessages")
 }
 
 model ProfileRequest {
@@ -352,4 +353,18 @@ model Attendance {
   user       User      @relation(fields: [userId], references: [id])
 
   @@unique([userId, date])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  senderId  String
+  content   String?
+  fileUrl   String?
+  fileKey   String?
+  fileName  String?
+  fileType  String?
+  createdAt DateTime @default(now())
+  sender    User     @relation("ChatMessages", fields: [senderId], references: [id])
+
+  @@index([createdAt])
 }

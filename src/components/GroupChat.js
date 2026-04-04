@@ -1,0 +1,383 @@
+'use client'
+
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { SendHorizontal, Paperclip, X, FileText, Download, Trash2, Image as ImageIcon } from 'lucide-react'
+import { useToast } from '@/components/Toast'
+
+const ROLE_COLORS = {
+  admin: 'text-purple-600 dark:text-purple-400',
+  bdm: 'text-blue-600 dark:text-blue-400',
+  team_leader: 'text-emerald-600 dark:text-emerald-400',
+  team_member: 'text-zinc-500 dark:text-zinc-400',
+}
+
+const ROLE_LABELS = { admin: 'Admin', bdm: 'BDM', team_leader: 'Leader', team_member: 'Member' }
+
+function isImage(fileType) {
+  return fileType?.startsWith('image/')
+}
+
+function formatTime(dt) {
+  return new Date(dt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+}
+
+function formatDateSeparator(dt) {
+  const d = new Date(dt)
+  const today = new Date()
+  const yesterday = new Date()
+  yesterday.setDate(today.getDate() - 1)
+
+  if (d.toDateString() === today.toDateString()) return 'Today'
+  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday'
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function isSameDay(a, b) {
+  return new Date(a).toDateString() === new Date(b).toDateString()
+}
+
+export default function GroupChat() {
+  const [messages, setMessages] = useState([])
+  const [text, setText] = useState('')
+  const [file, setFile] = useState(null)
+  const [sending, setSending] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [hasOlder, setHasOlder] = useState(true)
+  const [user, setUser] = useState(null)
+  const messagesEndRef = useRef(null)
+  const containerRef = useRef(null)
+  const latestIdRef = useRef(null)
+  const fileInputRef = useRef(null)
+  const toast = useToast()
+
+  // Fetch current user
+  useEffect(() => {
+    fetch('/api/auth/me').then(r => r.json()).then(d => setUser(d.user)).catch(() => {})
+  }, [])
+
+  // Initial load
+  useEffect(() => {
+    fetch('/api/chat/messages?limit=50')
+      .then(r => r.json())
+      .then(d => {
+        const msgs = d.messages || []
+        setMessages(msgs)
+        if (msgs.length > 0) latestIdRef.current = msgs[msgs.length - 1].id
+        if (msgs.length < 50) setHasOlder(false)
+        setLoading(false)
+        setTimeout(() => scrollToBottom(), 100)
+      })
+      .catch(() => setLoading(false))
+  }, [])
+
+  // Poll for new messages every 3 seconds
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      if (!latestIdRef.current) return
+      try {
+        const res = await fetch(`/api/chat/messages?after=${latestIdRef.current}&limit=50`)
+        const data = await res.json()
+        const newMsgs = data.messages || []
+        if (newMsgs.length > 0) {
+          setMessages(prev => [...prev, ...newMsgs])
+          latestIdRef.current = newMsgs[newMsgs.length - 1].id
+          // Auto-scroll if near bottom
+          const el = containerRef.current
+          if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 150) {
+            setTimeout(() => scrollToBottom(), 50)
+          }
+        }
+      } catch { /* ignore */ }
+    }, 3000)
+    return () => clearInterval(interval)
+  }, [])
+
+  function scrollToBottom() {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  async function loadOlder() {
+    if (!hasOlder || loadingOlder || messages.length === 0) return
+    setLoadingOlder(true)
+    const oldestId = messages[0].id
+    try {
+      const res = await fetch(`/api/chat/messages?before=${oldestId}&limit=50`)
+      const data = await res.json()
+      const older = data.messages || []
+      if (older.length < 50) setHasOlder(false)
+      if (older.length > 0) {
+        setMessages(prev => [...older, ...prev])
+      }
+    } catch { /* ignore */ }
+    setLoadingOlder(false)
+  }
+
+  async function handleSend() {
+    if (sending) return
+    if (!text.trim() && !file) return
+
+    setSending(true)
+    try {
+      let res
+      if (file) {
+        const formData = new FormData()
+        formData.append('file', file)
+        if (text.trim()) formData.append('content', text.trim())
+        res = await fetch('/api/chat/upload', { method: 'POST', body: formData })
+      } else {
+        res = await fetch('/api/chat/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: text.trim() }),
+        })
+      }
+
+      const data = await res.json()
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to send')
+      } else {
+        setMessages(prev => [...prev, data.message])
+        latestIdRef.current = data.message.id
+        setText('')
+        setFile(null)
+        if (fileInputRef.current) fileInputRef.current.value = ''
+        setTimeout(() => scrollToBottom(), 50)
+      }
+    } catch {
+      toast.error('Network error')
+    }
+    setSending(false)
+  }
+
+  async function handleDelete(msgId) {
+    try {
+      const res = await fetch(`/api/chat/messages/${msgId}`, { method: 'DELETE' })
+      if (res.ok) {
+        setMessages(prev => prev.filter(m => m.id !== msgId))
+      }
+    } catch { /* ignore */ }
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      handleSend()
+    }
+  }
+
+  function handleFileSelect(e) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    if (f.size > 10 * 1024 * 1024) {
+      toast.error('File too large (max 10MB)')
+      return
+    }
+    setFile(f)
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-[calc(100vh-10rem)]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900 dark:border-zinc-700 dark:border-t-zinc-100" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-7rem)] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+        <div>
+          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Company Chat</h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">Everyone in the organization</p>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div
+        ref={containerRef}
+        className="flex-1 overflow-y-auto px-4 py-3 space-y-1"
+        style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(0,0,0,0.03) 1px, transparent 0)', backgroundSize: '20px 20px' }}
+      >
+        {/* Load older */}
+        {hasOlder && (
+          <div className="flex justify-center py-2">
+            <button
+              onClick={loadOlder}
+              disabled={loadingOlder}
+              className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-50"
+            >
+              {loadingOlder ? 'Loading...' : 'Load older messages'}
+            </button>
+          </div>
+        )}
+
+        {messages.map((msg, idx) => {
+          const isOwn = msg.senderId === user?.id
+          const prevMsg = messages[idx - 1]
+          const showDate = !prevMsg || !isSameDay(prevMsg.createdAt, msg.createdAt)
+          const showSender = !isOwn && (!prevMsg || prevMsg.senderId !== msg.senderId || showDate)
+
+          return (
+            <div key={msg.id}>
+              {/* Date separator */}
+              {showDate && (
+                <div className="flex justify-center py-3">
+                  <span className="rounded-full bg-zinc-200/80 dark:bg-zinc-700/80 px-3 py-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400 shadow-sm">
+                    {formatDateSeparator(msg.createdAt)}
+                  </span>
+                </div>
+              )}
+
+              {/* Message bubble */}
+              <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'} ${showSender && !isOwn ? 'mt-3' : 'mt-0.5'} group`}>
+                <div className={`flex gap-2 max-w-[75%] ${isOwn ? 'flex-row-reverse' : ''}`}>
+                  {/* Avatar (others only, on sender change) */}
+                  {!isOwn && showSender ? (
+                    <div className="flex-shrink-0 mt-1">
+                      {msg.sender?.profilePicture ? (
+                        <img src={msg.sender.profilePicture} alt="" className="h-7 w-7 rounded-full object-cover" />
+                      ) : (
+                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-[10px] font-bold text-zinc-600 dark:text-zinc-300">
+                          {msg.sender?.name?.charAt(0)?.toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                  ) : !isOwn ? (
+                    <div className="w-7 flex-shrink-0" />
+                  ) : null}
+
+                  <div className="min-w-0">
+                    {/* Sender name */}
+                    {showSender && !isOwn && (
+                      <div className="flex items-baseline gap-1.5 mb-0.5 px-1">
+                        <span className={`text-xs font-semibold ${ROLE_COLORS[msg.sender?.role] || 'text-zinc-600'}`}>
+                          {msg.sender?.name}
+                        </span>
+                        <span className="text-[9px] text-zinc-400 dark:text-zinc-500">{ROLE_LABELS[msg.sender?.role] || ''}</span>
+                      </div>
+                    )}
+
+                    {/* Bubble */}
+                    <div className={`relative rounded-2xl px-3 py-2 shadow-sm ${
+                      isOwn
+                        ? 'bg-emerald-100 dark:bg-emerald-900/40 text-zinc-900 dark:text-zinc-100 rounded-tr-sm'
+                        : 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-tl-sm border border-zinc-100 dark:border-zinc-700'
+                    }`}>
+                      {/* File attachment */}
+                      {msg.fileUrl && (
+                        <div className="mb-1.5">
+                          {isImage(msg.fileType) ? (
+                            <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer">
+                              <img
+                                src={msg.fileUrl}
+                                alt={msg.fileName || 'Image'}
+                                className="rounded-lg max-h-52 max-w-full object-cover cursor-pointer hover:opacity-90"
+                              />
+                            </a>
+                          ) : (
+                            <a
+                              href={msg.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`flex items-center gap-2 rounded-lg p-2.5 ${
+                                isOwn ? 'bg-emerald-200/60 dark:bg-emerald-800/40' : 'bg-zinc-50 dark:bg-zinc-700/50'
+                              } hover:opacity-80 transition-opacity`}
+                            >
+                              <FileText size={20} className="text-blue-500 flex-shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium truncate">{msg.fileName || 'File'}</p>
+                                <p className="text-[10px] text-zinc-400">{msg.fileType?.split('/').pop()?.toUpperCase()}</p>
+                              </div>
+                              <Download size={14} className="text-zinc-400 flex-shrink-0" />
+                            </a>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Text content */}
+                      {msg.content && (
+                        <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
+                      )}
+
+                      {/* Time + delete */}
+                      <div className={`flex items-center gap-1.5 mt-1 ${isOwn ? 'justify-end' : ''}`}>
+                        <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{formatTime(msg.createdAt)}</span>
+                        {(isOwn || user?.role === 'admin') && (
+                          <button
+                            onClick={() => handleDelete(msg.id)}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity rounded p-0.5 text-zinc-300 hover:text-red-500 dark:text-zinc-600 dark:hover:text-red-400"
+                            title="Delete"
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+
+        {messages.length === 0 && (
+          <div className="flex flex-col items-center justify-center h-full text-zinc-400 dark:text-zinc-500">
+            <p className="text-sm">No messages yet</p>
+            <p className="text-xs mt-1">Start the conversation!</p>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* File preview */}
+      {file && (
+        <div className="flex items-center gap-2 px-4 py-2 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+          <div className="flex items-center gap-2 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-1.5 min-w-0">
+            {file.type?.startsWith('image/') ? <ImageIcon size={14} className="text-green-500 flex-shrink-0" /> : <FileText size={14} className="text-blue-500 flex-shrink-0" />}
+            <span className="text-xs text-zinc-600 dark:text-zinc-300 truncate">{file.name}</span>
+            <span className="text-[10px] text-zinc-400 flex-shrink-0">({(file.size / 1024).toFixed(0)} KB)</span>
+          </div>
+          <button onClick={() => { setFile(null); if (fileInputRef.current) fileInputRef.current.value = '' }} className="rounded p-1 text-zinc-400 hover:text-red-500">
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* Input */}
+      <div className="flex items-end gap-2 px-4 py-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+        {/* Attach */}
+        <label className="flex-shrink-0 cursor-pointer rounded-full p-2 text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors">
+          <Paperclip size={18} />
+          <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileSelect} />
+        </label>
+
+        {/* Text input */}
+        <textarea
+          value={text}
+          onChange={e => setText(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Type a message..."
+          rows={1}
+          className="flex-1 resize-none rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-4 py-2.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-400 dark:focus:border-zinc-500 max-h-32"
+          style={{ minHeight: '40px' }}
+        />
+
+        {/* Send */}
+        <button
+          onClick={handleSend}
+          disabled={sending || (!text.trim() && !file)}
+          className="flex-shrink-0 flex items-center justify-center rounded-full w-10 h-10 bg-emerald-500 text-white hover:bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        >
+          {sending ? (
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          ) : (
+            <SendHorizontal size={18} />
+          )}
+        </button>
+      </div>
+    </div>
+  )
+}

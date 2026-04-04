@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText, Clock, Package, Wallet, CalendarCheck } from 'lucide-react'
+import { LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt, LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText, Clock, Package, Wallet, CalendarCheck, MessageCircle } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
 const adminLinks = [
@@ -19,6 +19,7 @@ const adminLinks = [
   { href: '/admin/time-logs', label: 'Time Logs', icon: Clock },
   { href: '/admin/reports', label: 'Reports', icon: FileText },
   { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
+  { href: '/admin/chat', label: 'Chat', icon: MessageCircle },
   { href: '/admin/profile', label: 'Profile', icon: UserCircle },
 ]
 
@@ -31,6 +32,7 @@ const bdmLinks = [
   { href: '/bdm/expenses', label: 'Expenses', icon: Wallet },
   { href: '/bdm/attendance', label: 'Attendance', icon: CalendarCheck },
   { href: '/bdm/reports', label: 'Reports', icon: FileText },
+  { href: '/bdm/chat', label: 'Chat', icon: MessageCircle },
   { href: '/bdm/profile', label: 'Profile', icon: UserCircle },
 ]
 
@@ -41,6 +43,7 @@ const leaderLinks = [
   { href: '/leader/billing', label: 'Billing', icon: Receipt },
   { href: '/leader/attendance', label: 'Attendance', icon: CalendarCheck },
   { href: '/leader/reports', label: 'Reports', icon: FileText },
+  { href: '/leader/chat', label: 'Chat', icon: MessageCircle },
   { href: '/leader/profile', label: 'Profile', icon: UserCircle },
 ]
 
@@ -51,6 +54,7 @@ const memberLinks = [
   { href: '/member/billing', label: 'Billing', icon: Receipt },
   { href: '/member/attendance', label: 'Attendance', icon: CalendarCheck },
   { href: '/member/reports', label: 'Reports', icon: FileText },
+  { href: '/member/chat', label: 'Chat', icon: MessageCircle },
   { href: '/member/profile', label: 'Profile', icon: UserCircle },
 ]
 
