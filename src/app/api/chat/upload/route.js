@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
+import { createNotification } from '@/lib/notifications'
 
 const SENDER_SELECT = { id: true, name: true, profilePicture: true, role: true }
 
@@ -68,6 +69,25 @@ export async function POST(req) {
         seenBy: { include: { user: { select: { id: true, name: true, profilePicture: true } } } },
       },
     })
+
+    // Notify all other active users
+    try {
+      const users = await prisma.user.findMany({
+        where: { id: { not: user.id }, isDeleted: false, isActive: true },
+        select: { id: true },
+      })
+      const preview = content.trim() ? (content.trim().length > 50 ? content.trim().slice(0, 50) + '...' : content.trim()) : `Shared ${file.type.startsWith('image/') ? 'a photo' : file.type.startsWith('video/') ? 'a video' : file.type.startsWith('audio/') ? 'an audio' : 'a file'}`
+      const rolePrefix = { admin: '/admin', bdm: '/bdm', team_leader: '/leader', team_member: '/member' }
+      for (const u of users) {
+        createNotification({
+          userId: u.id,
+          type: 'CHAT_MESSAGE',
+          title: `${user.name} in Company Chat`,
+          message: preview,
+          link: `${rolePrefix[user.role] || '/admin'}/chat`,
+        })
+      }
+    } catch { /* ignore */ }
 
     return NextResponse.json({ message }, { status: 201 })
   } catch (err) {

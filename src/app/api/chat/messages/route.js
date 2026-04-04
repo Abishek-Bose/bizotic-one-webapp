@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { createNotification } from '@/lib/notifications'
 
 const SENDER_SELECT = { id: true, name: true, profilePicture: true, role: true }
 
@@ -79,8 +80,31 @@ export async function POST(req) {
       },
     })
 
+    // Notify all other active users
+    notifyOtherUsers(user, content.trim())
+
     return NextResponse.json({ message }, { status: 201 })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
+}
+
+async function notifyOtherUsers(sender, text) {
+  try {
+    const users = await prisma.user.findMany({
+      where: { id: { not: sender.id }, isDeleted: false, isActive: true },
+      select: { id: true },
+    })
+    const preview = text ? (text.length > 60 ? text.slice(0, 60) + '...' : text) : 'Sent an attachment'
+    const rolePrefix = { admin: '/admin', bdm: '/bdm', team_leader: '/leader', team_member: '/member' }
+    for (const u of users) {
+      createNotification({
+        userId: u.id,
+        type: 'CHAT_MESSAGE',
+        title: `${sender.name} in Company Chat`,
+        message: preview,
+        link: `${rolePrefix[sender.role] || '/admin'}/chat`,
+      })
+    }
+  } catch { /* ignore */ }
 }
