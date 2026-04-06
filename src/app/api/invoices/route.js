@@ -85,7 +85,10 @@ export async function POST(req) {
     const {
       clientId, documentType = 'SALE_INVOICE', gstType = 'CGST_SGST',
       paymentMode = 'credit', stateOfSupply, invoiceDate, dueDate,
-      notes, imageUrl, logoUrl, signatureUrl, items, roundOff: applyRoundOff = false,
+      notes, imageUrl, logoUrl, signatureUrl, upiQrUrl,
+      companyName, companyAddress, companyGstin, companyEmail, companyPhone, companyState, companyPan,
+      bankName, bankAccountNo, bankIfsc, bankBranch, termsAndConditions,
+      items, roundOff: applyRoundOff = false,
       receivedAmount,
     } = body
 
@@ -118,6 +121,12 @@ export async function POST(req) {
     // Generate invoice number
     const invoiceNumber = await generateInvoiceNumber(documentType)
 
+    // Load default company profile as fallback for any missing fields
+    const companySettings = await prisma.companySettings.findFirst({
+      where: { isDefault: true },
+      orderBy: { createdAt: 'asc' },
+    }) || await prisma.companySettings.findFirst({ orderBy: { createdAt: 'asc' } })
+
     const invoice = await prisma.invoice.create({
       data: {
         invoiceNumber,
@@ -136,8 +145,21 @@ export async function POST(req) {
         dueDate: dueDate ? new Date(dueDate) : null,
         notes: notes || null,
         imageUrl: imageUrl || null,
-        logoUrl: logoUrl || null,
-        signatureUrl: signatureUrl || null,
+        logoUrl: logoUrl || companySettings?.logoUrl || null,
+        signatureUrl: signatureUrl || companySettings?.signatureUrl || null,
+        upiQrUrl: upiQrUrl || companySettings?.upiQrUrl || null,
+        companyName: companyName || companySettings?.companyName || null,
+        companyAddress: companyAddress || companySettings?.companyAddress || null,
+        companyGstin: companyGstin || companySettings?.companyGstin || null,
+        companyEmail: companyEmail || companySettings?.companyEmail || null,
+        companyPhone: companyPhone || companySettings?.companyPhone || null,
+        companyState: companyState || companySettings?.companyState || null,
+        companyPan: companyPan || companySettings?.companyPan || null,
+        bankName: bankName || companySettings?.bankName || null,
+        bankAccountNo: bankAccountNo || companySettings?.bankAccountNo || null,
+        bankIfsc: bankIfsc || companySettings?.bankIfsc || null,
+        bankBranch: bankBranch || companySettings?.bankBranch || null,
+        termsAndConditions: termsAndConditions || companySettings?.termsAndConditions || null,
         items: {
           create: items.map((item, idx) => {
             const calc = itemDetails[idx]

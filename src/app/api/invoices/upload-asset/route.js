@@ -22,8 +22,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'File is required' }, { status: 400 })
     }
 
-    if (!['logo', 'signature'].includes(assetType)) {
-      return NextResponse.json({ error: 'type must be "logo" or "signature"' }, { status: 400 })
+    if (!['logo', 'signature', 'qr'].includes(assetType)) {
+      return NextResponse.json({ error: 'type must be "logo", "signature", or "qr"' }, { status: 400 })
     }
 
     // Validate file type

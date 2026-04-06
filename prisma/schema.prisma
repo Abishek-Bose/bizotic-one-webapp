@@ -270,9 +270,22 @@ model Invoice {
   notes         String?
   pdfUrl        String?
   imageUrl      String?
-  logoUrl       String?
-  signatureUrl  String?
-  items         InvoiceItem[]
+  logoUrl            String?
+  signatureUrl       String?
+  upiQrUrl           String?
+  companyName        String?
+  companyAddress     String?
+  companyGstin       String?
+  companyEmail       String?
+  companyPhone       String?
+  companyState       String?
+  companyPan         String?
+  bankName           String?
+  bankAccountNo      String?
+  bankIfsc           String?
+  bankBranch         String?
+  termsAndConditions String?
+  items              InvoiceItem[]
   payments      Payment[]
   recurring     RecurringInvoice?
   client        Client        @relation(fields: [clientId], references: [id])
@@ -328,6 +341,29 @@ model Expense {
   receiptUrl  String?
   user        User     @relation(fields: [userId], references: [id])
   createdAt   DateTime @default(now())
+}
+
+model CompanySettings {
+  id                 String   @id @default(cuid())
+  profileName        String   @default("Default")
+  isDefault          Boolean  @default(false)
+  companyName        String   @default("")
+  companyAddress     String   @default("")
+  companyGstin       String   @default("")
+  companyEmail       String   @default("")
+  companyPhone       String   @default("")
+  companyState       String   @default("")
+  companyPan         String   @default("")
+  logoUrl            String?
+  signatureUrl       String?
+  upiQrUrl           String?
+  bankName           String   @default("")
+  bankAccountNo      String   @default("")
+  bankIfsc           String   @default("")
+  bankBranch         String   @default("")
+  termsAndConditions String   @default("Thanks for doing business with us!")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }
 
 model RecurringInvoice {

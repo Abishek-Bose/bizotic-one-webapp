@@ -82,7 +82,10 @@ export async function PUT(req, { params }) {
     const body = await req.json()
     const {
       clientId, gstType, paymentMode, stateOfSupply, invoiceDate, dueDate,
-      notes, imageUrl, logoUrl, signatureUrl, items, roundOff: applyRoundOff,
+      notes, imageUrl, logoUrl, signatureUrl, upiQrUrl,
+      companyName, companyAddress, companyGstin, companyEmail, companyPhone, companyState, companyPan,
+      bankName, bankAccountNo, bankIfsc, bankBranch, termsAndConditions,
+      items, roundOff: applyRoundOff,
     } = body
 
     // Build update data for invoice fields
@@ -97,6 +100,19 @@ export async function PUT(req, { params }) {
     if (imageUrl !== undefined) data.imageUrl = imageUrl || null
     if (logoUrl !== undefined) data.logoUrl = logoUrl || null
     if (signatureUrl !== undefined) data.signatureUrl = signatureUrl || null
+    if (upiQrUrl !== undefined) data.upiQrUrl = upiQrUrl || null
+    if (companyName !== undefined) data.companyName = companyName || null
+    if (companyAddress !== undefined) data.companyAddress = companyAddress || null
+    if (companyGstin !== undefined) data.companyGstin = companyGstin || null
+    if (companyEmail !== undefined) data.companyEmail = companyEmail || null
+    if (companyPhone !== undefined) data.companyPhone = companyPhone || null
+    if (companyState !== undefined) data.companyState = companyState || null
+    if (companyPan !== undefined) data.companyPan = companyPan || null
+    if (bankName !== undefined) data.bankName = bankName || null
+    if (bankAccountNo !== undefined) data.bankAccountNo = bankAccountNo || null
+    if (bankIfsc !== undefined) data.bankIfsc = bankIfsc || null
+    if (bankBranch !== undefined) data.bankBranch = bankBranch || null
+    if (termsAndConditions !== undefined) data.termsAndConditions = termsAndConditions || null
 
     // If line items provided, replace them and recalculate totals
     if (items && items.length > 0) {

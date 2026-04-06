@@ -59,6 +59,19 @@ function NewInvoiceForm() {
     imageUrl: '',
     logoUrl: '',
     signatureUrl: '',
+    upiQrUrl: '',
+    companyName: '',
+    companyAddress: '',
+    companyGstin: '',
+    companyEmail: '',
+    companyPhone: '',
+    companyState: '',
+    companyPan: '',
+    bankName: '',
+    bankAccountNo: '',
+    bankIfsc: '',
+    bankBranch: '',
+    termsAndConditions: '',
     roundOff: false,
     received: '',
   })
@@ -75,8 +88,10 @@ function NewInvoiceForm() {
   const [showAddParty, setShowAddParty] = useState(false)
   const [bdms, setBdms] = useState([])
   const [recentClients, setRecentClients] = useState([])
+  const [companyProfiles, setCompanyProfiles] = useState([])
+  const [selectedProfileId, setSelectedProfileId] = useState('')
 
-  // Fetch invoice number and units on mount
+  // Fetch invoice number, units, and company settings on mount
   useEffect(() => {
     fetch(`/api/invoices/next-number?type=${documentType}`)
       .then(r => r.json())
@@ -92,7 +107,48 @@ function NewInvoiceForm() {
       .then(r => r.json())
       .then(d => setRecentClients(d.clients || []))
       .catch(() => {})
+
+    // Load company profiles and auto-select default
+    fetch('/api/company-settings')
+      .then(r => r.json())
+      .then(data => {
+        const profs = data.profiles || []
+        setCompanyProfiles(profs)
+        const def = profs.find(p => p.isDefault) || profs[0]
+        if (def) {
+          setSelectedProfileId(def.id)
+          applyProfile(def)
+        }
+      })
+      .catch(() => {})
   }, [documentType])
+
+  const applyProfile = (cs) => {
+    setForm(prev => ({
+      ...prev,
+      logoUrl: cs.logoUrl || '',
+      signatureUrl: cs.signatureUrl || '',
+      upiQrUrl: cs.upiQrUrl || '',
+      companyName: cs.companyName || '',
+      companyAddress: cs.companyAddress || '',
+      companyGstin: cs.companyGstin || '',
+      companyEmail: cs.companyEmail || '',
+      companyPhone: cs.companyPhone || '',
+      companyState: cs.companyState || '',
+      companyPan: cs.companyPan || '',
+      bankName: cs.bankName || '',
+      bankAccountNo: cs.bankAccountNo || '',
+      bankIfsc: cs.bankIfsc || '',
+      bankBranch: cs.bankBranch || '',
+      termsAndConditions: cs.termsAndConditions || '',
+    }))
+  }
+
+  const handleProfileChange = (profileId) => {
+    setSelectedProfileId(profileId)
+    const p = companyProfiles.find(pr => pr.id === profileId)
+    if (p) applyProfile(p)
+  }
 
   const openAddParty = async () => {
     setShowClients(false)
@@ -184,6 +240,19 @@ function NewInvoiceForm() {
         imageUrl: form.imageUrl || null,
         logoUrl: form.logoUrl || null,
         signatureUrl: form.signatureUrl || null,
+        upiQrUrl: form.upiQrUrl || null,
+        companyName: form.companyName || null,
+        companyAddress: form.companyAddress || null,
+        companyGstin: form.companyGstin || null,
+        companyEmail: form.companyEmail || null,
+        companyPhone: form.companyPhone || null,
+        companyState: form.companyState || null,
+        companyPan: form.companyPan || null,
+        bankName: form.bankName || null,
+        bankAccountNo: form.bankAccountNo || null,
+        bankIfsc: form.bankIfsc || null,
+        bankBranch: form.bankBranch || null,
+        termsAndConditions: form.termsAndConditions || null,
         roundOff: form.roundOff,
         receivedAmount: receivedAmount > 0 ? receivedAmount : undefined,
         items: calculatedItems.map(i => ({
@@ -461,6 +530,34 @@ function NewInvoiceForm() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left — Description & Image */}
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+          {/* Company Profile Selector */}
+          {companyProfiles.length > 0 && (
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Company Profile</label>
+              <select
+                value={selectedProfileId}
+                onChange={e => handleProfileChange(e.target.value)}
+                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              >
+                {companyProfiles.map(p => (
+                  <option key={p.id} value={p.id}>
+                    {p.profileName || p.companyName || 'Unnamed'}{p.isDefault ? ' (Default)' : ''}
+                  </option>
+                ))}
+              </select>
+              {selectedProfileId && (() => {
+                const sp = companyProfiles.find(p => p.id === selectedProfileId)
+                return sp ? (
+                  <div className="mt-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2 text-xs text-zinc-500 dark:text-zinc-400 space-y-0.5">
+                    {sp.companyName && <p><span className="font-medium text-zinc-700 dark:text-zinc-300">{sp.companyName}</span></p>}
+                    {sp.companyGstin && <p>GSTIN: {sp.companyGstin}</p>}
+                    {sp.bankName && <p>Bank: {sp.bankName}{sp.bankBranch ? `, ${sp.bankBranch}` : ''}</p>}
+                  </div>
+                ) : null
+              })()}
+            </div>
+          )}
+
           <div>
             <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Description / Notes</label>
             <textarea
@@ -471,7 +568,7 @@ function NewInvoiceForm() {
               className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none resize-none focus:border-zinc-900 dark:focus:border-zinc-400"
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <InvoiceAssetUpload
               label="Company Logo"
               value={form.logoUrl}
@@ -484,7 +581,65 @@ function NewInvoiceForm() {
               onChange={url => setForm(prev => ({ ...prev, signatureUrl: url }))}
               assetType="signature"
             />
+            <InvoiceAssetUpload
+              label="UPI QR Code"
+              value={form.upiQrUrl}
+              onChange={url => setForm(prev => ({ ...prev, upiQrUrl: url }))}
+              assetType="qr"
+            />
           </div>
+
+          {/* Bank Details (collapsible) */}
+          <details className="group">
+            <summary className="cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100">
+              Bank Details & Terms
+            </summary>
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Bank Name</label>
+                  <input
+                    value={form.bankName}
+                    onChange={e => setForm(prev => ({ ...prev, bankName: e.target.value }))}
+                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Branch</label>
+                  <input
+                    value={form.bankBranch}
+                    onChange={e => setForm(prev => ({ ...prev, bankBranch: e.target.value }))}
+                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Account No.</label>
+                  <input
+                    value={form.bankAccountNo}
+                    onChange={e => setForm(prev => ({ ...prev, bankAccountNo: e.target.value }))}
+                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">IFSC Code</label>
+                  <input
+                    value={form.bankIfsc}
+                    onChange={e => setForm(prev => ({ ...prev, bankIfsc: e.target.value }))}
+                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Terms & Conditions</label>
+                <textarea
+                  value={form.termsAndConditions}
+                  onChange={e => setForm(prev => ({ ...prev, termsAndConditions: e.target.value }))}
+                  rows={2}
+                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none resize-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                />
+              </div>
+            </div>
+          </details>
         </div>
 
         {/* Right — Totals */}

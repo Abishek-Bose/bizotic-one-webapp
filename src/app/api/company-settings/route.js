@@ -1,0 +1,67 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+// GET /api/company-settings — List all company profiles
+export async function GET() {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    const profiles = await prisma.companySettings.findMany({
+      orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+    })
+
+    return NextResponse.json({ profiles })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// POST /api/company-settings — Create a new company profile (admin only)
+export async function POST(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user || user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const body = await req.json()
+
+    // If this is marked as default, unset others
+    if (body.isDefault) {
+      await prisma.companySettings.updateMany({
+        where: { isDefault: true },
+        data: { isDefault: false },
+      })
+    }
+
+    const profile = await prisma.companySettings.create({
+      data: {
+        profileName: body.profileName || 'New Profile',
+        isDefault: body.isDefault || false,
+        companyName: body.companyName || '',
+        companyAddress: body.companyAddress || '',
+        companyGstin: body.companyGstin || '',
+        companyEmail: body.companyEmail || '',
+        companyPhone: body.companyPhone || '',
+        companyState: body.companyState || '',
+        companyPan: body.companyPan || '',
+        logoUrl: body.logoUrl || null,
+        signatureUrl: body.signatureUrl || null,
+        upiQrUrl: body.upiQrUrl || null,
+        bankName: body.bankName || '',
+        bankAccountNo: body.bankAccountNo || '',
+        bankIfsc: body.bankIfsc || '',
+        bankBranch: body.bankBranch || '',
+        termsAndConditions: body.termsAndConditions || 'Thanks for doing business with us!',
+      },
+    })
+
+    return NextResponse.json({ profile }, { status: 201 })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

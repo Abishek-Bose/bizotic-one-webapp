@@ -58,7 +58,7 @@ export default function InvoiceAssetUpload({ label, value, onChange, assetType }
           <img
             src={value}
             alt={label}
-            className={`object-contain ${assetType === 'logo' ? 'h-16 w-16' : 'h-12 w-32'}`}
+            className={`object-contain ${assetType === 'logo' ? 'h-16 w-16' : assetType === 'qr' ? 'h-16 w-16' : 'h-12 w-32'}`}
           />
           <button
             type="button"

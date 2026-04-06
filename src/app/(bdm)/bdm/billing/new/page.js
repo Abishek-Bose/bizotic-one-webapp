@@ -48,7 +48,9 @@ function BdmNewInvoiceForm() {
   const [form, setForm] = useState({
     paymentMode: 'credit', clientId: '', clientSearch: '', gstType: 'CGST_SGST',
     stateOfSupply: '', invoiceDate: new Date().toISOString().split('T')[0],
-    dueDate: '', notes: '', imageUrl: '', logoUrl: '', signatureUrl: '', roundOff: false, received: '',
+    dueDate: '', notes: '', imageUrl: '', logoUrl: '', signatureUrl: '', upiQrUrl: '',
+    bankName: '', bankAccountNo: '', bankIfsc: '', bankBranch: '', termsAndConditions: '',
+    roundOff: false, received: '',
   })
   const [invoiceNumber, setInvoiceNumber] = useState('Loading...')
   const [calculatedItems, setCalculatedItems] = useState([])
@@ -61,12 +63,39 @@ function BdmNewInvoiceForm() {
   const [showAddParty, setShowAddParty] = useState(false)
   const [bdms, setBdms] = useState([])
   const [recentClients, setRecentClients] = useState([])
+  const [companyProfiles, setCompanyProfiles] = useState([])
+  const [selectedProfileId, setSelectedProfileId] = useState('')
 
   useEffect(() => {
     fetch(`/api/invoices/next-number?type=${documentType}`).then(r => r.json()).then(d => setInvoiceNumber(d.number || 'N/A')).catch(() => {})
     fetch('/api/items/units').then(r => r.json()).then(d => setUnits(d.units || [])).catch(() => {})
     fetch('/api/clients?limit=6').then(r => r.json()).then(d => setRecentClients(d.clients || [])).catch(() => {})
+    fetch('/api/company-settings').then(r => r.json()).then(data => {
+      const profs = data.profiles || []
+      setCompanyProfiles(profs)
+      const def = profs.find(p => p.isDefault) || profs[0]
+      if (def) {
+        setSelectedProfileId(def.id)
+        applyProfile(def)
+      }
+    }).catch(() => {})
   }, [documentType])
+
+  const applyProfile = (cs) => {
+    setForm(prev => ({
+      ...prev,
+      logoUrl: cs.logoUrl || '', signatureUrl: cs.signatureUrl || '', upiQrUrl: cs.upiQrUrl || '',
+      bankName: cs.bankName || '', bankAccountNo: cs.bankAccountNo || '',
+      bankIfsc: cs.bankIfsc || '', bankBranch: cs.bankBranch || '',
+      termsAndConditions: cs.termsAndConditions || '',
+    }))
+  }
+
+  const handleProfileChange = (profileId) => {
+    setSelectedProfileId(profileId)
+    const p = companyProfiles.find(pr => pr.id === profileId)
+    if (p) applyProfile(p)
+  }
 
   const openAddParty = async () => {
     setShowClients(false)
@@ -125,7 +154,12 @@ function BdmNewInvoiceForm() {
           paymentMode: form.paymentMode, stateOfSupply: form.stateOfSupply || null,
           invoiceDate: form.invoiceDate, dueDate: form.dueDate || null,
           notes: form.notes || null, imageUrl: form.imageUrl || null,
-          logoUrl: form.logoUrl || null, signatureUrl: form.signatureUrl || null, roundOff: form.roundOff,
+          logoUrl: form.logoUrl || null, signatureUrl: form.signatureUrl || null,
+          upiQrUrl: form.upiQrUrl || null,
+          bankName: form.bankName || null, bankAccountNo: form.bankAccountNo || null,
+          bankIfsc: form.bankIfsc || null, bankBranch: form.bankBranch || null,
+          termsAndConditions: form.termsAndConditions || null,
+          roundOff: form.roundOff,
           receivedAmount: receivedAmt > 0 ? receivedAmt : undefined,
           items: calculatedItems.map(i => ({
             itemId: i.itemId || null, description: i.description, hsnCode: i.hsnCode || null,
@@ -265,10 +299,38 @@ function BdmNewInvoiceForm() {
         <LineItemsEditor items={[]} onChange={setCalculatedItems} gstType={form.gstType} units={units} />
       </div>
 
-      {/* Logo & Signature */}
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-4">Branding</h2>
-        <div className="grid grid-cols-2 gap-4">
+      {/* Company Profile & Branding */}
+      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+        {/* Company Profile Selector */}
+        {companyProfiles.length > 0 && (
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Company Profile</label>
+            <select
+              value={selectedProfileId}
+              onChange={e => handleProfileChange(e.target.value)}
+              className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+            >
+              {companyProfiles.map(p => (
+                <option key={p.id} value={p.id}>
+                  {p.profileName || p.companyName || 'Unnamed'}{p.isDefault ? ' (Default)' : ''}
+                </option>
+              ))}
+            </select>
+            {selectedProfileId && (() => {
+              const sp = companyProfiles.find(p => p.id === selectedProfileId)
+              return sp ? (
+                <div className="mt-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2 text-xs text-zinc-500 dark:text-zinc-400 space-y-0.5">
+                  {sp.companyName && <p><span className="font-medium text-zinc-700 dark:text-zinc-300">{sp.companyName}</span></p>}
+                  {sp.companyGstin && <p>GSTIN: {sp.companyGstin}</p>}
+                  {sp.bankName && <p>Bank: {sp.bankName}{sp.bankBranch ? `, ${sp.bankBranch}` : ''}</p>}
+                </div>
+              ) : null
+            })()}
+          </div>
+        )}
+
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Branding</h2>
+        <div className="grid grid-cols-3 gap-4">
           <InvoiceAssetUpload
             label="Company Logo"
             value={form.logoUrl}
@@ -280,6 +342,12 @@ function BdmNewInvoiceForm() {
             value={form.signatureUrl}
             onChange={url => setForm(prev => ({ ...prev, signatureUrl: url }))}
             assetType="signature"
+          />
+          <InvoiceAssetUpload
+            label="UPI QR Code"
+            value={form.upiQrUrl}
+            onChange={url => setForm(prev => ({ ...prev, upiQrUrl: url }))}
+            assetType="qr"
           />
         </div>
       </div>
