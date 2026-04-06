@@ -30,24 +30,24 @@ export default function BdmPaymentOutPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Payment Out</h1>
-        <button onClick={() => setShowModal(true)} className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900"><Plus size={16} /> Add Payment</button>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Payment Out</h1>
+        <button onClick={() => setShowModal(true)} className="flex items-center gap-2 rounded-lg bg-[var(--foreground)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--card-bg)] dark:bg-[var(--background)] dark:text-[var(--foreground)]"><Plus size={16} /> Add Payment</button>
       </div>
       <div className="flex flex-col lg:flex-row gap-4">
         <SaleSubMenu basePrefix="/bdm" />
         <div className="flex-1 space-y-4">
-          <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <div className="overflow-x-auto card">
             <table className="w-full text-sm">
-              <thead><tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">Date</th><th className="px-4 py-3 text-left font-medium text-zinc-500">Receipt No</th><th className="px-4 py-3 text-left font-medium text-zinc-500">Party</th><th className="px-4 py-3 text-left font-medium text-zinc-500">Type</th><th className="px-4 py-3 text-right font-medium text-zinc-500">Amount</th>
+              <thead><tr className="table-header">
+                <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Date</th><th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Receipt No</th><th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Party</th><th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Type</th><th className="px-4 py-3 text-right font-medium text-[var(--gray-500)]">Amount</th>
               </tr></thead>
               <tbody>
-                {payments.length === 0 ? <tr><td colSpan={5} className="px-4 py-12 text-center text-zinc-400"><ArrowUpFromLine size={32} className="mx-auto mb-2" /><p>No payments</p></td></tr> : payments.map(p => (
-                  <tr key={p.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0 hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
-                    <td className="px-4 py-3 text-zinc-600">{new Date(p.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</td>
+                {payments.length === 0 ? <tr><td colSpan={5} className="px-4 py-12 text-center text-[var(--gray-500)]"><ArrowUpFromLine size={32} className="mx-auto mb-2" /><p>No payments</p></td></tr> : payments.map(p => (
+                  <tr key={p.id} className="table-row hover:bg-[var(--primary-light)]/30">
+                    <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(p.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</td>
                     <td className="px-4 py-3 font-mono text-xs">{p.receiptNo || '—'}</td>
-                    <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{p.client?.clientName || '—'}</td>
-                    <td className="px-4 py-3"><span className="rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs text-zinc-600 dark:text-zinc-400">{p.mode}</span></td>
+                    <td className="px-4 py-3 font-medium text-[var(--foreground)]">{p.client?.clientName || '—'}</td>
+                    <td className="px-4 py-3"><span className="rounded bg-[var(--background)] px-2 py-0.5 text-xs text-[var(--gray-500)]">{p.mode}</span></td>
                     <td className="px-4 py-3 text-right font-medium text-red-600 dark:text-red-400">Rs.{(p.amount || 0).toLocaleString()}</td>
                   </tr>
                 ))}

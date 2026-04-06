@@ -30,11 +30,11 @@ export default function ImageCropper({ imageSrc, onCropDone, onCancel }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-md rounded-2xl bg-[var(--card-bg)] shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-4 py-3">
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Crop Profile Picture</h3>
-          <button onClick={onCancel} className="rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+        <div className="flex items-center justify-between border-b border-[var(--card-border)] px-4 py-3">
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">Crop Profile Picture</h3>
+          <button onClick={onCancel} className="rounded p-1 text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
             <X size={18} />
           </button>
         </div>
@@ -56,10 +56,10 @@ export default function ImageCropper({ imageSrc, onCropDone, onCancel }) {
         </div>
 
         {/* Controls */}
-        <div className="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3 space-y-3">
+        <div className="border-t border-[var(--card-border)] px-4 py-3 space-y-3">
           {/* Zoom */}
           <div className="flex items-center gap-3">
-            <ZoomOut size={14} className="text-zinc-400" />
+            <ZoomOut size={14} className="text-[var(--gray-500)]" />
             <input
               type="range"
               min={1}
@@ -69,10 +69,10 @@ export default function ImageCropper({ imageSrc, onCropDone, onCancel }) {
               onChange={e => setZoom(Number(e.target.value))}
               className="flex-1 accent-zinc-900 dark:accent-zinc-100"
             />
-            <ZoomIn size={14} className="text-zinc-400" />
+            <ZoomIn size={14} className="text-[var(--gray-500)]" />
             <button
               onClick={() => setRotation((r) => (r + 90) % 360)}
-              className="rounded p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300"
+              className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--background)] dark:hover:bg-[var(--card-bg)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
               title="Rotate 90°"
             >
               <RotateCw size={14} />
@@ -83,14 +83,14 @@ export default function ImageCropper({ imageSrc, onCropDone, onCancel }) {
           <div className="flex justify-end gap-2">
             <button
               onClick={onCancel}
-              className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+              className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
             >
               Cancel
             </button>
             <button
               onClick={handleDone}
               disabled={saving}
-              className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
             >
               {saving ? 'Processing...' : 'Save'}
             </button>

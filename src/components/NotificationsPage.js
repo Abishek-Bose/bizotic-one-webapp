@@ -158,8 +158,8 @@ export default function NotificationsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Notifications</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">Notifications</h1>
+          <p className="text-sm text-[var(--gray-500)] mt-1">
             {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'} &middot; {total} total
           </p>
         </div>
@@ -168,7 +168,7 @@ export default function NotificationsPage() {
             <button
               onClick={markAllRead}
               disabled={actionLoading}
-              className="flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] transition-colors disabled:opacity-50"
             >
               <CheckCheck size={16} />
               Mark all read
@@ -183,8 +183,8 @@ export default function NotificationsPage() {
           onClick={() => { setFilter('all'); setPage(1) }}
           className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
             filter === 'all'
-              ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-              : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+              ? 'bg-[var(--foreground)] text-white dark:bg-[var(--background)] dark:text-[var(--foreground)]'
+              : 'bg-[var(--background)] text-[var(--gray-500)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]'
           }`}
         >
           All
@@ -193,8 +193,8 @@ export default function NotificationsPage() {
           onClick={() => { setFilter('unread'); setPage(1) }}
           className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
             filter === 'unread'
-              ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-              : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+              ? 'bg-[var(--foreground)] text-white dark:bg-[var(--background)] dark:text-[var(--foreground)]'
+              : 'bg-[var(--background)] text-[var(--gray-500)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]'
           }`}
         >
           Unread
@@ -210,8 +210,8 @@ export default function NotificationsPage() {
             onClick={() => { setFilter(type); setPage(1) }}
             className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
               filter === type
-                ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                ? 'bg-[var(--foreground)] text-white dark:bg-[var(--background)] dark:text-[var(--foreground)]'
+                : 'bg-[var(--background)] text-[var(--gray-500)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]'
             }`}
           >
             {typeIcons[type]} {typeLabels[type]}
@@ -220,13 +220,13 @@ export default function NotificationsPage() {
       </div>
 
       {/* Notification List */}
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden">
+      <div className="rounded-xl border border-[var(--card-border)] bg-white dark:bg-[var(--card-bg)] overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 size={24} className="animate-spin text-zinc-400" />
+            <Loader2 size={24} className="animate-spin text-[var(--gray-500)]" />
           </div>
         ) : notifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-zinc-400 dark:text-zinc-500">
+          <div className="flex flex-col items-center justify-center py-16 text-[var(--gray-500)]">
             <Bell size={40} className="mb-3 opacity-50" />
             <p className="text-sm font-medium">No notifications</p>
             <p className="text-xs mt-1">
@@ -238,7 +238,7 @@ export default function NotificationsPage() {
             {notifications.map(n => (
               <div
                 key={n.id}
-                className={`group flex gap-4 px-5 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors cursor-pointer ${
+                className={`group flex gap-4 px-5 py-4 hover:bg-[var(--background)] dark:hover:bg-[var(--foreground)]/50 transition-colors cursor-pointer ${
                   !n.isRead ? 'bg-blue-50/40 dark:bg-blue-950/10' : ''
                 }`}
                 onClick={() => handleNotificationClick(n)}
@@ -256,20 +256,20 @@ export default function NotificationsPage() {
                     <div className="min-w-0">
                       <p className={`text-sm leading-tight ${
                         !n.isRead
-                          ? 'font-semibold text-zinc-900 dark:text-zinc-100'
-                          : 'font-medium text-zinc-700 dark:text-zinc-300'
+                          ? 'font-semibold text-[var(--foreground)]'
+                          : 'font-medium text-[var(--foreground)]'
                       }`}>
                         {n.title}
                       </p>
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1 line-clamp-2">
+                      <p className="text-sm text-[var(--gray-500)] mt-1 line-clamp-2">
                         {n.message}
                       </p>
                       <div className="flex items-center gap-3 mt-2">
-                        <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                        <span className="text-xs text-[var(--gray-500)]">
                           {timeAgo(n.createdAt)}
                         </span>
-                        <span className="text-xs text-zinc-300 dark:text-zinc-600">&middot;</span>
-                        <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                        <span className="text-xs text-[var(--gray-300)]">&middot;</span>
+                        <span className="text-xs text-[var(--gray-500)]">
                           {formatDate(n.createdAt)}
                         </span>
                         {!n.isRead && (
@@ -285,7 +285,7 @@ export default function NotificationsPage() {
                       {!n.isRead && (
                         <button
                           onClick={(e) => { e.stopPropagation(); markAsRead(n.id) }}
-                          className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
+                          className="p-1.5 rounded-lg hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)] text-[var(--gray-500)] hover:text-[var(--gray-500)] dark:hover:text-[var(--foreground)]"
                           title="Mark as read"
                         >
                           <Check size={16} />
@@ -294,7 +294,7 @@ export default function NotificationsPage() {
                       {n.link && (
                         <button
                           onClick={(e) => { e.stopPropagation(); handleNotificationClick(n) }}
-                          className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
+                          className="p-1.5 rounded-lg hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)] text-[var(--gray-500)] hover:text-[var(--gray-500)] dark:hover:text-[var(--foreground)]"
                           title="Go to link"
                         >
                           <ExternalLink size={16} />
@@ -302,7 +302,7 @@ export default function NotificationsPage() {
                       )}
                       <button
                         onClick={(e) => { e.stopPropagation(); deleteNotification(n.id, !n.isRead) }}
-                        className="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-zinc-400 hover:text-red-500"
+                        className="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-[var(--gray-500)] hover:text-red-500"
                         title="Delete"
                       >
                         <Trash2 size={16} />
@@ -319,21 +319,21 @@ export default function NotificationsPage() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm text-[var(--gray-500)]">
             Page {page} of {totalPages}
           </p>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Previous
             </button>
             <button
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Next
             </button>

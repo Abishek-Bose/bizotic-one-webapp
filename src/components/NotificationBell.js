@@ -120,7 +120,7 @@ export default function NotificationBell() {
       {/* Bell Button */}
       <button
         onClick={() => { setOpen(!open); if (!open) fetchNotifications() }}
-        className="relative rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors"
+        className="relative rounded-md p-2 transition-colors text-[var(--menu-text)] hover:text-[var(--primary)] hover:bg-[var(--primary-light)]"
         title="Notifications"
       >
         <Bell size={18} />
@@ -133,13 +133,13 @@ export default function NotificationBell() {
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl z-50 overflow-hidden">
+        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 z-50 overflow-hidden dropdown-menu" style={{ boxShadow: 'var(--card-shadow-lg)' }}>
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-100 dark:border-zinc-800">
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--card-border)' }}>
+            <h3 className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
               Notifications
               {unreadCount > 0 && (
-                <span className="ml-2 rounded-full bg-red-100 dark:bg-red-900/30 px-2 py-0.5 text-xs font-medium text-red-600 dark:text-red-400">
+                <span className="ml-2 badge badge-danger text-[11px]">
                   {unreadCount} new
                 </span>
               )}
@@ -148,7 +148,8 @@ export default function NotificationBell() {
               <button
                 onClick={markAllRead}
                 disabled={loading}
-                className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
+                className="flex items-center gap-1 text-xs hover:underline disabled:opacity-50"
+                style={{ color: 'var(--primary)' }}
               >
                 <CheckCheck size={14} />
                 Mark all read
@@ -159,21 +160,25 @@ export default function NotificationBell() {
           {/* Notification List */}
           <div className="max-h-96 overflow-y-auto">
             {notifications.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-zinc-400 dark:text-zinc-500">
+              <div className="px-4 py-8 text-center text-sm" style={{ color: 'var(--gray-500)' }}>
                 No notifications yet
               </div>
             ) : (
               notifications.map(n => (
                 <div
                   key={n.id}
-                  className={`group flex gap-3 px-4 py-3 border-b border-zinc-50 dark:border-zinc-800/50 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer ${
-                    !n.isRead ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''
-                  }`}
+                  className="group flex gap-3 px-4 py-3 transition-colors cursor-pointer"
+                  style={{
+                    borderBottom: '1px solid var(--card-border)',
+                    background: !n.isRead ? 'var(--primary-light)' : undefined,
+                  }}
+                  onMouseEnter={e => { if (n.isRead) e.currentTarget.style.background = 'var(--table-row-hover)' }}
+                  onMouseLeave={e => { e.currentTarget.style.background = !n.isRead ? 'var(--primary-light)' : '' }}
                   onClick={() => handleNotificationClick(n)}
                 >
                   {/* Type indicator */}
                   <div className="flex-shrink-0 pt-0.5">
-                    <div className={`w-2 h-2 rounded-full mt-1.5 ${!n.isRead ? 'bg-blue-500' : 'bg-transparent'}`} />
+                    <div className={`w-2 h-2 rounded-full mt-1.5`} style={{ background: !n.isRead ? 'var(--primary)' : 'transparent' }} />
                   </div>
 
                   {/* Content */}
@@ -181,13 +186,13 @@ export default function NotificationBell() {
                     <div className="flex items-start gap-2">
                       <span className="text-sm">{typeIcons[n.type] || '🔔'}</span>
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm leading-tight ${!n.isRead ? 'font-semibold text-zinc-900 dark:text-zinc-100' : 'font-medium text-zinc-700 dark:text-zinc-300'}`}>
+                        <p className="text-sm leading-tight" style={{ fontWeight: !n.isRead ? 600 : 500, color: 'var(--foreground)' }}>
                           {n.title}
                         </p>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2">
+                        <p className="text-xs mt-0.5 line-clamp-2" style={{ color: 'var(--gray-500)' }}>
                           {n.message}
                         </p>
-                        <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">
+                        <p className="text-[11px] mt-1" style={{ color: 'var(--gray-300)' }}>
                           {timeAgo(n.createdAt)}
                         </p>
                       </div>
@@ -199,7 +204,8 @@ export default function NotificationBell() {
                     {!n.isRead && (
                       <button
                         onClick={(e) => { e.stopPropagation(); markAsRead(n.id) }}
-                        className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-400"
+                        className="btn-icon p-1"
+                        style={{ border: 'none' }}
                         title="Mark as read"
                       >
                         <Check size={14} />
@@ -208,7 +214,8 @@ export default function NotificationBell() {
                     {n.link && (
                       <button
                         onClick={(e) => { e.stopPropagation(); handleNotificationClick(n) }}
-                        className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-400"
+                        className="btn-icon p-1"
+                        style={{ border: 'none' }}
                         title="Go to link"
                       >
                         <ExternalLink size={14} />
@@ -216,7 +223,10 @@ export default function NotificationBell() {
                     )}
                     <button
                       onClick={(e) => { e.stopPropagation(); deleteNotification(n.id, !n.isRead) }}
-                      className="p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30 text-zinc-400 hover:text-red-500"
+                      className="p-1 rounded-md transition-colors"
+                      style={{ color: 'var(--gray-500)' }}
+                      onMouseEnter={e => { e.currentTarget.style.background = 'var(--danger-light)'; e.currentTarget.style.color = 'var(--danger)' }}
+                      onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--gray-500)' }}
                       title="Delete"
                     >
                       <Trash2 size={14} />

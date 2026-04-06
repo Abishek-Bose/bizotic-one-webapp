@@ -117,15 +117,15 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-none sm:rounded-xl border-0 sm:border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl mx-2 sm:mx-auto"
+        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-none sm:rounded-xl border-0 sm:border border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl mx-2 sm:mx-auto"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-5 py-3.5">
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+        <div className="flex items-center justify-between border-b border-[var(--card-border)] px-4 sm:px-5 py-3.5">
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">
             {isEdit ? 'Edit Item' : 'Add New Item'}
           </h3>
-          <button onClick={onClose} className="rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+          <button onClick={onClose} className="rounded p-1 text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
             <X size={18} />
           </button>
         </div>
@@ -138,7 +138,7 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
           )}
 
           {/* Product / Service Toggle */}
-          <div className="flex gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1 w-fit">
+          <div className="flex gap-1 rounded-lg bg-[var(--background)] p-1 w-fit">
             {['product', 'service'].map(t => (
               <button
                 key={t}
@@ -146,8 +146,8 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                 onClick={() => set('type', t)}
                 className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
                   form.type === t
-                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-300'
+                    ? 'bg-white dark:bg-[var(--background)] text-[var(--foreground)] shadow-sm'
+                    : 'text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]'
                 }`}
               >
                 {t.charAt(0).toUpperCase() + t.slice(1)}
@@ -159,7 +159,7 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Item Name */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
                 Item Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -167,28 +167,28 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                 value={form.name}
                 onChange={e => set('name', e.target.value)}
                 placeholder="Enter item name"
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               />
             </div>
 
             {/* HSN / SAC Code */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">{form.type === 'service' ? 'SAC Code' : 'HSN Code'}</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{form.type === 'service' ? 'SAC Code' : 'HSN Code'}</label>
               <input
                 value={form.hsnCode}
                 onChange={e => set('hsnCode', e.target.value)}
                 placeholder={form.type === 'service' ? 'e.g. 998314' : 'e.g. 8471'}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               />
             </div>
 
             {/* Unit */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Unit</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Unit</label>
               <select
                 value={form.unitId}
                 onChange={e => set('unitId', e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               >
                 <option value="">Select Unit</option>
                 {units.map(u => (
@@ -199,11 +199,11 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Category */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Category</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category</label>
               <select
                 value={form.categoryId}
                 onChange={e => set('categoryId', e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               >
                 <option value="">Select Category</option>
                 {categories.map(c => (
@@ -214,19 +214,19 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Item Code */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Item Code</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Item Code</label>
               <div className="flex gap-2">
                 <input
                   value={form.itemCode}
                   onChange={e => set('itemCode', e.target.value)}
                   placeholder="e.g. PRD-001"
-                  className="flex-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="flex-1 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
                 <button
                   type="button"
                   onClick={generateItemCode}
                   title="Auto-generate"
-                  className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-2.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-700"
+                  className="rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-2.5 text-[var(--gray-500)] hover:bg-[var(--background)] dark:hover:bg-[var(--primary-light)]"
                 >
                   <RefreshCw size={15} />
                 </button>
@@ -235,18 +235,18 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Image URL */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Image URL</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Image URL</label>
               <input
                 value={form.imageUrl}
                 onChange={e => set('imageUrl', e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               />
             </div>
           </div>
 
           {/* Sub-tabs: Pricing | Stock */}
-          <div className="flex gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1 w-fit">
+          <div className="flex gap-1 rounded-lg bg-[var(--background)] p-1 w-fit">
             {['pricing', 'stock'].map(t => (
               <button
                 key={t}
@@ -254,8 +254,8 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                 onClick={() => setSubTab(t)}
                 className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
                   subTab === t
-                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-300'
+                    ? 'bg-white dark:bg-[var(--background)] text-[var(--foreground)] shadow-sm'
+                    : 'text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]'
                 }`}
               >
                 {t.charAt(0).toUpperCase() + t.slice(1)}
@@ -267,29 +267,29 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Sale Price */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Sale Price</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Sale Price</label>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
                   value={form.salePrice}
                   onChange={e => set('salePrice', e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
                 <label className="flex items-center gap-2 mt-1.5">
                   <input
                     type="checkbox"
                     checked={form.salePriceWithTax}
                     onChange={e => set('salePriceWithTax', e.target.checked)}
-                    className="rounded border-zinc-300 dark:border-zinc-600"
+                    className="rounded border-[var(--card-border)] dark:border-[var(--card-border)]"
                   />
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">Price includes tax</span>
+                  <span className="text-xs text-[var(--gray-500)]">Price includes tax</span>
                 </label>
               </div>
 
               {/* Wholesale Price */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Wholesale Price</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Wholesale Price</label>
                 <input
                   type="number"
                   step="0.01"
@@ -297,39 +297,39 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                   value={form.wholesalePrice}
                   onChange={e => set('wholesalePrice', e.target.value)}
                   placeholder="Optional"
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
               </div>
 
               {/* Purchase Price */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Purchase Price</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Purchase Price</label>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
                   value={form.purchasePrice}
                   onChange={e => set('purchasePrice', e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
                 <label className="flex items-center gap-2 mt-1.5">
                   <input
                     type="checkbox"
                     checked={form.purchasePriceWithTax}
                     onChange={e => set('purchasePriceWithTax', e.target.checked)}
-                    className="rounded border-zinc-300 dark:border-zinc-600"
+                    className="rounded border-[var(--card-border)] dark:border-[var(--card-border)]"
                   />
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">Price includes tax</span>
+                  <span className="text-xs text-[var(--gray-500)]">Price includes tax</span>
                 </label>
               </div>
 
               {/* Tax Rate */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Tax Rate (%)</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Tax Rate (%)</label>
                 <select
                   value={form.taxRate}
                   onChange={e => set('taxRate', e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 >
                   {TAX_RATES.map(r => (
                     <option key={r} value={r}>{r}%</option>
@@ -343,46 +343,46 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Stock Qty */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Opening Stock Qty</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Opening Stock Qty</label>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
                   value={form.stockQty}
                   onChange={e => set('stockQty', e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
               </div>
 
               {/* Stock Value */}
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Stock Value</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Stock Value</label>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
                   value={form.stockValue}
                   onChange={e => set('stockValue', e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
-                <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">Auto-calculated from Qty x Purchase Price (editable)</p>
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Auto-calculated from Qty x Purchase Price (editable)</p>
               </div>
             </div>
           )}
 
           {/* Footer Buttons */}
-          <div className="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-[var(--card-border)]">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+              className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
             >
               {saving ? 'Saving...' : isEdit ? 'Update Item' : 'Create Item'}
             </button>

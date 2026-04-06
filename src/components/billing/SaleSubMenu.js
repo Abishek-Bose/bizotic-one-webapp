@@ -18,9 +18,9 @@ export default function SaleSubMenu({ basePrefix = '/admin' }) {
   const pathname = usePathname()
 
   return (
-    <div className="w-full lg:w-52 flex-shrink-0 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
-      <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 hidden lg:block">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Sale</h3>
+    <div className="w-full lg:w-52 flex-shrink-0 card overflow-hidden">
+      <div className="px-4 py-3 border-b border-[var(--card-border)] hidden lg:block">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--gray-500)]">Sale</h3>
       </div>
       {/* Mobile: horizontal scroll | Desktop: vertical list */}
       <nav className="flex lg:flex-col overflow-x-auto lg:overflow-x-visible p-2 gap-1 lg:gap-0.5">
@@ -36,8 +36,8 @@ export default function SaleSubMenu({ basePrefix = '/admin' }) {
               href={fullHref}
               className={`flex items-center gap-2 lg:gap-2.5 rounded-lg px-3 py-2.5 lg:py-2 text-sm whitespace-nowrap transition-colors min-w-0 ${
                 active
-                  ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-zinc-100'
+                  ? 'bg-[var(--primary-light)] text-[var(--primary)] font-medium'
+                  : 'text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]'
               }`}
             >
               <Icon size={16} className="flex-shrink-0" />

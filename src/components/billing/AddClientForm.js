@@ -111,21 +111,21 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
     }
   }
 
-  const inputClass = 'w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-zinc-900 dark:focus:border-zinc-400'
-  const labelClass = 'block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5'
+  const inputClass = 'w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]'
+  const labelClass = 'block text-sm font-medium text-[var(--foreground)] mb-1.5'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl"
+        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5 py-3.5">
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+        <div className="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-3.5">
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">
             {isEdit ? 'Edit Party' : 'Add New Party'}
           </h3>
-          <button onClick={onClose} className="rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+          <button onClick={onClose} className="rounded p-1 text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
             <X size={18} />
           </button>
         </div>
@@ -192,7 +192,7 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1 w-fit">
+          <div className="flex gap-1 rounded-lg bg-[var(--background)] p-1 w-fit">
             {[
               { key: 'gst', label: 'GST & Address' },
               { key: 'credit', label: 'Credit & Balance' },
@@ -203,8 +203,8 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
                 onClick={() => setTab(t.key)}
                 className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
                   tab === t.key
-                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-300'
+                    ? 'bg-white dark:bg-[var(--background)] text-[var(--foreground)] shadow-sm'
+                    : 'text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]'
                 }`}
               >
                 {t.label}
@@ -290,7 +290,7 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
                   placeholder="0.00"
                   className={inputClass}
                 />
-                <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">Maximum credit allowed for this party</p>
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Maximum credit allowed for this party</p>
               </div>
               <div>
                 <label className={labelClass}>Opening Balance (₹)</label>
@@ -302,17 +302,17 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
                   placeholder="0.00"
                   className={inputClass}
                 />
-                <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">Starting balance for this party</p>
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Starting balance for this party</p>
               </div>
             </div>
           )}
 
 {/* Footer Buttons */}
-          <div className="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-[var(--card-border)]">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+              className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
             >
               Cancel
             </button>
@@ -321,7 +321,7 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
                 type="button"
                 disabled={saving}
                 onClick={e => handleSubmit(e, true)}
-                className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700 disabled:opacity-50"
+                className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:bg-[var(--primary-light)] disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save & New'}
               </button>
@@ -329,7 +329,7 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
             >
               {saving ? 'Saving...' : isEdit ? 'Update' : 'Save'}
             </button>

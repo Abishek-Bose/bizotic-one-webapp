@@ -9,9 +9,9 @@ import Pagination from '@/components/Pagination'
 const ROLE_LABELS = { admin: 'Admin', bdm: 'BDM', team_leader: 'Team Leader', team_member: 'Team Member' }
 
 const STATUS_COLORS = {
-  PENDING: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300',
-  APPROVED: 'bg-green-50 text-green-700 dark:bg-green-900 dark:text-green-300',
-  REJECTED: 'bg-red-50 text-red-600 dark:bg-red-900 dark:text-red-300',
+  PENDING: 'badge-warning',
+  APPROVED: 'badge-success',
+  REJECTED: 'badge-danger',
 }
 
 export default function ProfileRequestsPage() {
@@ -66,7 +66,7 @@ export default function ProfileRequestsPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-6 w-40 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+        <div className="h-6 w-40 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
         <SkeletonTable rows={5} cols={5} />
       </div>
     )
@@ -74,7 +74,7 @@ export default function ProfileRequestsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Profile Requests</h1>
+      <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Profile Requests</h1>
 
       {/* Status Filter */}
       <div className="flex flex-wrap gap-2">
@@ -82,7 +82,7 @@ export default function ProfileRequestsPage() {
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === s ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === s ? 'bg-[var(--primary)] text-white' : 'bg-[var(--card-bg)] text-[var(--menu-text)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] border border-[var(--card-border)]'}`}
           >
             {s || 'All'}
           </button>
@@ -90,56 +90,56 @@ export default function ProfileRequestsPage() {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+      <div className="overflow-x-auto card">
         <table className="w-full text-sm min-w-[700px]">
           <thead>
-            <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">User</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Role</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Requested Changes</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Submitted</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Status</th>
-              <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Actions</th>
+            <tr className="table-header">
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">User</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Role</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Requested Changes</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Submitted</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Status</th>
+              <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)] whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody>
             {requests.map(r => (
-              <tr key={r.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+              <tr key={r.id} className="table-row">
                 <td className="px-4 py-3">
-                  <p className="font-medium text-zinc-900 dark:text-zinc-100">{r.user?.name}</p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">{r.user?.email}</p>
+                  <p className="font-medium text-[var(--foreground)]">{r.user?.name}</p>
+                  <p className="text-xs text-[var(--gray-500)]">{r.user?.email}</p>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  <span className="rounded-full bg-[var(--background)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground)]">
                     {ROLE_LABELS[r.user?.role] || r.user?.role}
                   </span>
                 </td>
                 <td className="px-4 py-3">
                   <div className="space-y-0.5 text-xs">
                     {r.requestedName && (
-                      <p><span className="text-zinc-400 dark:text-zinc-500">Name:</span> <span className="text-zinc-700 dark:text-zinc-300">{r.user?.name}</span> <span className="text-zinc-400 dark:text-zinc-500">&rarr;</span> <span className="font-medium text-zinc-900 dark:text-zinc-100">{r.requestedName}</span></p>
+                      <p><span className="text-[var(--gray-500)]">Name:</span> <span className="text-[var(--foreground)]">{r.user?.name}</span> <span className="text-[var(--gray-500)]">&rarr;</span> <span className="font-medium text-[var(--foreground)]">{r.requestedName}</span></p>
                     )}
                     {r.requestedEmail && (
-                      <p><span className="text-zinc-400 dark:text-zinc-500">Email:</span> <span className="text-zinc-700 dark:text-zinc-300">{r.user?.email}</span> <span className="text-zinc-400 dark:text-zinc-500">&rarr;</span> <span className="font-medium text-zinc-900 dark:text-zinc-100">{r.requestedEmail}</span></p>
+                      <p><span className="text-[var(--gray-500)]">Email:</span> <span className="text-[var(--foreground)]">{r.user?.email}</span> <span className="text-[var(--gray-500)]">&rarr;</span> <span className="font-medium text-[var(--foreground)]">{r.requestedEmail}</span></p>
                     )}
                     {r.requestedPhone !== null && r.requestedPhone !== undefined && (
-                      <p><span className="text-zinc-400 dark:text-zinc-500">Phone:</span> <span className="text-zinc-700 dark:text-zinc-300">{r.user?.phone || '—'}</span> <span className="text-zinc-400 dark:text-zinc-500">&rarr;</span> <span className="font-medium text-zinc-900 dark:text-zinc-100">{r.requestedPhone || '(remove)'}</span></p>
+                      <p><span className="text-[var(--gray-500)]">Phone:</span> <span className="text-[var(--foreground)]">{r.user?.phone || '—'}</span> <span className="text-[var(--gray-500)]">&rarr;</span> <span className="font-medium text-[var(--foreground)]">{r.requestedPhone || '(remove)'}</span></p>
                     )}
                     {r.requestedProfilePicture && (
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-zinc-400 dark:text-zinc-500">Picture:</span>
+                        <span className="text-[var(--gray-500)]">Picture:</span>
                         {r.user?.profilePicture ? (
                           <img src={r.user.profilePicture} alt="Current" className="h-6 w-6 rounded-full object-cover" />
                         ) : (
-                          <span className="text-zinc-700 dark:text-zinc-300">None</span>
+                          <span className="text-[var(--foreground)]">None</span>
                         )}
-                        <span className="text-zinc-400 dark:text-zinc-500">&rarr;</span>
-                        <img src={r.requestedProfilePicture} alt="Requested" className="h-6 w-6 rounded-full object-cover border border-zinc-300 dark:border-zinc-600" />
+                        <span className="text-[var(--gray-500)]">&rarr;</span>
+                        <img src={r.requestedProfilePicture} alt="Requested" className="h-6 w-6 rounded-full object-cover border border-[var(--card-border)] dark:border-[var(--card-border)]" />
                       </div>
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400">{new Date(r.createdAt).toLocaleDateString()}</td>
+                <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(r.createdAt).toLocaleDateString()}</td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[r.status]}`}>
                     {r.status}
@@ -157,7 +157,7 @@ export default function ProfileRequestsPage() {
                             placeholder="Reason (optional)"
                             value={rejectionNote}
                             onChange={e => setRejectionNote(e.target.value)}
-                            className="w-40 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-2 py-1 text-xs outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                            className="w-40 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] px-2 py-1 text-xs outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                           />
                           <button
                             onClick={() => handleAction(r.id, 'reject')}
@@ -168,7 +168,7 @@ export default function ProfileRequestsPage() {
                           </button>
                           <button
                             onClick={() => { setRejectingId(null); setRejectionNote('') }}
-                            className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                            className="rounded-lg bg-[var(--background)] px-2.5 py-1 text-xs font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
                           >
                             Cancel
                           </button>
@@ -196,7 +196,7 @@ export default function ProfileRequestsPage() {
               </tr>
             ))}
             {requests.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">No profile requests found</td></tr>
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-[var(--gray-500)]">No profile requests found</td></tr>
             )}
           </tbody>
         </table>

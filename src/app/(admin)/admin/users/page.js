@@ -125,8 +125,8 @@ export default function AdminUsersPage() {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <div className="h-6 w-20 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
-          <div className="h-9 w-28 rounded-lg bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+          <div className="h-6 w-20 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
+          <div className="h-9 w-28 rounded-lg animate-pulse" style={{ background: 'var(--gray-100)' }} />
         </div>
         <SkeletonTable rows={6} cols={6} />
       </div>
@@ -136,10 +136,10 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Users</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Users</h1>
         <button
           onClick={() => { resetForm(); setShowForm(true) }}
-          className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="flex items-center gap-2 btn btn-primary"
         >
           <Plus size={16} /> Add User
         </button>
@@ -149,7 +149,7 @@ export default function AdminUsersPage() {
       <div className="flex gap-2">
         <button
           onClick={() => setFilter('')}
-          className={`rounded-lg px-3 py-1.5 text-xs font-medium ${!filter ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'}`}
+          className={`rounded-lg px-3 py-1.5 text-xs font-medium ${!filter ? 'bg-[var(--primary)] text-white' : 'bg-[var(--card-bg)] text-[var(--menu-text)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] border border-[var(--card-border)]'}`}
         >
           All
         </button>
@@ -157,7 +157,7 @@ export default function AdminUsersPage() {
           <button
             key={r}
             onClick={() => setFilter(r)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === r ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === r ? 'bg-[var(--primary)] text-white' : 'bg-[var(--card-bg)] text-[var(--menu-text)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] border border-[var(--card-border)]'}`}
           >
             {ROLE_LABELS[r]}
           </button>
@@ -166,8 +166,8 @@ export default function AdminUsersPage() {
 
       {/* Form Modal */}
       {showForm && (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-          <h2 className="mb-4 text-sm font-bold text-zinc-900 dark:text-zinc-100">{editingUser ? 'Edit User' : 'Create User'}</h2>
+        <div className="card p-5">
+          <h2 className="mb-4 text-sm font-bold text-[var(--foreground)]">{editingUser ? 'Edit User' : 'Create User'}</h2>
           {error && <p className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <input
@@ -175,7 +175,7 @@ export default function AdminUsersPage() {
               required
               value={form.name}
               onChange={e => setForm({ ...form, name: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             />
             <input
               type="email"
@@ -183,7 +183,7 @@ export default function AdminUsersPage() {
               required
               value={form.email}
               onChange={e => setForm({ ...form, email: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             />
             <input
               type="password"
@@ -191,12 +191,12 @@ export default function AdminUsersPage() {
               required={!editingUser}
               value={form.password}
               onChange={e => setForm({ ...form, password: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             />
             <select
               value={form.role}
               onChange={e => setForm({ ...form, role: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             >
               {ROLES.map(r => (
                 <option key={r} value={r}>{ROLE_LABELS[r]}</option>
@@ -205,7 +205,7 @@ export default function AdminUsersPage() {
             <select
               value={form.designation}
               onChange={e => setForm({ ...form, designation: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             >
               <option value="">Select Designation (optional)</option>
               {Object.entries(DESIGNATIONS).map(([group, items]) => (
@@ -221,12 +221,12 @@ export default function AdminUsersPage() {
               required
               value={form.phone}
               onChange={e => setForm({ ...form, phone: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             />
             <select
               value={form.teamId}
               onChange={e => setForm({ ...form, teamId: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             >
               <option value="">Select Team (optional)</option>
               {teams.map(t => (
@@ -234,10 +234,10 @@ export default function AdminUsersPage() {
               ))}
             </select>
             <div className="flex gap-2">
-              <button type="submit" className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200">
+              <button type="submit" className="btn btn-primary">
                 {editingUser ? 'Update' : 'Create'}
               </button>
-              <button type="button" onClick={resetForm} className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700">
+              <button type="button" onClick={resetForm} className="btn btn-outline">
                 Cancel
               </button>
             </div>
@@ -246,37 +246,37 @@ export default function AdminUsersPage() {
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+      <div className="overflow-x-auto card">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Name</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Email</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Role</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Designation</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Team</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Status</th>
-              <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Actions</th>
+            <tr className="table-header">
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Name</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Email</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Role</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Designation</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Team</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Status</th>
+              <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)]">Actions</th>
             </tr>
           </thead>
           <tbody>
             {users.map(u => (
-              <tr key={u.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0">
-                <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{u.name}</td>
-                <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{u.email}</td>
+              <tr key={u.id} className="table-row">
+                <td className="px-4 py-3 font-medium text-[var(--foreground)]">{u.name}</td>
+                <td className="px-4 py-3 text-[var(--gray-500)]">{u.email}</td>
                 <td className="px-4 py-3">
-                  <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  <span className="rounded-full bg-[var(--background)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground)]">
                     {ROLE_LABELS[u.role] || u.role}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400 text-xs">
+                <td className="px-4 py-3 text-[var(--gray-500)] text-xs">
                   {u.designation || '—'}
                 </td>
-                <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400 text-xs">
+                <td className="px-4 py-3 text-[var(--gray-500)] text-xs">
                   {u.team?.name || '—'}
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${u.isActive ? 'bg-green-50 text-green-700 dark:bg-green-900 dark:text-green-300' : 'bg-red-50 text-red-600 dark:bg-red-900 dark:text-red-300'}`}>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${u.isActive ? 'badge-success' : 'badge-danger'}`}>
                     {u.isActive ? 'Active' : 'Blocked'}
                   </span>
                 </td>
@@ -285,14 +285,14 @@ export default function AdminUsersPage() {
                     <button
                       onClick={() => handleToggleBlock(u)}
                       title={u.isActive ? 'Block user' : 'Unblock user'}
-                      className={`rounded p-1.5 ${u.isActive ? 'text-zinc-400 dark:text-zinc-500 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400' : 'text-red-400 dark:text-red-500 hover:bg-green-50 dark:hover:bg-green-950 hover:text-green-600 dark:hover:text-green-400'}`}
+                      className={`rounded p-1.5 ${u.isActive ? 'text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400' : 'text-red-400 dark:text-red-500 hover:bg-green-50 dark:hover:bg-green-950 hover:text-green-600 dark:hover:text-green-400'}`}
                     >
                       {u.isActive ? <ShieldBan size={15} /> : <ShieldCheck size={15} />}
                     </button>
-                    <button onClick={() => handleEdit(u)} className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300">
+                    <button onClick={() => handleEdit(u)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
                       <Pencil size={15} />
                     </button>
-                    <button onClick={() => handleDelete(u)} className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400">
+                    <button onClick={() => handleDelete(u)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400">
                       <Trash2 size={15} />
                     </button>
                   </div>
@@ -300,7 +300,7 @@ export default function AdminUsersPage() {
               </tr>
             ))}
             {users.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">No users found</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-[var(--gray-500)]">No users found</td></tr>
             )}
           </tbody>
         </table>

@@ -97,8 +97,8 @@ export default function AdminTeamsPage() {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <div className="h-6 w-20 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
-          <div className="h-9 w-28 rounded-lg bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+          <div className="h-6 w-20 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
+          <div className="h-9 w-28 rounded-lg animate-pulse" style={{ background: 'var(--gray-100)' }} />
         </div>
         <SkeletonTable rows={5} cols={5} />
       </div>
@@ -108,10 +108,10 @@ export default function AdminTeamsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Teams</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Teams</h1>
         <button
           onClick={handleAdd}
-          className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="flex items-center gap-2 btn btn-primary"
         >
           <Plus size={16} /> Create Team
         </button>
@@ -119,8 +119,8 @@ export default function AdminTeamsPage() {
 
       {/* Form */}
       {showForm && (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-          <h2 className="mb-4 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+        <div className="card p-5">
+          <h2 className="mb-4 text-sm font-bold text-[var(--foreground)]">
             {editingTeam ? 'Edit Team' : 'Create Team'}
           </h2>
           {error && <p className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
@@ -130,13 +130,13 @@ export default function AdminTeamsPage() {
               required
               value={form.name}
               onChange={e => setForm({ ...form, name: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             />
             <select
               required
               value={form.leaderId}
               onChange={e => setForm({ ...form, leaderId: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             >
               <option value="">Select Team Leader</option>
               {leaders.map(l => (
@@ -148,13 +148,13 @@ export default function AdminTeamsPage() {
               value={form.description}
               onChange={e => setForm({ ...form, description: e.target.value })}
               rows={2}
-              className="sm:col-span-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 resize-none"
+              className="sm:col-span-2 form-input resize-none"
             />
             <div className="flex gap-2">
-              <button type="submit" className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200">
+              <button type="submit" className="btn btn-primary">
                 {editingTeam ? 'Update' : 'Create'}
               </button>
-              <button type="button" onClick={resetForm} className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700">
+              <button type="button" onClick={resetForm} className="btn btn-outline">
                 Cancel
               </button>
             </div>
@@ -163,57 +163,57 @@ export default function AdminTeamsPage() {
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+      <div className="overflow-x-auto card">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Team Name</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Leader</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Members</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Created</th>
-              <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Actions</th>
+            <tr className="table-header">
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Team Name</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Leader</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Members</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Created</th>
+              <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)]">Actions</th>
             </tr>
           </thead>
           <tbody>
             {teams.map(t => (
-              <tr key={t.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+              <tr key={t.id} className="table-row">
                 <td className="px-4 py-3">
-                  <p className="font-medium text-zinc-900 dark:text-zinc-100">{t.name}</p>
-                  {t.description && <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{t.description}</p>}
+                  <p className="font-medium text-[var(--foreground)]">{t.name}</p>
+                  {t.description && <p className="text-xs text-[var(--gray-500)] mt-0.5">{t.description}</p>}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     {t.leader?.profilePicture ? (
                       <img src={t.leader.profilePicture} alt="" className="h-6 w-6 rounded-full object-cover" />
                     ) : (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--background)] text-xs font-medium text-[var(--gray-500)] dark:text-[var(--foreground)]">
                         {t.leader?.name?.charAt(0)?.toUpperCase()}
                       </div>
                     )}
-                    <span className="text-zinc-700 dark:text-zinc-300">{t.leader?.name}</span>
+                    <span className="text-[var(--foreground)]">{t.leader?.name}</span>
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
+                  <span className="flex items-center gap-1.5 text-[var(--gray-500)]">
                     <Users size={14} /> {t._count?.members || 0}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400">
+                <td className="px-4 py-3 text-[var(--gray-500)]">
                   {new Date(t.createdAt).toLocaleDateString()}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex justify-end gap-1">
                     <Link
                       href={`/admin/teams/${t.id}`}
-                      className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300"
+                      className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
                       title="View & manage members"
                     >
                       <Eye size={15} />
                     </Link>
-                    <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300" title="Edit team">
+                    <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]" title="Edit team">
                       <Pencil size={15} />
                     </button>
-                    <button onClick={() => handleDelete(t)} className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400" title="Delete team">
+                    <button onClick={() => handleDelete(t)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400" title="Delete team">
                       <Trash2 size={15} />
                     </button>
                   </div>
@@ -221,7 +221,7 @@ export default function AdminTeamsPage() {
               </tr>
             ))}
             {teams.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">No teams yet</td></tr>
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-[var(--gray-500)]">No teams yet</td></tr>
             )}
           </tbody>
         </table>

@@ -1,6 +1,6 @@
 'use client'
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { useTheme } from '@/components/ThemeProvider'
 
 export default function RevenueChart({ data, dataKey, xKey, title }) {
@@ -9,32 +9,58 @@ export default function RevenueChart({ data, dataKey, xKey, title }) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-        <h3 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{title}</h3>
-        <p className="mt-8 text-center text-sm text-zinc-400 dark:text-zinc-500">No data yet</p>
+      <div className="card card-body">
+        <h3 className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>{title}</h3>
+        <p className="mt-8 text-center text-sm" style={{ color: 'var(--gray-500)' }}>No data yet</p>
       </div>
     )
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-      <h3 className="mb-4 text-sm font-medium text-zinc-700 dark:text-zinc-300">{title}</h3>
-      <ResponsiveContainer width="100%" height={250}>
-        <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#27272a' : '#e4e4e7'} />
-          <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: isDark ? '#71717a' : '#a1a1aa' }} stroke={isDark ? '#3f3f46' : '#a1a1aa'} />
-          <YAxis tick={{ fontSize: 12, fill: isDark ? '#71717a' : '#a1a1aa' }} stroke={isDark ? '#3f3f46' : '#a1a1aa'} />
+    <div className="card card-body">
+      <h3 className="mb-4 text-sm font-semibold" style={{ color: 'var(--foreground)' }}>{title}</h3>
+      <ResponsiveContainer width="100%" height={260}>
+        <AreaChart data={data}>
+          <defs>
+            <linearGradient id={`grad-${title.replace(/\s/g, '')}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#E41F07" stopOpacity={0.25} />
+              <stop offset="95%" stopColor="#E41F07" stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1a1a35' : '#E8E8E8'} />
+          <XAxis
+            dataKey={xKey}
+            tick={{ fontSize: 11, fill: isDark ? '#8a8aa0' : '#707070' }}
+            stroke={isDark ? '#1a1a35' : '#E8E8E8'}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fontSize: 11, fill: isDark ? '#8a8aa0' : '#707070' }}
+            stroke={isDark ? '#1a1a35' : '#E8E8E8'}
+            axisLine={false}
+            tickLine={false}
+          />
           <Tooltip
             contentStyle={{
               fontSize: 12,
-              borderRadius: 8,
-              border: `1px solid ${isDark ? '#3f3f46' : '#e4e4e7'}`,
-              background: isDark ? '#18181b' : '#fff',
-              color: isDark ? '#fafafa' : '#18181b',
+              borderRadius: 6,
+              border: `1px solid ${isDark ? '#1a1a35' : '#E8E8E8'}`,
+              background: isDark ? '#0d0d24' : '#fff',
+              color: isDark ? '#e0e0e0' : '#1F2020',
+              boxShadow: isDark ? '0px 4px 12px rgba(0,0,0,0.3)' : '0px 4px 12px rgba(219,219,219,0.4)',
             }}
           />
-          <Bar dataKey={dataKey} fill={isDark ? '#a1a1aa' : '#18181b'} radius={[4, 4, 0, 0]} />
-        </BarChart>
+          <Area
+            type="monotone"
+            dataKey={dataKey}
+            stroke="#E41F07"
+            strokeWidth={2}
+            fill={`url(#grad-${title.replace(/\s/g, '')})`}
+            dot={{ r: 3, fill: '#E41F07', stroke: '#fff', strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: '#E41F07', stroke: '#fff', strokeWidth: 2 }}
+          />
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   )

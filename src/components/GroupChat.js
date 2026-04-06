@@ -8,7 +8,7 @@ const ROLE_COLORS = {
   admin: 'text-purple-600 dark:text-purple-400',
   bdm: 'text-blue-600 dark:text-blue-400',
   team_leader: 'text-emerald-600 dark:text-emerald-400',
-  team_member: 'text-zinc-500 dark:text-zinc-400',
+  team_member: 'text-[var(--gray-500)]',
 }
 const ROLE_LABELS = { admin: 'Admin', bdm: 'BDM', team_leader: 'Leader', team_member: 'Member' }
 
@@ -253,18 +253,18 @@ export default function GroupChat() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-10rem)]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900 dark:border-zinc-700 dark:border-t-zinc-100" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--card-border)] border-t-[var(--foreground)] dark:border-[var(--card-border)] dark:border-t-zinc-100" />
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-7rem)] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-7rem)] card overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--card-border)] bg-[var(--background)]/50">
         <div>
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Company Chat</h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Everyone in the organization</p>
+          <h2 className="text-sm font-bold text-[var(--foreground)]">Company Chat</h2>
+          <p className="text-xs text-[var(--gray-500)]">Everyone in the organization</p>
         </div>
       </div>
 
@@ -276,7 +276,7 @@ export default function GroupChat() {
       >
         {hasOlder && (
           <div className="flex justify-center py-2">
-            <button onClick={loadOlder} disabled={loadingOlder} className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-50">
+            <button onClick={loadOlder} disabled={loadingOlder} className="rounded-full bg-[var(--background)] px-4 py-1.5 text-xs font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)] disabled:opacity-50">
               {loadingOlder ? 'Loading...' : 'Load older messages'}
             </button>
           </div>
@@ -294,7 +294,7 @@ export default function GroupChat() {
             <div key={msg.id}>
               {showDate && (
                 <div className="flex justify-center py-3">
-                  <span className="rounded-full bg-zinc-200/80 dark:bg-zinc-700/80 px-3 py-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400 shadow-sm">
+                  <span className="rounded-full bg-[var(--gray-100)]/80 dark:bg-[var(--background)]/80 px-3 py-1 text-[10px] font-medium text-[var(--gray-500)] shadow-sm">
                     {formatDateSeparator(msg.createdAt)}
                   </span>
                 </div>
@@ -307,7 +307,7 @@ export default function GroupChat() {
                       {msg.sender?.profilePicture ? (
                         <img src={msg.sender.profilePicture} alt="" className="h-7 w-7 rounded-full object-cover" />
                       ) : (
-                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-[10px] font-bold text-zinc-600 dark:text-zinc-300">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--background)] text-[10px] font-bold text-[var(--gray-500)] dark:text-[var(--foreground)]">
                           {msg.sender?.name?.charAt(0)?.toUpperCase()}
                         </div>
                       )}
@@ -317,15 +317,15 @@ export default function GroupChat() {
                   <div className="min-w-0">
                     {showSender && !isOwn && (
                       <div className="flex items-baseline gap-1.5 mb-0.5 px-1">
-                        <span className={`text-xs font-semibold ${ROLE_COLORS[msg.sender?.role] || 'text-zinc-600'}`}>{msg.sender?.name}</span>
-                        <span className="text-[9px] text-zinc-400 dark:text-zinc-500">{ROLE_LABELS[msg.sender?.role] || ''}</span>
+                        <span className={`text-xs font-semibold ${ROLE_COLORS[msg.sender?.role] || 'text-[var(--gray-500)]'}`}>{msg.sender?.name}</span>
+                        <span className="text-[9px] text-[var(--gray-500)]">{ROLE_LABELS[msg.sender?.role] || ''}</span>
                       </div>
                     )}
 
                     <div className={`relative rounded-2xl px-3 py-2 shadow-sm ${
                       isOwn
-                        ? 'bg-emerald-100 dark:bg-emerald-900/40 text-zinc-900 dark:text-zinc-100 rounded-tr-sm'
-                        : 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-tl-sm border border-zinc-100 dark:border-zinc-700'
+                        ? 'bg-emerald-100 dark:bg-emerald-900/40 text-[var(--foreground)] rounded-tr-sm'
+                        : 'bg-[var(--card-bg)] text-[var(--foreground)] rounded-tl-sm border border-[var(--card-border)]'
                     }`}>
                       {msg.fileUrl && (
                         <div className="mb-1.5">
@@ -342,13 +342,13 @@ export default function GroupChat() {
                               <source src={msg.fileUrl} type={msg.fileType} />
                             </audio>
                           ) : (
-                            <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 rounded-lg p-2.5 ${isOwn ? 'bg-emerald-200/60 dark:bg-emerald-800/40' : 'bg-zinc-50 dark:bg-zinc-700/50'} hover:opacity-80 transition-opacity`}>
+                            <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 rounded-lg p-2.5 ${isOwn ? 'bg-emerald-200/60 dark:bg-emerald-800/40' : 'bg-[var(--background)] dark:bg-[var(--background)]/50'} hover:opacity-80 transition-opacity`}>
                               <FileText size={20} className="text-blue-500 flex-shrink-0" />
                               <div className="min-w-0 flex-1">
                                 <p className="text-xs font-medium truncate">{msg.fileName || 'File'}</p>
-                                <p className="text-[10px] text-zinc-400">{msg.fileType?.split('/').pop()?.toUpperCase()}</p>
+                                <p className="text-[10px] text-[var(--gray-500)]">{msg.fileType?.split('/').pop()?.toUpperCase()}</p>
                               </div>
-                              <Download size={14} className="text-zinc-400 flex-shrink-0" />
+                              <Download size={14} className="text-[var(--gray-500)] flex-shrink-0" />
                             </a>
                           )}
                         </div>
@@ -358,7 +358,7 @@ export default function GroupChat() {
 
                       {/* Footer: time + seen + delete */}
                       <div className={`flex items-center gap-1.5 mt-1 ${isOwn ? 'justify-end' : ''}`}>
-                        <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{formatTime(msg.createdAt)}</span>
+                        <span className="text-[10px] text-[var(--gray-500)]">{formatTime(msg.createdAt)}</span>
 
                         {/* Seen indicator */}
                         {isOwn && seenUsers.length > 0 && (
@@ -372,17 +372,17 @@ export default function GroupChat() {
                               <span className="text-[9px] font-medium">{seenUsers.length}</span>
                             </button>
                             {seenPopup === msg.id && (
-                              <div className="absolute bottom-full right-0 mb-1 w-36 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-lg z-10 p-2">
-                                <p className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">Seen by</p>
+                              <div className="absolute bottom-full right-0 mb-1 w-36 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] shadow-lg z-10 p-2">
+                                <p className="text-[10px] font-semibold text-[var(--gray-500)] mb-1">Seen by</p>
                                 <div className="space-y-1 max-h-32 overflow-y-auto">
                                   {seenUsers.map(s => (
                                     <div key={s.userId} className="flex items-center gap-1.5">
                                       {s.user?.profilePicture ? (
                                         <img src={s.user.profilePicture} alt="" className="h-4 w-4 rounded-full object-cover" />
                                       ) : (
-                                        <div className="flex h-4 w-4 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-[7px] font-bold text-zinc-500">{s.user?.name?.charAt(0)?.toUpperCase()}</div>
+                                        <div className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--background)] text-[7px] font-bold text-[var(--gray-500)]">{s.user?.name?.charAt(0)?.toUpperCase()}</div>
                                       )}
-                                      <span className="text-[10px] text-zinc-700 dark:text-zinc-300 truncate">{s.user?.name}</span>
+                                      <span className="text-[10px] text-[var(--foreground)] truncate">{s.user?.name}</span>
                                     </div>
                                   ))}
                                 </div>
@@ -395,7 +395,7 @@ export default function GroupChat() {
                         {deletable && (
                           <button
                             onClick={() => handleDelete(msg.id)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity rounded p-0.5 text-zinc-300 hover:text-red-500 dark:text-zinc-600 dark:hover:text-red-400"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity rounded p-0.5 text-zinc-300 hover:text-red-500 dark:text-[var(--gray-500)] dark:hover:text-red-400"
                             title="Delete (within 10 min)"
                           >
                             <Trash2 size={11} />
@@ -411,7 +411,7 @@ export default function GroupChat() {
         })}
 
         {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full text-zinc-400 dark:text-zinc-500">
+          <div className="flex flex-col items-center justify-center h-full text-[var(--gray-500)]">
             <p className="text-sm">No messages yet</p>
             <p className="text-xs mt-1">Start the conversation!</p>
           </div>
@@ -422,13 +422,13 @@ export default function GroupChat() {
 
       {/* File preview */}
       {file && (
-        <div className="flex items-center gap-2 px-4 py-2 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-          <div className="flex items-center gap-2 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-1.5 min-w-0">
+        <div className="flex items-center gap-2 px-4 py-2 border-t border-[var(--table-border)] bg-[var(--background)]/50">
+          <div className="flex items-center gap-2 rounded-lg bg-[var(--card-bg)] border border-[var(--card-border)] px-3 py-1.5 min-w-0">
             {file.type?.startsWith('image/') || file.type?.startsWith('video/') ? <ImageIcon size={14} className="text-green-500 flex-shrink-0" /> : file.type?.startsWith('audio/') ? <Headphones size={14} className="text-orange-500 flex-shrink-0" /> : <FileText size={14} className="text-blue-500 flex-shrink-0" />}
-            <span className="text-xs text-zinc-600 dark:text-zinc-300 truncate">{file.name}</span>
-            <span className="text-[10px] text-zinc-400 flex-shrink-0">({(file.size / 1024).toFixed(0)} KB)</span>
+            <span className="text-xs text-[var(--gray-500)] dark:text-[var(--foreground)] truncate">{file.name}</span>
+            <span className="text-[10px] text-[var(--gray-500)] flex-shrink-0">({(file.size / 1024).toFixed(0)} KB)</span>
           </div>
-          <button onClick={() => { setFile(null); if (fileInputRef.current) fileInputRef.current.value = '' }} className="rounded p-1 text-zinc-400 hover:text-red-500">
+          <button onClick={() => { setFile(null); if (fileInputRef.current) fileInputRef.current.value = '' }} className="rounded p-1 text-[var(--gray-500)] hover:text-red-500">
             <X size={14} />
           </button>
         </div>
@@ -436,13 +436,13 @@ export default function GroupChat() {
 
       {/* Emoji picker */}
       {showEmoji && (
-        <div ref={emojiRef} className="border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-2">
+        <div ref={emojiRef} className="border-t border-[var(--table-border)] bg-[var(--background)]/50 px-4 py-2">
           <div className="grid grid-cols-10 gap-1 max-h-36 overflow-y-auto">
             {EMOJI_LIST.map((emoji, i) => (
               <button
                 key={i}
                 onClick={() => insertEmoji(emoji)}
-                className="flex items-center justify-center h-8 w-8 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-lg transition-colors"
+                className="flex items-center justify-center h-8 w-8 rounded-lg hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)] text-lg transition-colors"
               >
                 {emoji}
               </button>
@@ -457,31 +457,31 @@ export default function GroupChat() {
       <input ref={audioInputRef} type="file" className="hidden" accept="audio/*" onChange={handleFileSelect} />
 
       {/* Input */}
-      <div className="flex items-end gap-2 px-4 py-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+      <div className="flex items-end gap-2 px-4 py-3 border-t border-[var(--card-border)] bg-[var(--background)]/50">
         {/* Attach menu */}
         <div className="relative flex-shrink-0" ref={attachMenuRef}>
           <button
             onClick={() => { setShowAttachMenu(v => !v); setShowEmoji(false) }}
-            className={`rounded-full p-2 transition-all ${showAttachMenu ? 'bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 rotate-45' : 'text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 hover:text-zinc-600 dark:hover:text-zinc-300'}`}
+            className={`rounded-full p-2 transition-all ${showAttachMenu ? 'bg-[var(--background)] text-[var(--foreground)] dark:text-[var(--foreground)] rotate-45' : 'text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)] hover:text-[var(--gray-500)] dark:hover:text-[var(--foreground)]'}`}
           >
             <Plus size={18} />
           </button>
 
           {showAttachMenu && (
-            <div className="absolute bottom-full left-0 mb-2 w-48 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg z-20 py-1.5 overflow-hidden">
-              <button onClick={() => openFilePicker('document')} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
+            <div className="absolute bottom-full left-0 mb-2 w-48 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-lg z-20 py-1.5 overflow-hidden">
+              <button onClick={() => openFilePicker('document')} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-[var(--foreground)] hover:bg-[var(--primary-light)] transition-colors">
                 <div className="flex items-center justify-center w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900/40">
                   <FileText size={16} className="text-purple-600 dark:text-purple-400" />
                 </div>
                 Document
               </button>
-              <button onClick={() => openFilePicker('media')} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
+              <button onClick={() => openFilePicker('media')} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-[var(--foreground)] hover:bg-[var(--primary-light)] transition-colors">
                 <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/40">
                   <FileImage size={16} className="text-blue-600 dark:text-blue-400" />
                 </div>
                 Photos & Videos
               </button>
-              <button onClick={() => openFilePicker('audio')} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
+              <button onClick={() => openFilePicker('audio')} className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-[var(--foreground)] hover:bg-[var(--primary-light)] transition-colors">
                 <div className="flex items-center justify-center w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-900/40">
                   <Headphones size={16} className="text-orange-600 dark:text-orange-400" />
                 </div>
@@ -493,7 +493,7 @@ export default function GroupChat() {
 
         <button
           onClick={() => setShowEmoji(v => !v)}
-          className={`flex-shrink-0 rounded-full p-2 transition-colors ${showEmoji ? 'bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200' : 'text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 hover:text-zinc-600 dark:hover:text-zinc-300'}`}
+          className={`flex-shrink-0 rounded-full p-2 transition-colors ${showEmoji ? 'bg-[var(--background)] text-[var(--foreground)] dark:text-[var(--foreground)]' : 'text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)] hover:text-[var(--gray-500)] dark:hover:text-[var(--foreground)]'}`}
         >
           <Smile size={18} />
         </button>
@@ -504,7 +504,7 @@ export default function GroupChat() {
           onKeyDown={handleKeyDown}
           placeholder="Type a message..."
           rows={1}
-          className="flex-1 resize-none rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-4 py-2.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-400 dark:focus:border-zinc-500 max-h-32"
+          className="flex-1 resize-none rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] max-h-32"
           style={{ minHeight: '40px' }}
         />
 

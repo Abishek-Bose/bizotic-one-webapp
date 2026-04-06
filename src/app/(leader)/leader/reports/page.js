@@ -87,7 +87,7 @@ export default function LeaderReportsPage() {
   if (loading) {
     return (
       <div className="space-y-4 p-4 md:p-6">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Team Reports</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Team Reports</h1>
         <SkeletonCard count={3} />
       </div>
     )
@@ -96,21 +96,21 @@ export default function LeaderReportsPage() {
   return (
     <div className="space-y-6 p-4 md:p-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Team Reports</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Team Reports</h1>
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <div className="relative w-full sm:w-auto">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
             <input
               type="text"
               placeholder="Search by title or name..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-9 pr-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400 w-full sm:w-56"
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] pl-9 pr-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400 w-full sm:w-56"
             />
           </div>
           <button
             onClick={() => setShowForm(!showForm)}
-            className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="flex items-center gap-2 btn btn-primary"
           >
             <Send size={16} />
             {showForm ? 'Cancel' : 'My Report'}
@@ -120,37 +120,37 @@ export default function LeaderReportsPage() {
 
       {/* Submit Report Form */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Submit Your Daily Report</h2>
+        <form onSubmit={handleSubmit} className="card p-5 space-y-4">
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">Submit Your Daily Report</h2>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Title</label>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Title</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Code review and sprint planning"
-              className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
+              className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Description</label>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Description</label>
             <textarea
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe what you worked on today, progress made, any blockers..."
-              className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
+              className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-              Screenshot <span className="text-zinc-400">(optional)</span>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
+              Screenshot <span className="text-[var(--gray-500)]">(optional)</span>
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700">
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--gray-500)] hover:bg-[var(--background)] dark:hover:bg-[var(--primary-light)]">
                 <Image size={16} />
                 {screenshot ? screenshot.name : 'Choose file'}
                 <input
@@ -171,7 +171,7 @@ export default function LeaderReportsPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 disabled:opacity-50"
+            className="flex items-center gap-2 btn btn-primary disabled:opacity-50"
           >
             <Send size={16} />
             {submitting ? 'Submitting...' : 'Submit Report'}
@@ -181,9 +181,9 @@ export default function LeaderReportsPage() {
 
       {/* Reports List */}
       {filteredReports.length === 0 ? (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-10 text-center">
-          <FileText size={40} className="mx-auto mb-3 text-zinc-300 dark:text-zinc-600" />
-          <p className="text-zinc-500 dark:text-zinc-400">
+        <div className="card p-10 text-center">
+          <FileText size={40} className="mx-auto mb-3 text-[var(--gray-300)]" />
+          <p className="text-[var(--gray-500)]">
             {search ? 'No reports match your search.' : 'No reports from your team yet.'}
           </p>
         </div>
@@ -192,38 +192,38 @@ export default function LeaderReportsPage() {
           {filteredReports.map((report) => {
             const isExpanded = expandedReport === report.id
             return (
-              <div key={report.id} className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+              <div key={report.id} className="card overflow-hidden">
                 <button
                   onClick={() => setExpandedReport(isExpanded ? null : report.id)}
                   className="flex w-full items-center justify-between p-4 text-left"
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-medium text-zinc-900 dark:text-zinc-100 truncate">{report.title}</h3>
+                      <h3 className="font-medium text-[var(--foreground)] truncate">{report.title}</h3>
                     </div>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="flex items-center gap-3 mt-1 text-xs text-[var(--gray-500)]">
                       <span className="flex items-center gap-1"><User size={12} />{report.user?.name}</span>
                       <span className="flex items-center gap-1"><Calendar size={12} />{formatDate(report.createdAt)}</span>
                       {report.screenshotUrl && <span className="flex items-center gap-1"><Image size={12} />Has screenshot</span>}
                     </div>
                   </div>
-                  {isExpanded ? <ChevronUp size={18} className="text-zinc-400" /> : <ChevronDown size={18} className="text-zinc-400" />}
+                  {isExpanded ? <ChevronUp size={18} className="text-[var(--gray-500)]" /> : <ChevronDown size={18} className="text-[var(--gray-500)]" />}
                 </button>
 
                 {isExpanded && (
-                  <div className="border-t border-zinc-200 dark:border-zinc-800 p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                  <div className="border-t border-[var(--card-border)] p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-xs text-[var(--gray-500)]">
                       <span className="font-medium">Submitted by:</span>
                       <span>{report.user?.name} ({report.user?.employeeId || report.user?.email})</span>
                     </div>
-                    <p className="text-sm text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap">{report.description}</p>
+                    <p className="text-sm text-[var(--foreground)] whitespace-pre-wrap">{report.description}</p>
                     {report.screenshotUrl && (
                       <div>
-                        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Screenshot:</p>
+                        <p className="text-xs font-medium text-[var(--gray-500)] mb-2">Screenshot:</p>
                         <img
                           src={report.screenshotUrl}
                           alt="Report screenshot"
-                          className="max-w-full max-h-96 rounded-lg border border-zinc-200 dark:border-zinc-700"
+                          className="max-w-full max-h-96 rounded-lg border border-[var(--card-border)]"
                         />
                       </div>
                     )}

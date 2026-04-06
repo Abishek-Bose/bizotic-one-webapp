@@ -137,15 +137,15 @@ export default function PaymentModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-none sm:rounded-xl border-0 sm:border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl mx-2 sm:mx-auto"
+        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-none sm:rounded-xl border-0 sm:border border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl mx-2 sm:mx-auto"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-5 py-3.5">
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+        <div className="flex items-center justify-between border-b border-[var(--card-border)] px-4 sm:px-5 py-3.5">
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">
             {direction === 'IN' ? 'Payment In' : 'Payment Out'}
           </h3>
-          <button onClick={onClose} className="rounded p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+          <button onClick={onClose} className="rounded p-1 text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
             <X size={18} />
           </button>
         </div>
@@ -160,7 +160,7 @@ export default function PaymentModal({
           {/* Party Search */}
           {!clientId && (
             <div className="relative">
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
                 Party <span className="text-red-500">*</span>
               </label>
               <div className="relative">
@@ -168,20 +168,20 @@ export default function PaymentModal({
                   value={form.clientSearch}
                   onChange={e => searchClients(e.target.value)}
                   placeholder="Search by name or phone"
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-8 pr-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] pl-8 pr-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
-                <Search size={14} className="absolute left-2.5 top-2.5 text-zinc-400" />
+                <Search size={14} className="absolute left-2.5 top-2.5 text-[var(--gray-500)]" />
               </div>
               {showClients && clients.length > 0 && (
-                <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg max-h-40 overflow-y-auto">
+                <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] shadow-lg max-h-40 overflow-y-auto">
                   {clients.map(c => (
                     <button
                       key={c.id}
                       type="button"
                       onClick={() => selectClient(c)}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--primary-light)] text-[var(--foreground)]"
                     >
-                      {c.clientName} <span className="text-zinc-400 text-xs">{c.phone || ''}</span>
+                      {c.clientName} <span className="text-[var(--gray-500)] text-xs">{c.phone || ''}</span>
                     </button>
                   ))}
                 </div>
@@ -191,8 +191,8 @@ export default function PaymentModal({
 
           {clientId && (
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Party</label>
-              <p className="text-sm text-zinc-900 dark:text-zinc-100 bg-zinc-50 dark:bg-zinc-800 rounded-lg px-3 py-2">
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Party</label>
+              <p className="text-sm text-[var(--foreground)] bg-[var(--background)] rounded-lg px-3 py-2">
                 {clientName}
               </p>
             </div>
@@ -201,33 +201,33 @@ export default function PaymentModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Receipt No */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Receipt No</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Receipt No</label>
               <input
                 value={form.receiptNo}
                 onChange={e => setForm(prev => ({ ...prev, receiptNo: e.target.value }))}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none"
               />
             </div>
 
             {/* Date */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Date</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label>
               <input
                 type="date"
                 value={form.paidAt}
                 onChange={e => setForm(prev => ({ ...prev, paidAt: e.target.value }))}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               />
             </div>
           </div>
 
           {/* Payment Type */}
           <div>
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Payment Type</label>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Payment Type</label>
             <select
               value={form.mode}
               onChange={e => setForm(prev => ({ ...prev, mode: e.target.value }))}
-              className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
             >
               {PAYMENT_TYPES.map(t => (
                 <option key={t} value={t}>{t}</option>
@@ -237,7 +237,7 @@ export default function PaymentModal({
 
           {/* Amount */}
           <div>
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
               Amount <span className="text-red-500">*</span>
             </label>
             <input
@@ -247,26 +247,26 @@ export default function PaymentModal({
               value={form.amount}
               onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))}
               placeholder="0.00"
-              className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Description</label>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Description</label>
             <textarea
               value={form.description}
               onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
               rows={2}
               placeholder="Add description..."
-              className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400 resize-none"
+              className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] resize-none"
             />
           </div>
 
           {/* Attachment */}
           <div>
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Attachment</label>
-            <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-600">
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Attachment</label>
+            <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-[var(--card-border)] px-4 py-3 text-sm text-[var(--gray-500)] hover:border-[var(--primary)] dark:hover:border-[var(--card-border)]">
               <Upload size={16} />
               {uploading ? 'Uploading...' : form.attachmentUrl ? 'Receipt uploaded' : 'Upload receipt'}
               <input type="file" accept="image/*,.pdf" onChange={handleUpload} className="hidden" />
@@ -278,14 +278,14 @@ export default function PaymentModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+              className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save'}
             </button>

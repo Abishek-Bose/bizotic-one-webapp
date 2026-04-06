@@ -6,9 +6,11 @@ import Header from './Header'
 import ActiveMembers from './ActiveMembers'
 import AttendanceCheckIn from './AttendanceCheckIn'
 import { ToastProvider } from './Toast'
+import { SidebarProvider, useSidebar } from './SidebarContext'
 
-export default function DashboardShell({ role, children }) {
+function ShellInner({ role, children }) {
   const [user, setUser] = useState(null)
+  const { collapsed } = useSidebar()
 
   const fetchUser = useCallback(() => {
     fetch('/api/auth/me')
@@ -21,7 +23,6 @@ export default function DashboardShell({ role, children }) {
     fetchUser()
   }, [fetchUser])
 
-  // Listen for profile updates from child components
   useEffect(() => {
     function handleProfileUpdate() {
       fetchUser()
@@ -31,18 +32,29 @@ export default function DashboardShell({ role, children }) {
   }, [fetchUser])
 
   return (
-    <ToastProvider>
-      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-        <Sidebar role={role} />
-        <ActiveMembers />
-        <div className="md:ml-56 lg:mr-56">
-          <Header user={user} />
-          <AttendanceCheckIn />
-          <main className="p-3 md:p-4 lg:p-6">
-            {children}
-          </main>
-        </div>
+    <div className="min-h-screen" style={{ background: 'var(--background)' }}>
+      <Sidebar role={role} />
+      <ActiveMembers />
+      <div
+        className="transition-all duration-200 lg:mr-56 max-md:!ml-0"
+        style={{ marginLeft: collapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)' }}
+      >
+        <Header user={user} />
+        <AttendanceCheckIn />
+        <main className="p-3 md:p-5 lg:p-6">
+          {children}
+        </main>
       </div>
+    </div>
+  )
+}
+
+export default function DashboardShell({ role, children }) {
+  return (
+    <ToastProvider>
+      <SidebarProvider>
+        <ShellInner role={role}>{children}</ShellInner>
+      </SidebarProvider>
     </ToastProvider>
   )
 }

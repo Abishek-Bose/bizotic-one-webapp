@@ -181,12 +181,12 @@ export default function CompanySettingsPage() {
 
   const update = (field, value) => setForm(prev => ({ ...prev, [field]: value }))
 
-  const inputCls = 'w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400'
+  const inputCls = 'w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]'
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 size={24} className="animate-spin text-zinc-400" />
+        <Loader2 size={24} className="animate-spin text-[var(--gray-500)]" />
       </div>
     )
   }
@@ -198,18 +198,18 @@ export default function CompanySettingsPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/admin/billing"
-            className="rounded-lg p-2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="rounded-lg p-2 text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)] hover:bg-[var(--primary-light)]"
           >
             <ArrowLeft size={18} />
           </Link>
-          <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+          <h1 className="text-lg font-semibold text-[var(--foreground)]">
             Company Profiles
           </h1>
         </div>
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
         >
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
           {isNew ? 'Create Profile' : 'Save Changes'}
@@ -224,8 +224,8 @@ export default function CompanySettingsPage() {
             onClick={() => selectProfile(p.id)}
             className={`group relative flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
               selectedId === p.id && !isNew
-                ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
-                : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-500'
+                ? 'border-zinc-900 dark:border-[var(--table-border)] bg-[var(--primary)] text-white dark:text-[var(--foreground)]'
+                : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] hover:border-[var(--primary)] dark:hover:border-[var(--primary)]'
             }`}
           >
             {p.isDefault && <Star size={14} className={selectedId === p.id && !isNew ? 'text-yellow-300' : 'text-yellow-500'} />}
@@ -237,8 +237,8 @@ export default function CompanySettingsPage() {
                 disabled={deleting === p.id}
                 className={`ml-1 rounded p-0.5 opacity-0 group-hover:opacity-100 transition-opacity ${
                   selectedId === p.id && !isNew
-                    ? 'hover:bg-zinc-700 dark:hover:bg-zinc-300 text-zinc-300 dark:text-zinc-600'
-                    : 'hover:bg-red-100 dark:hover:bg-red-900/30 text-zinc-400 hover:text-red-500'
+                    ? 'hover:bg-zinc-700 dark:hover:bg-zinc-300 text-[var(--gray-300)]'
+                    : 'hover:bg-red-100 dark:hover:bg-red-900/30 text-[var(--gray-500)] hover:text-red-500'
                 }`}
               >
                 {deleting === p.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
@@ -250,8 +250,8 @@ export default function CompanySettingsPage() {
           onClick={handleNew}
           className={`flex items-center gap-1.5 rounded-lg border border-dashed px-4 py-2 text-sm font-medium transition-colors ${
             isNew
-              ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
-              : 'border-zinc-300 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'
+              ? 'border-zinc-900 dark:border-[var(--table-border)] bg-[var(--primary)] text-white dark:text-[var(--foreground)]'
+              : 'border-[var(--card-border)] text-[var(--gray-500)] hover:border-[var(--primary)] dark:hover:border-[var(--primary)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]'
           }`}
         >
           <Plus size={14} />
@@ -260,10 +260,10 @@ export default function CompanySettingsPage() {
       </div>
 
       {/* Profile Name & Default */}
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+      <div className="card p-5">
         <div className="flex items-end gap-4">
           <div className="flex-1">
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Profile Name</label>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Profile Name</label>
             <input
               value={form.profileName}
               onChange={e => update('profileName', e.target.value)}
@@ -271,49 +271,49 @@ export default function CompanySettingsPage() {
               className={inputCls}
             />
           </div>
-          <label className="flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 px-4 py-2 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800">
+          <label className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] px-4 py-2 cursor-pointer hover:bg-[var(--primary-light)]">
             <input
               type="checkbox"
               checked={form.isDefault}
               onChange={e => update('isDefault', e.target.checked)}
-              className="rounded border-zinc-300 dark:border-zinc-600"
+              className="rounded border-[var(--card-border)] dark:border-[var(--card-border)]"
             />
-            <span className="text-sm text-zinc-700 dark:text-zinc-300 whitespace-nowrap">Default Profile</span>
+            <span className="text-sm text-[var(--foreground)] whitespace-nowrap">Default Profile</span>
           </label>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Company Details */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Company Details</h2>
+        <div className="card p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-[var(--foreground)]">Company Details</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Company Name</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Company Name</label>
               <input value={form.companyName} onChange={e => update('companyName', e.target.value)} placeholder="e.g. SHIV ENTERPRISES" className={inputCls} />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Address</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Address</label>
               <textarea value={form.companyAddress} onChange={e => update('companyAddress', e.target.value)} rows={2} placeholder="Company address" className={`${inputCls} resize-none`} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">GSTIN</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">GSTIN</label>
               <input value={form.companyGstin} onChange={e => update('companyGstin', e.target.value)} placeholder="e.g. 10KVXPK4305J1Z9" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">PAN</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">PAN</label>
               <input value={form.companyPan} onChange={e => update('companyPan', e.target.value)} placeholder="e.g. ABCDE1234F" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Email</label>
               <input value={form.companyEmail} onChange={e => update('companyEmail', e.target.value)} placeholder="company@example.com" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Phone</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Phone</label>
               <input value={form.companyPhone} onChange={e => update('companyPhone', e.target.value)} placeholder="+91 9876543210" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">State</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State</label>
               <select value={form.companyState} onChange={e => update('companyState', e.target.value)} className={inputCls}>
                 <option value="">Select State</option>
                 {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
@@ -323,31 +323,31 @@ export default function CompanySettingsPage() {
         </div>
 
         {/* Bank Details */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Bank Details</h2>
+        <div className="card p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-[var(--foreground)]">Bank Details</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Bank Name</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Bank Name</label>
               <input value={form.bankName} onChange={e => update('bankName', e.target.value)} placeholder="e.g. IDBI BANK" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Account No.</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Account No.</label>
               <input value={form.bankAccountNo} onChange={e => update('bankAccountNo', e.target.value)} placeholder="e.g. 1961102000008884" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">IFSC Code</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">IFSC Code</label>
               <input value={form.bankIfsc} onChange={e => update('bankIfsc', e.target.value)} placeholder="e.g. IBKL0001961" className={inputCls} />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Branch</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Branch</label>
               <input value={form.bankBranch} onChange={e => update('bankBranch', e.target.value)} placeholder="e.g. MAHNAR BAZAR" className={inputCls} />
             </div>
           </div>
         </div>
 
         {/* Logo, Signature & UPI QR */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Logo, Signature & UPI QR</h2>
+        <div className="card p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-[var(--foreground)]">Logo, Signature & UPI QR</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <InvoiceAssetUpload label="Company Logo" value={form.logoUrl} onChange={url => update('logoUrl', url)} assetType="logo" />
             <InvoiceAssetUpload label="Signature" value={form.signatureUrl} onChange={url => update('signatureUrl', url)} assetType="signature" />
@@ -356,8 +356,8 @@ export default function CompanySettingsPage() {
         </div>
 
         {/* Terms & Conditions */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Terms & Conditions</h2>
+        <div className="card p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-[var(--foreground)]">Terms & Conditions</h2>
           <textarea value={form.termsAndConditions} onChange={e => update('termsAndConditions', e.target.value)} rows={4} placeholder="Terms and conditions..." className={`${inputCls} resize-none`} />
         </div>
       </div>
@@ -367,7 +367,7 @@ export default function CompanySettingsPage() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-zinc-900 dark:bg-zinc-100 px-5 py-2.5 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
         >
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
           {isNew ? 'Create Profile' : 'Save Changes'}

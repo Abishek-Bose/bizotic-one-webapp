@@ -102,7 +102,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
   return (
     <div className="space-y-3">
       {/* Header */}
-      <div className="hidden lg:grid grid-cols-[40px_1fr_100px_70px_80px_100px_80px_90px_40px] gap-2 px-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+      <div className="hidden lg:grid grid-cols-[40px_1fr_100px_70px_80px_100px_80px_90px_40px] gap-2 px-2 text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">
         <span>#</span>
         <span>Item</span>
         <span>HSN</span>
@@ -125,9 +125,9 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
         })
 
         return (
-          <div key={row.key} className="grid grid-cols-1 lg:grid-cols-[40px_1fr_100px_70px_80px_100px_80px_90px_40px] gap-2 items-start rounded-lg border border-zinc-200 dark:border-zinc-800 p-3 lg:p-2 lg:border-0">
+          <div key={row.key} className="grid grid-cols-1 lg:grid-cols-[40px_1fr_100px_70px_80px_100px_80px_90px_40px] gap-2 items-start rounded-lg border border-[var(--card-border)] p-3 lg:p-2 lg:border-0">
             {/* # */}
-            <span className="hidden lg:flex items-center text-sm text-zinc-400 pt-2">{idx + 1}</span>
+            <span className="hidden lg:flex items-center text-sm text-[var(--gray-500)] pt-2">{idx + 1}</span>
 
             {/* Item search */}
             <div className="relative" ref={searchIdx === idx ? searchRef : null}>
@@ -141,28 +141,28 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
                   }}
                   onFocus={() => setSearchIdx(idx)}
                   placeholder="Search item or type name"
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-8 pr-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] pl-8 pr-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
-                <Search size={14} className="absolute left-2.5 top-2.5 text-zinc-400" />
+                <Search size={14} className="absolute left-2.5 top-2.5 text-[var(--gray-500)]" />
               </div>
 
               {searchIdx === idx && searchResults.length > 0 && (
-                <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg max-h-48 overflow-y-auto">
+                <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] shadow-lg max-h-48 overflow-y-auto">
                   {searchResults.map(item => (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => selectItem(idx, item)}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 flex justify-between"
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--primary-light)] flex justify-between"
                     >
-                      <span className="text-zinc-900 dark:text-zinc-100">{item.name}</span>
-                      <span className="text-zinc-400 text-xs">{item.hsnCode || ''} | Rs.{item.salePrice}</span>
+                      <span className="text-[var(--foreground)]">{item.name}</span>
+                      <span className="text-[var(--gray-500)] text-xs">{item.hsnCode || ''} | Rs.{item.salePrice}</span>
                     </button>
                   ))}
                 </div>
               )}
               {searchIdx === idx && searching && (
-                <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg p-3 text-sm text-zinc-400">
+                <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] shadow-lg p-3 text-sm text-[var(--gray-500)]">
                   Searching...
                 </div>
               )}
@@ -173,7 +173,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
               value={row.hsnCode}
               onChange={e => updateRow(idx, 'hsnCode', e.target.value)}
               placeholder="HSN"
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
             />
 
             {/* Qty */}
@@ -183,14 +183,14 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
               step="0.01"
               value={row.qty}
               onChange={e => updateRow(idx, 'qty', e.target.value)}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
             />
 
             {/* Unit */}
             <select
               value={row.unit}
               onChange={e => updateRow(idx, 'unit', e.target.value)}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
             >
               <option value="">-</option>
               {units.map(u => (
@@ -206,16 +206,16 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
                 step="0.01"
                 value={row.rate}
                 onChange={e => updateRow(idx, 'rate', e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               />
               <label className="flex items-center gap-1 mt-1">
                 <input
                   type="checkbox"
                   checked={row.priceWithTax}
                   onChange={e => updateRow(idx, 'priceWithTax', e.target.checked)}
-                  className="rounded border-zinc-300 dark:border-zinc-600 h-3 w-3"
+                  className="rounded border-[var(--card-border)] dark:border-[var(--card-border)] h-3 w-3"
                 />
-                <span className="text-[10px] text-zinc-400">With Tax</span>
+                <span className="text-[10px] text-[var(--gray-500)]">With Tax</span>
               </label>
             </div>
 
@@ -223,7 +223,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
             <select
               value={row.taxPercent}
               onChange={e => updateRow(idx, 'taxPercent', e.target.value)}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
             >
               {TAX_RATES.map(r => (
                 <option key={r} value={r}>{r}%</option>
@@ -231,7 +231,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
             </select>
 
             {/* Total */}
-            <span className="flex items-center text-sm font-medium text-zinc-900 dark:text-zinc-100 pt-2">
+            <span className="flex items-center text-sm font-medium text-[var(--foreground)] pt-2">
               Rs.{tax.total.toFixed(2)}
             </span>
 
@@ -240,7 +240,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
               type="button"
               onClick={() => removeRow(idx)}
               disabled={rows.length === 1}
-              className="flex items-center justify-center pt-2 text-zinc-400 hover:text-red-500 disabled:opacity-30 disabled:hover:text-zinc-400"
+              className="flex items-center justify-center pt-2 text-[var(--gray-500)] hover:text-red-500 disabled:opacity-30 disabled:hover:text-[var(--gray-500)]"
             >
               <Trash2 size={16} />
             </button>
@@ -252,7 +252,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
       <button
         type="button"
         onClick={addRow}
-        className="flex items-center gap-2 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 px-4 py-2.5 text-sm text-zinc-500 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-600 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors w-full justify-center"
+        className="flex items-center gap-2 rounded-lg border border-dashed border-[var(--card-border)] px-4 py-2.5 text-sm text-[var(--gray-500)] hover:border-[var(--primary)] dark:hover:border-[var(--card-border)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)] transition-colors w-full justify-center"
       >
         <Plus size={16} />
         ADD ROW

@@ -177,7 +177,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-6 w-28 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+        <div className="h-6 w-28 rounded bg-[var(--background)] animate-pulse" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <SkeletonCard />
           <SkeletonCard />
@@ -188,21 +188,21 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">My Profile</h1>
+      <h1 className="text-xl font-bold text-[var(--foreground)]">My Profile</h1>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Profile Info Card */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
+        <div className="card p-6">
           <div className="flex flex-col items-center text-center">
             {/* Profile Picture */}
             {user?.profilePicture ? (
               <img
                 src={user.profilePicture}
                 alt={user.name}
-                className="h-20 w-20 rounded-full object-cover border-2 border-zinc-200 dark:border-zinc-700"
+                className="h-20 w-20 rounded-full object-cover border-2 border-[var(--card-border)]"
               />
             ) : (
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-zinc-900 dark:bg-zinc-100 text-2xl font-bold text-white dark:text-zinc-900">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--primary)] text-2xl font-bold text-white dark:text-[var(--foreground)]">
                 {user?.name?.charAt(0)?.toUpperCase()}
               </div>
             )}
@@ -210,7 +210,7 @@ export default function ProfilePage() {
             {/* Upload & Preview Buttons */}
             <div className="mt-3 flex items-center gap-2">
               <label
-                className={`flex items-center gap-1.5 rounded-lg border border-zinc-300 dark:border-zinc-600 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer ${uploadingPicture ? 'opacity-50 pointer-events-none' : ''}`}
+                className={`flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] dark:border-[var(--card-border)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:bg-[var(--card-bg)] transition-colors cursor-pointer ${uploadingPicture ? 'opacity-50 pointer-events-none' : ''}`}
                 title="Upload profile picture (max 2MB)"
               >
                 <Upload size={14} />
@@ -227,7 +227,7 @@ export default function ProfilePage() {
               {user?.profilePicture && (
                 <button
                   onClick={() => setPreviewOpen(true)}
-                  className="flex items-center gap-1.5 rounded-lg border border-zinc-300 dark:border-zinc-600 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                  className="flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] dark:border-[var(--card-border)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:bg-[var(--card-bg)] transition-colors"
                   title="Preview profile picture"
                 >
                   <Eye size={14} />
@@ -235,7 +235,7 @@ export default function ProfilePage() {
                 </button>
               )}
             </div>
-            <p className="mt-1.5 text-[11px] text-zinc-400 dark:text-zinc-500">
+            <p className="mt-1.5 text-[11px] text-[var(--gray-500)]">
               {isAdmin ? 'Max 2MB' : 'Max 2MB · Requires approval'}
             </p>
 
@@ -246,12 +246,12 @@ export default function ProfilePage() {
                 onClick={() => setPreviewOpen(false)}
               >
                 <div
-                  className="relative rounded-2xl bg-white dark:bg-zinc-900 p-2 shadow-2xl"
+                  className="relative rounded-2xl bg-[var(--card-bg)] p-2 shadow-2xl"
                   onClick={e => e.stopPropagation()}
                 >
                   <button
                     onClick={() => setPreviewOpen(false)}
-                    className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-sm font-bold hover:bg-zinc-700 dark:hover:bg-zinc-300 transition-colors"
+                    className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--primary)] text-white dark:text-[var(--foreground)] text-sm font-bold hover:bg-zinc-700 dark:hover:bg-zinc-300 transition-colors"
                   >
                     <X size={14} />
                   </button>
@@ -260,7 +260,7 @@ export default function ProfilePage() {
                     alt={user.name}
                     className="max-w-[300px] max-h-[300px] rounded-xl object-contain"
                   />
-                  <p className="mt-2 text-center text-xs text-zinc-500 dark:text-zinc-400">{user.name}</p>
+                  <p className="mt-2 text-center text-xs text-[var(--gray-500)]">{user.name}</p>
                 </div>
               </div>
             )}
@@ -272,9 +272,9 @@ export default function ProfilePage() {
                 onCancel={() => setCropSrc(null)}
               />
             )}
-            <h2 className="mt-4 text-lg font-bold text-zinc-900 dark:text-zinc-100">{user?.name}</h2>
+            <h2 className="mt-4 text-lg font-bold text-[var(--foreground)]">{user?.name}</h2>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-              <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              <span className="rounded-full bg-[var(--background)] px-3 py-1 text-xs font-medium text-[var(--gray-500)]">
                 {ROLE_LABELS[user?.role] || user?.role}
               </span>
               {user?.designation && (
@@ -287,45 +287,45 @@ export default function ProfilePage() {
 
           <div className="mt-6 space-y-3">
             <div className="flex items-center gap-3 text-sm">
-              <Mail size={15} className="text-zinc-400 dark:text-zinc-500" />
-              <span className="text-zinc-600 dark:text-zinc-400">{user?.email}</span>
+              <Mail size={15} className="text-[var(--gray-500)]" />
+              <span className="text-[var(--gray-500)]">{user?.email}</span>
             </div>
             {user?.phone && (
               <div className="flex items-center gap-3 text-sm">
-                <Phone size={15} className="text-zinc-400 dark:text-zinc-500" />
-                <span className="text-zinc-600 dark:text-zinc-400">{user.phone}</span>
+                <Phone size={15} className="text-[var(--gray-500)]" />
+                <span className="text-[var(--gray-500)]">{user.phone}</span>
               </div>
             )}
             {user?.employeeId && (
               <div className="flex items-center gap-3 text-sm">
-                <Hash size={15} className="text-zinc-400 dark:text-zinc-500" />
-                <span className="text-zinc-600 dark:text-zinc-400">EMP-{user.employeeId}</span>
+                <Hash size={15} className="text-[var(--gray-500)]" />
+                <span className="text-[var(--gray-500)]">EMP-{user.employeeId}</span>
               </div>
             )}
             <div className="flex items-center gap-3 text-sm">
-              <Shield size={15} className="text-zinc-400 dark:text-zinc-500" />
-              <span className="text-zinc-600 dark:text-zinc-400">{ROLE_LABELS[user?.role]}</span>
+              <Shield size={15} className="text-[var(--gray-500)]" />
+              <span className="text-[var(--gray-500)]">{ROLE_LABELS[user?.role]}</span>
             </div>
             {user?.designation && (
               <div className="flex items-center gap-3 text-sm">
-                <Briefcase size={15} className="text-zinc-400 dark:text-zinc-500" />
-                <span className="text-zinc-600 dark:text-zinc-400">{user.designation}</span>
+                <Briefcase size={15} className="text-[var(--gray-500)]" />
+                <span className="text-[var(--gray-500)]">{user.designation}</span>
               </div>
             )}
             <div className="flex items-center gap-3 text-sm">
-              <Calendar size={15} className="text-zinc-400 dark:text-zinc-500" />
-              <span className="text-zinc-600 dark:text-zinc-400">Joined {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</span>
+              <Calendar size={15} className="text-[var(--gray-500)]" />
+              <span className="text-[var(--gray-500)]">Joined {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</span>
             </div>
           </div>
         </div>
 
         {/* Edit Profile Form */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 lg:col-span-2">
-          <h3 className="mb-4 text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+        <div className="card p-6 lg:col-span-2">
+          <h3 className="mb-4 text-sm font-bold text-[var(--foreground)] flex items-center gap-2">
             <User size={16} />
             Edit Profile
             {!isAdmin && (
-              <span className="ml-auto text-xs font-normal text-zinc-400 dark:text-zinc-500">Changes require admin approval</span>
+              <span className="ml-auto text-xs font-normal text-[var(--gray-500)]">Changes require admin approval</span>
             )}
           </h3>
 
@@ -358,7 +358,7 @@ export default function ProfilePage() {
                 <button
                   onClick={handleCancelRequest}
                   disabled={cancelling}
-                  className="flex items-center gap-1 rounded-lg border border-yellow-300 dark:border-yellow-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-yellow-800 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900 disabled:opacity-50"
+                  className="flex items-center gap-1 rounded-lg border border-yellow-300 dark:border-yellow-700 bg-[var(--card-bg)] px-2.5 py-1.5 text-xs font-medium text-yellow-800 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-900 disabled:opacity-50"
                 >
                   <X size={12} />
                   {cancelling ? 'Cancelling...' : 'Cancel'}
@@ -371,53 +371,53 @@ export default function ProfilePage() {
 
           <form onSubmit={handleProfileUpdate} className="space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400">Full Name</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Full Name</label>
               <input
                 required
                 value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })}
                 disabled={!!pendingRequest}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400 disabled:bg-zinc-50 dark:disabled:bg-zinc-800/50 disabled:text-zinc-400 dark:disabled:text-zinc-500"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] disabled:bg-[var(--background)] dark:disabled:bg-[var(--card-bg)]/50 disabled:text-[var(--gray-500)] dark:disabled:text-[var(--gray-500)]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400">Email</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Email</label>
               <input
                 type="email"
                 required
                 value={form.email}
                 onChange={e => setForm({ ...form, email: e.target.value })}
                 disabled={!!pendingRequest}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400 disabled:bg-zinc-50 dark:disabled:bg-zinc-800/50 disabled:text-zinc-400 dark:disabled:text-zinc-500"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] disabled:bg-[var(--background)] dark:disabled:bg-[var(--card-bg)]/50 disabled:text-[var(--gray-500)] dark:disabled:text-[var(--gray-500)]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400">Phone Number</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Phone Number</label>
               <input
                 type="tel"
                 value={form.phone}
                 onChange={e => setForm({ ...form, phone: e.target.value })}
                 placeholder="e.g. +91 9876543210"
                 disabled={!!pendingRequest}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 outline-none focus:border-zinc-900 dark:focus:border-zinc-400 disabled:bg-zinc-50 dark:disabled:bg-zinc-800/50 disabled:text-zinc-400 dark:disabled:text-zinc-500"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] disabled:bg-[var(--background)] dark:disabled:bg-[var(--card-bg)]/50 disabled:text-[var(--gray-500)] dark:disabled:text-[var(--gray-500)]"
               />
             </div>
             {user?.employeeId && (
               <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400">Employee ID</label>
+                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Employee ID</label>
                 <input
                   value={`EMP-${user.employeeId}`}
                   disabled
-                  className="w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2 text-sm text-zinc-400 dark:text-zinc-500"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)]/50 px-3 py-2 text-sm text-[var(--gray-500)]"
                 />
-                <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">Employee ID can only be changed by admin</p>
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Employee ID can only be changed by admin</p>
               </div>
             )}
             {!pendingRequest && (
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+                className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
               >
                 {saving ? 'Saving...' : isAdmin ? 'Save Changes' : 'Submit for Approval'}
               </button>
@@ -429,7 +429,7 @@ export default function ProfilePage() {
             <div className="mt-4">
               <button
                 onClick={() => showHistory ? setShowHistory(false) : fetchRequestHistory()}
-                className="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                className="text-xs font-medium text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
               >
                 {showHistory ? 'Hide Request History' : 'View Request History'}
               </button>
@@ -448,9 +448,9 @@ export default function ProfilePage() {
                           r.status === 'REJECTED' ? 'text-red-700 dark:text-red-400' :
                           'text-yellow-700 dark:text-yellow-400'
                         }`}>{r.status}</span>
-                        <span className="text-zinc-500 dark:text-zinc-400">{new Date(r.createdAt).toLocaleDateString()}</span>
+                        <span className="text-[var(--gray-500)]">{new Date(r.createdAt).toLocaleDateString()}</span>
                       </div>
-                      <div className="mt-1 text-zinc-600 dark:text-zinc-400">
+                      <div className="mt-1 text-[var(--gray-500)]">
                         {r.requestedName && <span>Name: {r.requestedName} </span>}
                         {r.requestedEmail && <span>Email: {r.requestedEmail} </span>}
                         {r.requestedPhone !== null && r.requestedPhone !== undefined && <span>Phone: {r.requestedPhone || '(remove)'} </span>}
@@ -465,16 +465,16 @@ export default function ProfilePage() {
               )}
 
               {showHistory && requestHistory.length === 0 && (
-                <p className="mt-2 text-xs text-zinc-400 dark:text-zinc-500">No previous requests</p>
+                <p className="mt-2 text-xs text-[var(--gray-500)]">No previous requests</p>
               )}
             </div>
           )}
 
           {/* Change Password Section */}
-          <div className="mt-6 border-t border-zinc-200 dark:border-zinc-800 pt-6">
+          <div className="mt-6 border-t border-[var(--card-border)] pt-6">
             <button
               onClick={() => setShowPassword(!showPassword)}
-              className="flex items-center gap-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100"
+              className="flex items-center gap-2 text-sm font-medium text-[var(--foreground)] hover:text-[var(--foreground)]"
             >
               <KeyRound size={16} />
               {showPassword ? 'Cancel Password Change' : 'Change Password'}
@@ -484,41 +484,41 @@ export default function ProfilePage() {
               <form onSubmit={handlePasswordChange} className="mt-4 space-y-4">
                 {passwordError && <p className="rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{passwordError}</p>}
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400">Current Password</label>
+                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Current Password</label>
                   <input
                     type="password"
                     required
                     value={passwordForm.currentPassword}
                     onChange={e => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400">New Password</label>
+                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">New Password</label>
                   <input
                     type="password"
                     required
                     minLength={6}
                     value={passwordForm.newPassword}
                     onChange={e => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400">Confirm New Password</label>
+                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Confirm New Password</label>
                   <input
                     type="password"
                     required
                     minLength={6}
                     value={passwordForm.confirmPassword}
                     onChange={e => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+                  className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
                 >
                   {saving ? 'Updating...' : 'Update Password'}
                 </button>

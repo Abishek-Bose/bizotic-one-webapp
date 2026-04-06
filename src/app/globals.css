@@ -2,29 +2,420 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ═══════════════════════════════════════════════
+   Design System — CSS Custom Properties
+   Reference: CRMS by DreamsTechnologies
+   ═══════════════════════════════════════════════ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* — Brand — */
+  --primary: #E41F07;
+  --primary-hover: #c11a06;
+  --primary-light: #fef2f0;
+  --secondary: #FFA201;
+
+  /* — Semantic — */
+  --success: #1ABE17;
+  --success-light: #eafbe9;
+  --info: #2F80ED;
+  --info-light: #eaf2fd;
+  --warning: #f9b801;
+  --warning-light: #fef9e7;
+  --danger: #EF1E1E;
+  --danger-light: #fdeaea;
+
+  /* — Neutrals — */
+  --foreground: #1F2020;
+  --background: #F7F8F9;
+  --gray-900: #1F2020;
+  --gray-500: #707070;
+  --gray-300: #CDCDCD;
+  --gray-100: #E8E8E8;
+
+  /* — Layout — */
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #E8E8E8;
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 70px;
+  --topbar-bg: #ffffff;
+  --topbar-height: 56px;
+
+  /* — Cards — */
+  --card-bg: #ffffff;
+  --card-border: #E8E8E8;
+  --card-radius: 6px;
+  --card-shadow: 0px 4px 4px 0px rgba(219, 219, 219, 0.25);
+  --card-shadow-lg: 0px 4.4px 12px -1px rgba(222, 222, 222, 0.36);
+
+  /* — Menu — */
+  --menu-text: #707070;
+  --menu-text-hover: #1F2020;
+  --menu-active-bg: #fef2f0;
+
+  /* — Table — */
+  --table-header-bg: #F7F8F9;
+  --table-row-hover: #fef2f0;
+  --table-border: #E8E8E8;
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #fafafa;
+  /* — Brand — */
+  --primary: #E41F07;
+  --primary-hover: #ff3520;
+  --primary-light: rgba(228, 31, 7, 0.1);
+
+  /* — Semantic — */
+  --success-light: rgba(26, 190, 23, 0.1);
+  --info-light: rgba(47, 128, 237, 0.1);
+  --warning-light: rgba(249, 184, 1, 0.1);
+  --danger-light: rgba(239, 30, 30, 0.1);
+
+  /* — Neutrals — */
+  --foreground: #e0e0e0;
+  --background: #030318;
+  --gray-900: #e0e0e0;
+  --gray-500: #8a8aa0;
+  --gray-300: #3a3a55;
+  --gray-100: #1a1a35;
+
+  /* — Layout — */
+  --sidebar-bg: #0a0a1f;
+  --sidebar-border: #1a1a35;
+  --topbar-bg: #0a0a1f;
+
+  /* — Cards — */
+  --card-bg: #0d0d24;
+  --card-border: #1a1a35;
+  --card-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.2);
+  --card-shadow-lg: 0px 4.4px 12px -1px rgba(0, 0, 0, 0.3);
+
+  /* — Menu — */
+  --menu-text: #8a8aa0;
+  --menu-text-hover: #e0e0e0;
+  --menu-active-bg: rgba(228, 31, 7, 0.1);
+
+  /* — Table — */
+  --table-header-bg: #0a0a1f;
+  --table-row-hover: rgba(228, 31, 7, 0.06);
+  --table-border: #1a1a35;
+
   color-scheme: dark;
 }
 
+/* — Tailwind @theme integration — */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-light: var(--primary-light);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
+
+/* ═══════════════════════════════════════════════
+   Base
+   ═══════════════════════════════════════════════ */
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ═══════════════════════════════════════════════
+   Utility Classes — Buttons
+   ═══════════════════════════════════════════════ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--card-radius);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border: 1px solid var(--primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.btn-outline {
+  background: var(--card-bg);
+  color: var(--foreground);
+  border: 1px solid var(--card-border);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--primary-light);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  border: 1px solid var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #d11a1a;
+  border-color: #d11a1a;
+}
+
+.btn-success {
+  background: var(--success);
+  color: #fff;
+  border: 1px solid var(--success);
+}
+
+.btn-sm {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.btn-icon {
+  padding: 7px;
+  border-radius: var(--card-radius);
+  background: transparent;
+  border: 1px solid var(--card-border);
+  color: var(--menu-text);
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.btn-icon:hover {
+  color: var(--primary);
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+
+/* ═══════════════════════════════════════════════
+   Utility Classes — Cards
+   ═══════════════════════════════════════════════ */
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+}
+
+.card-body {
+  padding: 20px;
+}
+
+.card-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--card-border);
+}
+
+/* ═══════════════════════════════════════════════
+   Utility Classes — Badges
+   ═══════════════════════════════════════════════ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.badge-success {
+  background: var(--success-light);
+  color: var(--success);
+}
+
+.badge-danger {
+  background: var(--danger-light);
+  color: var(--danger);
+}
+
+.badge-warning {
+  background: var(--warning-light);
+  color: #b78600;
+}
+
+.dark .badge-warning {
+  color: var(--warning);
+}
+
+.badge-info {
+  background: var(--info-light);
+  color: var(--info);
+}
+
+.badge-primary {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.badge-secondary {
+  background: rgba(255, 162, 1, 0.1);
+  color: var(--secondary);
+}
+
+/* ═══════════════════════════════════════════════
+   Utility Classes — Form Inputs
+   ═══════════════════════════════════════════════ */
+
+.form-input {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--foreground);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.form-input::placeholder {
+  color: var(--gray-500);
+}
+
+.form-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-light);
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.form-select {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--foreground);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.form-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-light);
+}
+
+/* ═══════════════════════════════════════════════
+   Utility Classes — Tables
+   ═══════════════════════════════════════════════ */
+
+.table-container {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.table-header {
+  background: var(--table-header-bg);
+  border-bottom: 1px solid var(--table-border);
+}
+
+.table-header th,
+.table-header td {
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-500);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table-row {
+  border-bottom: 1px solid var(--table-border);
+  transition: background 0.1s ease;
+}
+
+.table-row:last-child {
+  border-bottom: none;
+}
+
+.table-row:hover {
+  background: var(--table-row-hover);
+}
+
+.table-row td {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+/* ═══════════════════════════════════════════════
+   Utility Classes — Dropdown / Popover
+   ═══════════════════════════════════════════════ */
+
+.dropdown-menu {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow-lg);
+  overflow: hidden;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--foreground);
+  transition: all 0.1s ease;
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+/* ═══════════════════════════════════════════════
+   Utility Classes — Section Heading
+   ═══════════════════════════════════════════════ */
+
+.section-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gray-500);
+  padding: 12px 12px 6px;
+}
+
+/* ═══════════════════════════════════════════════
+   Animations
+   ═══════════════════════════════════════════════ */
 
 @keyframes slide-in {
   from {
@@ -41,7 +432,10 @@ body {
   animation: slide-in 0.3s ease-out;
 }
 
-/* Custom scrollbar — themed */
+/* ═══════════════════════════════════════════════
+   Scrollbar
+   ═══════════════════════════════════════════════ */
+
 *::-webkit-scrollbar {
   width: 3px;
   height: 3px;
@@ -52,28 +446,15 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: var(--gray-300);
   border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: var(--gray-500);
 }
 
-.dark *::-webkit-scrollbar-thumb {
-  background: #3f3f46;
-}
-
-.dark *::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
-}
-
-/* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d4d4d8 transparent;
-}
-
-.dark * {
-  scrollbar-color: #3f3f46 transparent;
+  scrollbar-color: var(--gray-300) transparent;
 }

@@ -31,24 +31,24 @@ export default function ActivityLog({ taskId }) {
       .finally(() => setLoading(false))
   }, [taskId])
 
-  if (loading) return <p className="text-xs text-zinc-400 dark:text-zinc-500">Loading activity...</p>
-  if (activities.length === 0) return <p className="text-xs text-zinc-400 dark:text-zinc-500">No activity yet</p>
+  if (loading) return <p className="text-xs text-[var(--gray-500)]">Loading activity...</p>
+  if (activities.length === 0) return <p className="text-xs text-[var(--gray-500)]">No activity yet</p>
 
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1.5">
-        <History size={14} className="text-zinc-500 dark:text-zinc-400" />
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Activity Log</p>
+        <History size={14} className="text-[var(--gray-500)]" />
+        <p className="text-xs font-medium text-[var(--gray-500)]">Activity Log</p>
       </div>
       <div className="space-y-1.5">
         {activities.map(a => (
-          <div key={a.id} className="flex items-start gap-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2">
-            <span className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${ACTION_COLORS[a.action] || 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'}`}>
+          <div key={a.id} className="flex items-start gap-2 rounded-lg bg-[var(--background)]/50 px-3 py-2">
+            <span className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${ACTION_COLORS[a.action] || 'bg-[var(--background)] text-[var(--gray-500)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)]'}`}>
               {ACTION_LABELS[a.action] || a.action}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-zinc-700 dark:text-zinc-300">{a.details}</p>
-              <p className="text-[10px] text-zinc-400 dark:text-zinc-500">
+              <p className="text-xs text-[var(--foreground)]">{a.details}</p>
+              <p className="text-[10px] text-[var(--gray-500)]">
                 {a.user?.name} — {new Date(a.createdAt).toLocaleString()}
               </p>
             </div>

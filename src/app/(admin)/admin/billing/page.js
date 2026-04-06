@@ -134,7 +134,7 @@ export default function AdminBillingPage() {
     return daysSince > 15 ? sum + i.dueAmount : sum
   }, 0)
 
-  const inputClass = 'rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-2.5 py-1.5 text-xs outline-none focus:border-zinc-900 dark:focus:border-zinc-400'
+  const inputClass = 'rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] px-2.5 py-1.5 text-xs outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]'
 
   if (loading) {
     return (
@@ -153,12 +153,12 @@ export default function AdminBillingPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Sale Invoices</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Sale Invoices</h1>
         <div className="flex items-center gap-3">
           <ExportButton columns={EXPORT_COLUMNS} rows={invoices} filename="sale-invoices" title="Sale Invoices Report" />
           <Link
             href="/admin/billing/new"
-            className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="flex items-center gap-2 btn btn-primary"
           >
             <Plus size={16} /> New Invoice
           </Link>
@@ -195,8 +195,8 @@ export default function AdminBillingPage() {
                   onClick={() => setStatusFilter(s)}
                   className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                     statusFilter === s
-                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
+                      ? 'bg-[var(--primary)] text-white'
+                      : 'bg-[var(--card-bg)] text-[var(--menu-text)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] border border-[var(--card-border)]'
                   }`}
                 >
                   {s || 'All'}
@@ -206,12 +206,12 @@ export default function AdminBillingPage() {
 
             <div className="flex items-center gap-2 ml-auto">
               <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
-              <span className="text-xs text-zinc-400">to</span>
+              <span className="text-xs text-[var(--gray-500)]">to</span>
               <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
               {(dateFrom || dateTo) && (
                 <button
                   onClick={() => { setDateFrom(''); setDateTo('') }}
-                  className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-2 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                  className="rounded-lg bg-[var(--background)] px-2 py-1.5 text-xs font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
                 >
                   Clear
                 </button>
@@ -220,24 +220,24 @@ export default function AdminBillingPage() {
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <div className="overflow-x-auto card">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Date</th>
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Invoice No</th>
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Party Name</th>
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Type</th>
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Payment</th>
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Status</th>
-                  <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Amount</th>
-                  <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Due Amount</th>
+                <tr className="table-header">
+                  <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Date</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Invoice No</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Party Name</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Type</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Payment</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Status</th>
+                  <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)]">Amount</th>
+                  <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)]">Due Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {allInvoices.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-12 text-center text-zinc-400 dark:text-zinc-500">
+                    <td colSpan={8} className="px-4 py-12 text-center text-[var(--gray-500)]">
                       <FileText size={32} className="mx-auto mb-2" />
                       <p>No invoices found</p>
                     </td>
@@ -246,26 +246,26 @@ export default function AdminBillingPage() {
                   allInvoices.map(inv => (
                     <tr
                       key={inv.id}
-                      className="border-b border-zinc-100 dark:border-zinc-800 last:border-0 hover:bg-zinc-50 dark:hover:bg-zinc-800/30 cursor-pointer transition-colors"
+                      className="table-row hover:bg-[var(--primary-light)]/30 cursor-pointer transition-colors"
                       onClick={() => {
                         if (inv.isNew) window.location.href = `/admin/billing/${inv.id}`
                       }}
                     >
-                      <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">
+                      <td className="px-4 py-3 text-[var(--gray-500)]">
                         {inv.date ? new Date(inv.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs font-medium text-zinc-900 dark:text-zinc-100">{inv.number}</td>
-                      <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{inv.partyName}</td>
+                      <td className="px-4 py-3 font-mono text-xs font-medium text-[var(--foreground)]">{inv.number}</td>
+                      <td className="px-4 py-3 font-medium text-[var(--foreground)]">{inv.partyName}</td>
                       <td className="px-4 py-3">
-                        <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                        <span className="rounded bg-[var(--background)] px-2 py-0.5 text-xs font-medium text-[var(--gray-500)]">
                           {inv.type}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400 capitalize text-xs">{inv.paymentMode}</td>
+                      <td className="px-4 py-3 text-[var(--gray-500)] capitalize text-xs">{inv.paymentMode}</td>
                       <td className="px-4 py-3">
                         <StatusBadge status={inv.status} />
                       </td>
-                      <td className="px-4 py-3 text-right font-medium text-zinc-900 dark:text-zinc-100">₹{inv.amount.toLocaleString()}</td>
+                      <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">₹{inv.amount.toLocaleString()}</td>
                       <td className={`px-4 py-3 text-right font-medium ${inv.dueAmount > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>₹{inv.dueAmount.toLocaleString()}</td>
                     </tr>
                   ))

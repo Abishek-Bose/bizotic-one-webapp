@@ -87,56 +87,56 @@ export default function TeamDetailPage({ params }) {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-6 w-40 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+        <div className="h-6 w-40 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
         <SkeletonCard />
       </div>
     )
   }
 
   if (!team) {
-    return <p className="text-zinc-500 dark:text-zinc-400">Team not found</p>
+    return <p className="text-[var(--gray-500)]">Team not found</p>
   }
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Link href="/admin/teams" className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300">
+        <Link href="/admin/teams" className="rounded-lg p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
           <ArrowLeft size={18} />
         </Link>
         <div>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">{team.name}</h1>
-          {team.description && <p className="text-sm text-zinc-500 dark:text-zinc-400">{team.description}</p>}
+          <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>{team.name}</h1>
+          {team.description && <p className="text-sm text-[var(--gray-500)]">{team.description}</p>}
         </div>
       </div>
 
       {/* Team Info */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Team Leader</p>
+        <div className="card p-4">
+          <p className="text-xs font-medium text-[var(--gray-500)] mb-2">Team Leader</p>
           <div className="flex items-center gap-3">
             {team.leader?.profilePicture ? (
               <img src={team.leader.profilePicture} alt="" className="h-10 w-10 rounded-full object-cover" />
             ) : (
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 dark:bg-zinc-100 text-sm font-bold text-white dark:text-zinc-900">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--primary)] text-sm font-bold text-white dark:text-[var(--foreground)]">
                 {team.leader?.name?.charAt(0)?.toUpperCase()}
               </div>
             )}
             <div>
-              <p className="font-medium text-zinc-900 dark:text-zinc-100">{team.leader?.name}</p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{team.leader?.email}</p>
+              <p className="font-medium text-[var(--foreground)]">{team.leader?.name}</p>
+              <p className="text-xs text-[var(--gray-500)]">{team.leader?.email}</p>
             </div>
           </div>
         </div>
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Total Members</p>
-          <p className="flex items-center gap-2 text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-            <Users size={22} className="text-zinc-400" /> {team.members?.length || 0}
+        <div className="card p-4">
+          <p className="text-xs font-medium text-[var(--gray-500)] mb-2">Total Members</p>
+          <p className="flex items-center gap-2 text-2xl font-bold text-[var(--foreground)]">
+            <Users size={22} className="text-[var(--gray-500)]" /> {team.members?.length || 0}
           </p>
         </div>
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Created</p>
-          <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <div className="card p-4">
+          <p className="text-xs font-medium text-[var(--gray-500)] mb-2">Created</p>
+          <p className="text-sm font-medium text-[var(--foreground)]">
             {new Date(team.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
         </div>
@@ -144,41 +144,41 @@ export default function TeamDetailPage({ params }) {
 
       {/* Members Section */}
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Members</h2>
+        <h2 className="text-sm font-bold text-[var(--foreground)]">Members</h2>
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="flex items-center gap-2 rounded-lg bg-[var(--foreground)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--card-bg)] dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)]"
         >
           <UserPlus size={14} /> Add Members
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+      <div className="overflow-x-auto card">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Member</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Role</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Email</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Status</th>
-              <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Actions</th>
+            <tr className="table-header">
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Member</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Role</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Email</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Status</th>
+              <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)]">Actions</th>
             </tr>
           </thead>
           <tbody>
             {team.members?.map(m => (
-              <tr key={m.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+              <tr key={m.id} className="table-row">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     {m.profilePicture ? (
                       <img src={m.profilePicture} alt="" className="h-8 w-8 rounded-full object-cover" />
                     ) : (
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--background)] text-xs font-medium text-[var(--gray-500)] dark:text-[var(--foreground)]">
                         {m.name?.charAt(0)?.toUpperCase()}
                       </div>
                     )}
                     <div>
-                      <p className="font-medium text-zinc-900 dark:text-zinc-100">{m.name}</p>
-                      {m.employeeId && <p className="text-xs text-zinc-400 dark:text-zinc-500">EMP-{m.employeeId}</p>}
+                      <p className="font-medium text-[var(--foreground)]">{m.name}</p>
+                      {m.employeeId && <p className="text-xs text-[var(--gray-500)]">EMP-{m.employeeId}</p>}
                     </div>
                   </div>
                 </td>
@@ -186,15 +186,15 @@ export default function TeamDetailPage({ params }) {
                   <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     m.id === team.leaderId
                       ? 'bg-amber-50 text-amber-700 dark:bg-amber-900 dark:text-amber-300'
-                      : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+                      : 'bg-[var(--background)] text-[var(--foreground)] dark:bg-[var(--card-bg)] dark:text-[var(--foreground)]'
                   }`}>
                     {m.id === team.leaderId && <Shield size={11} />}
                     {ROLE_LABELS[m.role] || m.role}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{m.email}</td>
+                <td className="px-4 py-3 text-[var(--gray-500)]">{m.email}</td>
                 <td className="px-4 py-3">
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${m.isActive ? 'bg-green-50 text-green-700 dark:bg-green-900 dark:text-green-300' : 'bg-red-50 text-red-600 dark:bg-red-900 dark:text-red-300'}`}>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${m.isActive ? 'badge-success' : 'badge-danger'}`}>
                     {m.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </td>
@@ -212,7 +212,7 @@ export default function TeamDetailPage({ params }) {
               </tr>
             ))}
             {(!team.members || team.members.length === 0) && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">No members in this team</td></tr>
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-[var(--gray-500)]">No members in this team</td></tr>
             )}
           </tbody>
         </table>
@@ -221,11 +221,11 @@ export default function TeamDetailPage({ params }) {
       {/* Add Members Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowAddModal(false)}>
-          <div className="w-full max-w-md rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-5 shadow-xl" onClick={e => e.stopPropagation()}>
-            <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 mb-4">Add Members to {team.name}</h3>
+          <div className="w-full max-w-md rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5 shadow-xl" onClick={e => e.stopPropagation()}>
+            <h3 className="text-sm font-bold text-[var(--foreground)] mb-4">Add Members to {team.name}</h3>
 
             {availableUsers.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 py-4 text-center">No available users without a team</p>
+              <p className="text-sm text-[var(--gray-500)] py-4 text-center">No available users without a team</p>
             ) : (
               <div className="max-h-64 overflow-y-auto space-y-1">
                 {availableUsers.map(u => (
@@ -233,36 +233,36 @@ export default function TeamDetailPage({ params }) {
                     key={u.id}
                     className={`flex items-center gap-3 rounded-lg px-3 py-2.5 cursor-pointer transition-colors ${
                       selectedUsers.includes(u.id)
-                        ? 'bg-zinc-100 dark:bg-zinc-800'
-                        : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
+                        ? 'bg-[var(--background)]'
+                        : 'hover:bg-[var(--table-row-hover)]'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={selectedUsers.includes(u.id)}
                       onChange={() => toggleUser(u.id)}
-                      className="rounded border-zinc-300 dark:border-zinc-600"
+                      className="rounded border-[var(--card-border)] dark:border-[var(--card-border)]"
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{u.name}</p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">{u.email} · {ROLE_LABELS[u.role]}</p>
+                      <p className="text-sm font-medium text-[var(--foreground)]">{u.name}</p>
+                      <p className="text-xs text-[var(--gray-500)]">{u.email} · {ROLE_LABELS[u.role]}</p>
                     </div>
                   </label>
                 ))}
               </div>
             )}
 
-            <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+            <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-[var(--card-border)]">
               <button
                 onClick={() => setShowAddModal(false)}
-                className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                className="btn btn-outline"
               >
                 Cancel
               </button>
               <button
                 onClick={handleAddMembers}
                 disabled={selectedUsers.length === 0 || adding}
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 disabled:opacity-50"
+                className="btn btn-primary disabled:opacity-50"
               >
                 {adding ? 'Adding...' : `Add ${selectedUsers.length || ''} Member${selectedUsers.length !== 1 ? 's' : ''}`}
               </button>

@@ -7,11 +7,11 @@ import RecentActivity from '@/components/RecentActivity'
 import { SkeletonCard, SkeletonChart } from '@/components/Skeleton'
 
 const STATUS_COLORS = {
-  ASSIGNED: 'bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-300',
-  PROCESSING: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300',
-  COMPLETED: 'bg-green-50 text-green-700 dark:bg-green-900 dark:text-green-300',
-  ON_HOLD: 'bg-orange-50 text-orange-700 dark:bg-orange-900 dark:text-orange-300',
-  REVISION: 'bg-red-50 text-red-600 dark:bg-red-900 dark:text-red-300',
+  ASSIGNED: 'badge-info',
+  PROCESSING: 'badge-warning',
+  COMPLETED: 'badge-success',
+  ON_HOLD: 'badge-secondary',
+  REVISION: 'badge-danger',
 }
 
 const PROGRESS_COLORS = {
@@ -89,7 +89,7 @@ export default function MemberDashboard() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-6 w-48 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+        <div className="h-6 w-48 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
@@ -114,7 +114,7 @@ export default function MemberDashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">My Dashboard</h1>
+      <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>My Dashboard</h1>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -134,13 +134,13 @@ export default function MemberDashboard() {
 
       {/* Task Progress Overview */}
       {totalTasks > 0 && (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+        <div className="card p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">My Progress</h3>
-            <span className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{completionRate}%</span>
+            <h3 className="text-sm font-medium text-[var(--foreground)]">My Progress</h3>
+            <span className="text-2xl font-bold text-[var(--foreground)]">{completionRate}%</span>
           </div>
           {/* Progress bar */}
-          <div className="h-3 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden flex">
+          <div className="h-3 w-full rounded-full bg-[var(--background)] overflow-hidden flex">
             {taskBreakdown.map((segment, i) => {
               const pct = totalTasks > 0 ? (segment.count / totalTasks) * 100 : 0
               if (pct === 0) return null
@@ -158,7 +158,7 @@ export default function MemberDashboard() {
             {taskBreakdown.map((segment, i) => (
               <div key={i} className="flex items-center gap-1.5">
                 <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: segment.color }} />
-                <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="text-xs text-[var(--gray-500)]">
                   {segment.label} ({segment.count})
                 </span>
               </div>
@@ -173,21 +173,21 @@ export default function MemberDashboard() {
       {/* Recent Tasks + Team Info */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Recent Tasks */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-          <h3 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-4">Recent Tasks</h3>
+        <div className="card p-5">
+          <h3 className="text-sm font-medium text-[var(--foreground)] mb-4">Recent Tasks</h3>
           {recentTasks.length === 0 ? (
-            <p className="text-sm text-zinc-400 dark:text-zinc-500">No tasks assigned yet</p>
+            <p className="text-sm text-[var(--gray-500)]">No tasks assigned yet</p>
           ) : (
             <div className="space-y-2">
               {recentTasks.map(t => {
                 const isOverdue = new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
                 return (
-                  <div key={t.id} className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2.5">
+                  <div key={t.id} className="flex items-center justify-between rounded-lg bg-[var(--background)] px-3 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                      <p className="text-sm font-medium text-[var(--foreground)] truncate">
                         {t.client?.clientName} — {t.category}
                       </p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                      <p className="text-xs text-[var(--gray-500)] mt-0.5">
                         Leader: {t.teamLeader?.name} · Due {new Date(t.deadline).toLocaleDateString()}
                         {isOverdue && <span className="ml-1 text-red-600 dark:text-red-400 font-medium">(overdue)</span>}
                       </p>
@@ -203,22 +203,22 @@ export default function MemberDashboard() {
         </div>
 
         {/* Team Info */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-          <h3 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-4">
+        <div className="card p-5">
+          <h3 className="text-sm font-medium text-[var(--foreground)] mb-4">
             {teamInfo?.teamName || 'My Team'}
           </h3>
           {!teamInfo || teamInfo.members.length === 0 ? (
-            <p className="text-sm text-zinc-400 dark:text-zinc-500">No team assigned</p>
+            <p className="text-sm text-[var(--gray-500)]">No team assigned</p>
           ) : (
             <div className="space-y-2">
               {teamInfo.members.map(m => (
-                <div key={m.id} className="flex items-center gap-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                <div key={m.id} className="flex items-center gap-3 rounded-lg bg-[var(--background)] px-3 py-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--background)] text-xs font-bold text-[var(--gray-500)] dark:text-[var(--foreground)]">
                     {m.name?.charAt(0)?.toUpperCase()}
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{m.name}</p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="text-sm font-medium text-[var(--foreground)]">{m.name}</p>
+                    <p className="text-xs text-[var(--gray-500)]">
                       {m.role === 'team_leader' ? 'Team Leader' : 'Member'}
                     </p>
                   </div>

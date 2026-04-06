@@ -82,20 +82,20 @@ export default function BdmExpensesPage() {
     setSaving(false)
   }
 
-  const inputClass = 'rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-2.5 py-1.5 text-xs outline-none focus:border-zinc-900 dark:focus:border-zinc-400'
+  const inputClass = 'rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] px-2.5 py-1.5 text-xs outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]'
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">My Expenses</h1>
-        <button onClick={() => setShowForm(true)} className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200">
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>My Expenses</h1>
+        <button onClick={() => setShowForm(true)} className="flex items-center gap-2 btn btn-primary">
           <Plus size={16} /> Add Expense
         </button>
       </div>
 
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-        <p className="text-sm text-zinc-500">My Total Expenses</p>
-        <p className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Rs.{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+      <div className="card p-4">
+        <p className="text-sm text-[var(--gray-500)]">My Total Expenses</p>
+        <p className="text-lg font-bold text-[var(--foreground)]">Rs.{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -105,33 +105,33 @@ export default function BdmExpensesPage() {
         </select>
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
-          <span className="text-xs text-zinc-400">to</span>
+          <span className="text-xs text-[var(--gray-500)]">to</span>
           <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
         </div>
       </div>
 
       {loading ? <SkeletonTable rows={6} cols={5} /> : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+        <div className="overflow-x-auto card">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">Date</th>
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">Category</th>
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">Description</th>
-                <th className="px-4 py-3 text-left font-medium text-zinc-500">Receipt</th>
-                <th className="px-4 py-3 text-right font-medium text-zinc-500">Amount</th>
+              <tr className="table-header">
+                <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Date</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Category</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Description</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Receipt</th>
+                <th className="px-4 py-3 text-right font-medium text-[var(--gray-500)]">Amount</th>
               </tr>
             </thead>
             <tbody>
               {expenses.length === 0 ? (
-                <tr><td colSpan={5} className="px-4 py-12 text-center text-zinc-400"><Receipt size={32} className="mx-auto mb-2" /><p>No expenses</p></td></tr>
+                <tr><td colSpan={5} className="px-4 py-12 text-center text-[var(--gray-500)]"><Receipt size={32} className="mx-auto mb-2" /><p>No expenses</p></td></tr>
               ) : expenses.map(exp => (
-                <tr key={exp.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0 hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
-                  <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{new Date(exp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-                  <td className="px-4 py-3"><span className="rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">{exp.category}</span></td>
-                  <td className="px-4 py-3 text-zinc-700 dark:text-zinc-300 max-w-xs truncate">{exp.description || '—'}</td>
+                <tr key={exp.id} className="table-row hover:bg-[var(--primary-light)]/30">
+                  <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(exp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                  <td className="px-4 py-3"><span className="rounded bg-[var(--background)] px-2 py-0.5 text-xs font-medium text-[var(--gray-500)]">{exp.category}</span></td>
+                  <td className="px-4 py-3 text-[var(--foreground)] max-w-xs truncate">{exp.description || '—'}</td>
                   <td className="px-4 py-3">{exp.receiptUrl ? <a href={exp.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-xs hover:underline">View</a> : '—'}</td>
-                  <td className="px-4 py-3 text-right font-medium text-zinc-900 dark:text-zinc-100">Rs.{(exp.amount || 0).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">Rs.{(exp.amount || 0).toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
@@ -143,15 +143,15 @@ export default function BdmExpensesPage() {
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={() => setShowForm(false)}>
-          <div className="w-full max-w-md rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5 py-3.5">
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Add Expense</h3>
-              <button onClick={() => setShowForm(false)} className="text-zinc-400 hover:text-zinc-700"><X size={18} /></button>
+          <div className="w-full max-w-md rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">Add Expense</h3>
+              <button onClick={() => setShowForm(false)} className="text-[var(--gray-500)] hover:text-[var(--foreground)]"><X size={18} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Category</label>
-                <select value={form.category} onChange={e => setForm(prev => ({ ...prev, category: e.target.value, customCategory: '' }))} className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none">
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category</label>
+                <select value={form.category} onChange={e => setForm(prev => ({ ...prev, category: e.target.value, customCategory: '' }))} className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none">
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 {form.category === 'Other' && (
@@ -159,34 +159,34 @@ export default function BdmExpensesPage() {
                     value={form.customCategory || ''}
                     onChange={e => setForm(prev => ({ ...prev, customCategory: e.target.value }))}
                     placeholder="Enter category name"
-                    className="mt-2 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    className="mt-2 w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                     required
                   />
                 )}
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Amount *</label>
-                  <input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} required className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none" />
+                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Amount *</label>
+                  <input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} required className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Date *</label>
-                  <input type="date" value={form.date} onChange={e => setForm(prev => ({ ...prev, date: e.target.value }))} required className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none" />
+                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date *</label>
+                  <input type="date" value={form.date} onChange={e => setForm(prev => ({ ...prev, date: e.target.value }))} required className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Description</label>
-                <textarea value={form.description} onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))} rows={2} className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none resize-none" />
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Description</label>
+                <textarea value={form.description} onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))} rows={2} className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none resize-none" />
               </div>
               <div>
-                <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 px-4 py-3 text-sm text-zinc-500">
+                <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-[var(--card-border)] px-4 py-3 text-sm text-[var(--gray-500)]">
                   <Upload size={16} />{uploading ? 'Uploading...' : form.receiptUrl ? 'Uploaded' : 'Upload receipt'}
                   <input type="file" accept="image/*,.pdf" onChange={handleUpload} className="hidden" />
                 </label>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowForm(false)} className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">Cancel</button>
-                <button type="submit" disabled={saving} className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 disabled:opacity-50">{saving ? 'Saving...' : 'Add'}</button>
+                <button type="button" onClick={() => setShowForm(false)} className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)]">Cancel</button>
+                <button type="submit" disabled={saving} className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] disabled:opacity-50">{saving ? 'Saving...' : 'Add'}</button>
               </div>
             </form>
           </div>

@@ -19,11 +19,11 @@ const EXPORT_COLUMNS = [
 ]
 
 const STATUS_COLORS = {
-  ASSIGNED: 'bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-300',
-  PROCESSING: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300',
-  COMPLETED: 'bg-green-50 text-green-700 dark:bg-green-900 dark:text-green-300',
-  ON_HOLD: 'bg-orange-50 text-orange-700 dark:bg-orange-900 dark:text-orange-300',
-  REVISION: 'bg-red-50 text-red-600 dark:bg-red-900 dark:text-red-300',
+  ASSIGNED: 'badge-info',
+  PROCESSING: 'badge-warning',
+  COMPLETED: 'badge-success',
+  ON_HOLD: 'badge-secondary',
+  REVISION: 'badge-danger',
 }
 
 export default function BdmTasksPage() {
@@ -139,8 +139,8 @@ export default function BdmTasksPage() {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <div className="h-6 w-28 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
-          <div className="h-9 w-32 rounded-lg bg-zinc-200 dark:bg-zinc-700 animate-pulse" />
+          <div className="h-6 w-28 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
+          <div className="h-9 w-32 rounded-lg animate-pulse" style={{ background: 'var(--gray-100)' }} />
         </div>
         <SkeletonTable rows={5} cols={7} />
       </div>
@@ -150,12 +150,12 @@ export default function BdmTasksPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">My Tasks</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>My Tasks</h1>
         <div className="flex flex-wrap items-center gap-3">
         <ExportButton columns={EXPORT_COLUMNS} rows={tasks} filename="my-tasks" title="My Tasks Report" />
         <button
           onClick={() => { resetForm(); setShowForm(true) }}
-          className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="flex items-center gap-2 btn btn-primary"
         >
           <Plus size={16} /> Assign Task
         </button>
@@ -166,12 +166,12 @@ export default function BdmTasksPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
         <input
           placeholder="Search client or category..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-full sm:w-64 placeholder-zinc-400 dark:placeholder-zinc-500"
+          className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-64 placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
         />
       </div>
 
@@ -181,7 +181,7 @@ export default function BdmTasksPage() {
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === s ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === s ? 'bg-[var(--primary)] text-white' : 'bg-[var(--card-bg)] text-[var(--menu-text)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] border border-[var(--card-border)]'}`}
           >
             {s || 'All'}
           </button>
@@ -190,8 +190,8 @@ export default function BdmTasksPage() {
 
       {/* Form */}
       {showForm && (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-          <h2 className="mb-4 text-sm font-bold text-zinc-900 dark:text-zinc-100">{editingTask ? 'Edit Task' : 'Assign New Task'}</h2>
+        <div className="card p-5">
+          <h2 className="mb-4 text-sm font-bold text-[var(--foreground)]">{editingTask ? 'Edit Task' : 'Assign New Task'}</h2>
           {error && <p className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <select
@@ -199,7 +199,7 @@ export default function BdmTasksPage() {
               value={form.clientId}
               onChange={e => setForm({ ...form, clientId: e.target.value })}
               disabled={!!editingTask}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 disabled:bg-zinc-50 disabled:text-zinc-400 dark:disabled:bg-zinc-800/50 dark:disabled:text-zinc-500"
+              className="form-input disabled:bg-[var(--background)] disabled:text-[var(--gray-500)] dark:disabled:bg-[var(--card-bg)]/50 dark:disabled:text-[var(--gray-500)]"
             >
               <option value="">Select Client</option>
               {clients.map(c => (
@@ -211,14 +211,14 @@ export default function BdmTasksPage() {
               required
               value={form.category}
               onChange={e => setForm({ ...form, category: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 placeholder-zinc-400 dark:placeholder-zinc-500"
+              className="form-input placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
             />
             <textarea
               placeholder="Description"
               required
               value={form.description}
               onChange={e => setForm({ ...form, description: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 sm:col-span-2 placeholder-zinc-400 dark:placeholder-zinc-500"
+              className="form-input sm:col-span-2 placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
               rows={3}
             />
             <input
@@ -226,13 +226,13 @@ export default function BdmTasksPage() {
               required
               value={form.deadline}
               onChange={e => setForm({ ...form, deadline: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             />
             <select
               required
               value={form.teamLeaderId}
               onChange={e => setForm({ ...form, teamLeaderId: e.target.value })}
-              className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="form-input"
             >
               <option value="">Assign Team Leader</option>
               {leaders.map(l => (
@@ -240,10 +240,10 @@ export default function BdmTasksPage() {
               ))}
             </select>
             <div className="flex gap-2 sm:col-span-2">
-              <button type="submit" className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200">
+              <button type="submit" className="btn btn-primary">
                 {editingTask ? 'Update' : 'Assign'}
               </button>
-              <button type="button" onClick={resetForm} className="rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700">
+              <button type="button" onClick={resetForm} className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)] dark:hover:bg-[var(--primary-light)]">
                 Cancel
               </button>
             </div>
@@ -252,31 +252,31 @@ export default function BdmTasksPage() {
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+      <div className="overflow-x-auto card">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Client</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Category</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Team Leader</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Deadline</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Status</th>
-              <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Files</th>
-              <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Actions</th>
+            <tr className="table-header">
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Client</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Category</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Team Leader</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Deadline</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Status</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Files</th>
+              <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)]">Actions</th>
             </tr>
           </thead>
           <tbody>
             {tasks.map(t => {
               const isOverdue = new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
               return (
-                <tr key={t.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+                <tr key={t.id} className="table-row">
                   <td className="px-4 py-3">
-                    <span className="font-medium text-zinc-900 dark:text-zinc-100">{t.client?.clientName}</span>
-                    <span className="ml-1.5 rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-xs font-mono text-zinc-500 dark:text-zinc-400">{t.client?.clientShortCode}</span>
+                    <span className="font-medium text-[var(--foreground)]">{t.client?.clientName}</span>
+                    <span className="ml-1.5 rounded bg-[var(--background)] px-1.5 py-0.5 text-xs font-mono text-[var(--gray-500)]">{t.client?.clientShortCode}</span>
                   </td>
-                  <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{t.category}</td>
-                  <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{t.teamLeader?.name}</td>
-                  <td className={`px-4 py-3 ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-zinc-600 dark:text-zinc-400'}`}>
+                  <td className="px-4 py-3 text-[var(--gray-500)]">{t.category}</td>
+                  <td className="px-4 py-3 text-[var(--gray-500)]">{t.teamLeader?.name}</td>
+                  <td className={`px-4 py-3 ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
                     {new Date(t.deadline).toLocaleDateString()}
                     {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
                   </td>
@@ -285,17 +285,17 @@ export default function BdmTasksPage() {
                       {t.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400">{t._count?.files || 0}</td>
+                  <td className="px-4 py-3 text-[var(--gray-500)]">{t._count?.files || 0}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-1">
                       {t.status === 'ASSIGNED' && (
-                        <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300">
+                        <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
                           <Pencil size={15} />
                         </button>
                       )}
                       <button
                         onClick={() => setUploadTaskId(uploadTaskId === t.id ? null : t.id)}
-                        className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300"
+                        className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
                       >
                         <Upload size={15} />
                       </button>
@@ -305,12 +305,12 @@ export default function BdmTasksPage() {
                         <input
                           type="file"
                           onChange={e => setUploadFile(e.target.files[0])}
-                          className="text-xs text-zinc-700 dark:text-zinc-300 file:mr-2 file:rounded-md file:border-0 file:bg-zinc-100 file:px-2 file:py-1 file:text-xs file:font-medium file:text-zinc-700 dark:file:bg-zinc-700 dark:file:text-zinc-300"
+                          className="text-xs text-[var(--foreground)] file:mr-2 file:rounded-md file:border-0 file:bg-[var(--background)] file:px-2 file:py-1 file:text-xs file:font-medium file:text-[var(--foreground)] dark:file:bg-zinc-700 dark:file:text-zinc-300"
                         />
                         <button
                           onClick={() => handleFileUpload(t.id)}
                           disabled={!uploadFile || uploading}
-                          className="rounded bg-zinc-900 px-2 py-1 text-xs text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 disabled:opacity-50"
+                          className="rounded bg-[var(--foreground)] px-2 py-1 text-xs text-white hover:bg-[var(--card-bg)] dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
                         >
                           {uploading ? 'Uploading...' : 'Upload'}
                         </button>
@@ -321,7 +321,7 @@ export default function BdmTasksPage() {
               )
             })}
             {tasks.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">No tasks found</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-[var(--gray-500)]">No tasks found</td></tr>
             )}
           </tbody>
         </table>

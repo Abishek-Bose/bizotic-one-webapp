@@ -36,7 +36,7 @@ const DOC_TYPE_CONFIG = {
 }
 
 export default function NewInvoicePage() {
-  return <Suspense fallback={<div className="flex items-center justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900" /></div>}><NewInvoiceForm /></Suspense>
+  return <Suspense fallback={<div className="flex items-center justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--card-border)] border-t-[var(--foreground)]" /></div>}><NewInvoiceForm /></Suspense>
 }
 
 function NewInvoiceForm() {
@@ -296,18 +296,18 @@ function NewInvoiceForm() {
         <div className="flex items-center gap-3">
           <Link
             href="/admin/billing"
-            className="rounded-lg p-2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="rounded-lg p-2 text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)] hover:bg-[var(--primary-light)]"
           >
             <ArrowLeft size={18} />
           </Link>
-          <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+          <h1 className="text-lg font-semibold text-[var(--foreground)]">
             Create {config.label}
           </h1>
         </div>
       </div>
 
       {/* Credit / Cash Toggle */}
-      <div className="flex gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1 w-fit">
+      <div className="flex gap-1 rounded-lg bg-[var(--background)] p-1 w-fit">
         {['credit', 'cash'].map(t => (
           <button
             key={t}
@@ -315,8 +315,8 @@ function NewInvoiceForm() {
             onClick={() => setForm(prev => ({ ...prev, paymentMode: t }))}
             className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
               form.paymentMode === t
-                ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-300'
+                ? 'bg-white dark:bg-[var(--background)] text-[var(--foreground)] shadow-sm'
+                : 'text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]'
             }`}
           >
             {t.charAt(0).toUpperCase() + t.slice(1)}
@@ -326,10 +326,10 @@ function NewInvoiceForm() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Column — Party Details */}
-        <div className={`rounded-xl border p-5 space-y-4 ${selectedClient ? 'border-green-300 dark:border-green-800 bg-white dark:bg-zinc-900' : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'}`}>
+        <div className={`rounded-xl border p-5 space-y-4 ${selectedClient ? 'border-green-300 dark:border-green-800 bg-[var(--card-bg)]' : 'border-[var(--card-border)] bg-[var(--card-bg)]'}`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Party Details</h2>
+              <h2 className="text-sm font-semibold text-[var(--foreground)]">Party Details</h2>
               {selectedClient && <CheckCircle2 size={16} className="text-green-500" />}
             </div>
             {selectedClient && (
@@ -347,7 +347,7 @@ function NewInvoiceForm() {
             /* Party Search */
             <div className="space-y-3">
               <div className="relative">
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
                   Party Name <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
@@ -355,23 +355,23 @@ function NewInvoiceForm() {
                     value={form.clientSearch}
                     onChange={e => searchClients(e.target.value)}
                     placeholder="Search party by name or phone"
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-8 pr-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] pl-8 pr-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
-                  <Search size={14} className="absolute left-2.5 top-2.5 text-zinc-400" />
+                  <Search size={14} className="absolute left-2.5 top-2.5 text-[var(--gray-500)]" />
                 </div>
                 {errors.client && <p className="text-xs text-red-500 mt-1">{errors.client}</p>}
 
                 {showClients && (
-                  <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg max-h-48 overflow-y-auto">
+                  <div className="absolute z-20 top-full mt-1 w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] shadow-lg max-h-48 overflow-y-auto">
                     {clients.map(c => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => selectClient(c)}
-                        className="cursor-pointer w-full text-left px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                        className="cursor-pointer w-full text-left px-3 py-2 text-sm hover:bg-[var(--primary-light)]"
                       >
-                        <span className="text-zinc-900 dark:text-zinc-100">{c.clientName}</span>
-                        {c.phone && <span className="text-zinc-400 text-xs ml-2">{c.phone}</span>}
+                        <span className="text-[var(--foreground)]">{c.clientName}</span>
+                        {c.phone && <span className="text-[var(--gray-500)] text-xs ml-2">{c.phone}</span>}
                       </button>
                     ))}
                   </div>
@@ -380,16 +380,16 @@ function NewInvoiceForm() {
 
               {recentClients.length > 0 && !form.clientSearch && (
                 <div>
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500 mb-2">Recent Parties</p>
+                  <p className="text-xs text-[var(--gray-500)] mb-2">Recent Parties</p>
                   <div className="flex flex-wrap gap-2">
                     {recentClients.map(c => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => selectClient(c)}
-                        className="cursor-pointer rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 transition-colors"
+                        className="cursor-pointer rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:bg-[var(--primary-light)] hover:border-[var(--card-border)] dark:hover:border-[var(--card-border)] transition-colors"
                       >
-                        {c.clientName} <span className="text-zinc-400 font-mono">{c.clientShortCode}</span>
+                        {c.clientName} <span className="text-[var(--gray-500)] font-mono">{c.clientShortCode}</span>
                       </button>
                     ))}
                   </div>
@@ -399,7 +399,7 @@ function NewInvoiceForm() {
               <button
                 type="button"
                 onClick={openAddParty}
-                className="cursor-pointer w-full flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
+                className="cursor-pointer w-full flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--card-border)] py-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
               >
                 <Plus size={14} /> Add New Party
               </button>
@@ -408,34 +408,34 @@ function NewInvoiceForm() {
             /* Selected Party Full Details */
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{selectedClient.clientName}</h3>
-                {selectedClient.clientShortCode && <span className="text-xs text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded font-mono">{selectedClient.clientShortCode}</span>}
+                <h3 className="text-base font-semibold text-[var(--foreground)]">{selectedClient.clientName}</h3>
+                {selectedClient.clientShortCode && <span className="text-xs text-[var(--gray-500)] bg-[var(--background)] px-2 py-0.5 rounded font-mono">{selectedClient.clientShortCode}</span>}
               </div>
               <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
                 <div>
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500">GSTIN</p>
-                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.gstin || '—'}</p>
+                  <p className="text-xs text-[var(--gray-500)]">GSTIN</p>
+                  <p className="text-[var(--foreground)]">{selectedClient.gstin || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500">Phone</p>
-                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.phone || '—'}</p>
+                  <p className="text-xs text-[var(--gray-500)]">Phone</p>
+                  <p className="text-[var(--foreground)]">{selectedClient.phone || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500">Email</p>
-                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.email || '—'}</p>
+                  <p className="text-xs text-[var(--gray-500)]">Email</p>
+                  <p className="text-[var(--foreground)]">{selectedClient.email || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500">State</p>
-                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.state || '—'}</p>
+                  <p className="text-xs text-[var(--gray-500)]">State</p>
+                  <p className="text-[var(--foreground)]">{selectedClient.state || '—'}</p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500">Billing Address</p>
-                  <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.billingAddress || '—'}</p>
+                  <p className="text-xs text-[var(--gray-500)]">Billing Address</p>
+                  <p className="text-[var(--foreground)]">{selectedClient.billingAddress || '—'}</p>
                 </div>
                 {selectedClient.bdm && (
                   <div>
-                    <p className="text-xs text-zinc-400 dark:text-zinc-500">BDM</p>
-                    <p className="text-zinc-900 dark:text-zinc-100">{selectedClient.bdm.name}</p>
+                    <p className="text-xs text-[var(--gray-500)]">BDM</p>
+                    <p className="text-[var(--foreground)]">{selectedClient.bdm.name}</p>
                   </div>
                 )}
               </div>
@@ -444,38 +444,38 @@ function NewInvoiceForm() {
         </div>
 
         {/* Right Column — Invoice Details */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Invoice Details</h2>
+        <div className="card p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-[var(--foreground)]">Invoice Details</h2>
 
           <div className="grid grid-cols-2 gap-4">
             {/* Invoice Number */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">{config.numberLabel}</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{config.numberLabel}</label>
               <input
                 value={invoiceNumber}
                 readOnly
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-600 dark:text-zinc-400 outline-none"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--gray-500)] outline-none"
               />
             </div>
 
             {/* Invoice Date */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Date</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label>
               <input
                 type="date"
                 value={form.invoiceDate}
                 onChange={e => setForm(prev => ({ ...prev, invoiceDate: e.target.value }))}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               />
             </div>
 
             {/* State of Supply */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">State of Supply</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State of Supply</label>
               <select
                 value={form.stateOfSupply}
                 onChange={e => setForm(prev => ({ ...prev, stateOfSupply: e.target.value }))}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               >
                 <option value="">Select State</option>
                 {INDIAN_STATES.map(s => (
@@ -486,11 +486,11 @@ function NewInvoiceForm() {
 
             {/* GST Type */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">GST Type</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">GST Type</label>
               <select
                 value={form.gstType}
                 onChange={e => setForm(prev => ({ ...prev, gstType: e.target.value }))}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               >
                 {GST_TYPES.map(g => (
                   <option key={g.value} value={g.value}>{g.label}</option>
@@ -501,12 +501,12 @@ function NewInvoiceForm() {
             {/* Due Date */}
             {documentType === 'SALE_INVOICE' && (
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Due Date</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Due Date</label>
                 <input
                   type="date"
                   value={form.dueDate}
                   onChange={e => setForm(prev => ({ ...prev, dueDate: e.target.value }))}
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
               </div>
             )}
@@ -515,8 +515,8 @@ function NewInvoiceForm() {
       </div>
 
       {/* Line Items */}
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-4">Line Items</h2>
+      <div className="card p-5">
+        <h2 className="text-sm font-semibold text-[var(--foreground)] mb-4">Line Items</h2>
         {errors.items && <p className="text-xs text-red-500 mb-3">{errors.items}</p>}
         <LineItemsEditor
           items={lineItems}
@@ -529,15 +529,15 @@ function NewInvoiceForm() {
       {/* Totals & Options */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left — Description & Image */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+        <div className="card p-5 space-y-4">
           {/* Company Profile Selector */}
           {companyProfiles.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Company Profile</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Company Profile</label>
               <select
                 value={selectedProfileId}
                 onChange={e => handleProfileChange(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               >
                 {companyProfiles.map(p => (
                   <option key={p.id} value={p.id}>
@@ -548,8 +548,8 @@ function NewInvoiceForm() {
               {selectedProfileId && (() => {
                 const sp = companyProfiles.find(p => p.id === selectedProfileId)
                 return sp ? (
-                  <div className="mt-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 px-3 py-2 text-xs text-zinc-500 dark:text-zinc-400 space-y-0.5">
-                    {sp.companyName && <p><span className="font-medium text-zinc-700 dark:text-zinc-300">{sp.companyName}</span></p>}
+                  <div className="mt-2 rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--gray-500)] space-y-0.5">
+                    {sp.companyName && <p><span className="font-medium text-[var(--foreground)]">{sp.companyName}</span></p>}
                     {sp.companyGstin && <p>GSTIN: {sp.companyGstin}</p>}
                     {sp.bankName && <p>Bank: {sp.bankName}{sp.bankBranch ? `, ${sp.bankBranch}` : ''}</p>}
                   </div>
@@ -559,13 +559,13 @@ function NewInvoiceForm() {
           )}
 
           <div>
-            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Description / Notes</label>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Description / Notes</label>
             <textarea
               value={form.notes}
               onChange={e => setForm(prev => ({ ...prev, notes: e.target.value }))}
               rows={3}
               placeholder="Add notes..."
-              className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none resize-none focus:border-zinc-900 dark:focus:border-zinc-400"
+              className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none resize-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
             />
           </div>
           <div className="grid grid-cols-3 gap-4">
@@ -591,51 +591,51 @@ function NewInvoiceForm() {
 
           {/* Bank Details (collapsible) */}
           <details className="group">
-            <summary className="cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100">
+            <summary className="cursor-pointer text-sm font-medium text-[var(--foreground)] hover:text-[var(--foreground)]">
               Bank Details & Terms
             </summary>
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Bank Name</label>
+                  <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Bank Name</label>
                   <input
                     value={form.bankName}
                     onChange={e => setForm(prev => ({ ...prev, bankName: e.target.value }))}
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Branch</label>
+                  <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Branch</label>
                   <input
                     value={form.bankBranch}
                     onChange={e => setForm(prev => ({ ...prev, bankBranch: e.target.value }))}
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Account No.</label>
+                  <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Account No.</label>
                   <input
                     value={form.bankAccountNo}
                     onChange={e => setForm(prev => ({ ...prev, bankAccountNo: e.target.value }))}
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">IFSC Code</label>
+                  <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">IFSC Code</label>
                   <input
                     value={form.bankIfsc}
                     onChange={e => setForm(prev => ({ ...prev, bankIfsc: e.target.value }))}
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Terms & Conditions</label>
+                <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Terms & Conditions</label>
                 <textarea
                   value={form.termsAndConditions}
                   onChange={e => setForm(prev => ({ ...prev, termsAndConditions: e.target.value }))}
                   rows={2}
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none resize-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none resize-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
               </div>
             </div>
@@ -643,66 +643,66 @@ function NewInvoiceForm() {
         </div>
 
         {/* Right — Totals */}
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+        <div className="card p-5">
           <div className="space-y-3">
             <div className="flex justify-between text-sm">
-              <span className="text-zinc-500 dark:text-zinc-400">Subtotal</span>
-              <span className="text-zinc-900 dark:text-zinc-100 font-medium">Rs.{totals.subtotal.toFixed(2)}</span>
+              <span className="text-[var(--gray-500)]">Subtotal</span>
+              <span className="text-[var(--foreground)] font-medium">Rs.{totals.subtotal.toFixed(2)}</span>
             </div>
             {form.gstType === 'CGST_SGST' && (
               <>
                 <div className="flex justify-between text-sm">
-                  <span className="text-zinc-500 dark:text-zinc-400">CGST</span>
-                  <span className="text-zinc-900 dark:text-zinc-100">Rs.{(totals.totalCgst || 0).toFixed(2)}</span>
+                  <span className="text-[var(--gray-500)]">CGST</span>
+                  <span className="text-[var(--foreground)]">Rs.{(totals.totalCgst || 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-zinc-500 dark:text-zinc-400">SGST</span>
-                  <span className="text-zinc-900 dark:text-zinc-100">Rs.{(totals.totalSgst || 0).toFixed(2)}</span>
+                  <span className="text-[var(--gray-500)]">SGST</span>
+                  <span className="text-[var(--foreground)]">Rs.{(totals.totalSgst || 0).toFixed(2)}</span>
                 </div>
               </>
             )}
             {form.gstType === 'IGST' && (
               <div className="flex justify-between text-sm">
-                <span className="text-zinc-500 dark:text-zinc-400">IGST</span>
-                <span className="text-zinc-900 dark:text-zinc-100">Rs.{(totals.totalIgst || 0).toFixed(2)}</span>
+                <span className="text-[var(--gray-500)]">IGST</span>
+                <span className="text-[var(--foreground)]">Rs.{(totals.totalIgst || 0).toFixed(2)}</span>
               </div>
             )}
             <div className="flex justify-between text-sm">
-              <span className="text-zinc-500 dark:text-zinc-400">Total GST</span>
-              <span className="text-zinc-900 dark:text-zinc-100">Rs.{totals.totalGst.toFixed(2)}</span>
+              <span className="text-[var(--gray-500)]">Total GST</span>
+              <span className="text-[var(--foreground)]">Rs.{totals.totalGst.toFixed(2)}</span>
             </div>
 
             {/* Round Off */}
-            <div className="flex items-center justify-between border-t border-zinc-200 dark:border-zinc-800 pt-3">
+            <div className="flex items-center justify-between border-t border-[var(--card-border)] pt-3">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={form.roundOff}
                   onChange={e => setForm(prev => ({ ...prev, roundOff: e.target.checked }))}
-                  className="rounded border-zinc-300 dark:border-zinc-600"
+                  className="rounded border-[var(--card-border)] dark:border-[var(--card-border)]"
                 />
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">Round Off</span>
+                <span className="text-sm text-[var(--gray-500)]">Round Off</span>
               </label>
               {form.roundOff && (
-                <span className="text-sm text-zinc-500">Rs.{totals.roundOff.toFixed(2)}</span>
+                <span className="text-sm text-[var(--gray-500)]">Rs.{totals.roundOff.toFixed(2)}</span>
               )}
             </div>
 
-            <div className="flex justify-between border-t border-zinc-200 dark:border-zinc-800 pt-3">
-              <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Total</span>
-              <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Rs.{totals.grandTotal.toFixed(2)}</span>
+            <div className="flex justify-between border-t border-[var(--card-border)] pt-3">
+              <span className="text-base font-semibold text-[var(--foreground)]">Total</span>
+              <span className="text-base font-semibold text-[var(--foreground)]">Rs.{totals.grandTotal.toFixed(2)}</span>
             </div>
 
             {/* Received */}
-            <div className="flex items-center justify-between border-t border-zinc-200 dark:border-zinc-800 pt-3">
+            <div className="flex items-center justify-between border-t border-[var(--card-border)] pt-3">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={form.received !== ''}
                   onChange={e => setForm(prev => ({ ...prev, received: e.target.checked ? '0' : '' }))}
-                  className="rounded border-zinc-300 dark:border-zinc-600"
+                  className="rounded border-[var(--card-border)] dark:border-[var(--card-border)]"
                 />
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">Received</span>
+                <span className="text-sm text-[var(--gray-500)]">Received</span>
               </label>
               {form.received !== '' && (
                 <input
@@ -712,7 +712,7 @@ function NewInvoiceForm() {
                   max={totals.grandTotal}
                   value={form.received}
                   onChange={e => setForm(prev => ({ ...prev, received: e.target.value }))}
-                  className="w-32 text-right rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-32 text-right rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
               )}
             </div>
@@ -720,7 +720,7 @@ function NewInvoiceForm() {
             {/* Balance */}
             {form.received !== '' && (
               <div className="flex justify-between pt-1">
-                <span className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Balance</span>
+                <span className="text-base font-semibold text-[var(--foreground)]">Balance</span>
                 <span className={`text-base font-bold ${(totals.grandTotal - (parseFloat(form.received) || 0)) > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
                   Rs.{(totals.grandTotal - (parseFloat(form.received) || 0)).toFixed(2)}
                 </span>
@@ -734,21 +734,21 @@ function NewInvoiceForm() {
       <div className="flex justify-end gap-3 pb-6">
         <Link
           href="/admin/billing"
-          className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-5 py-2.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+          className="rounded-lg bg-[var(--background)] px-5 py-2.5 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
         >
           Cancel
         </Link>
         <button
           onClick={() => handleSubmit('DRAFT')}
           disabled={saving}
-          className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-5 py-2.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700 disabled:opacity-50"
+          className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-5 py-2.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:bg-[var(--primary-light)] disabled:opacity-50"
         >
           {saving ? 'Saving...' : 'Save as Draft'}
         </button>
         <button
           onClick={() => handleSubmit('SENT')}
           disabled={saving}
-          className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-5 py-2.5 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50"
+          className="rounded-lg bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
         >
           {saving ? 'Saving...' : 'Save & Send'}
         </button>

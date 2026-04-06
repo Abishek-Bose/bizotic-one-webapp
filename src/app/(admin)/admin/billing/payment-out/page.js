@@ -40,7 +40,7 @@ export default function AdminPaymentOutPage() {
 
   const totalAmount = payments.reduce((sum, p) => sum + (p.amount || 0), 0)
 
-  const inputClass = 'rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-2.5 py-1.5 text-xs outline-none focus:border-zinc-900 dark:focus:border-zinc-400'
+  const inputClass = 'rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] px-2.5 py-1.5 text-xs outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]'
 
   if (loading) {
     return (
@@ -54,10 +54,10 @@ export default function AdminPaymentOutPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Payment Out</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Payment Out</h1>
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="flex items-center gap-2 btn btn-primary"
         >
           <Plus size={16} /> Add Payment
         </button>
@@ -68,8 +68,8 @@ export default function AdminPaymentOutPage() {
 
         <div className="flex-1 space-y-4">
           {/* Summary */}
-          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Total Paid Out</p>
+          <div className="card p-4">
+            <p className="text-sm text-[var(--gray-500)]">Total Paid Out</p>
             <p className="text-lg font-bold text-red-600 dark:text-red-400">Rs.{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
           </div>
 
@@ -77,10 +77,10 @@ export default function AdminPaymentOutPage() {
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 ml-auto">
               <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
-              <span className="text-xs text-zinc-400">to</span>
+              <span className="text-xs text-[var(--gray-500)]">to</span>
               <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
               {(dateFrom || dateTo) && (
-                <button onClick={() => { setDateFrom(''); setDateTo('') }} className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-2 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                <button onClick={() => { setDateFrom(''); setDateTo('') }} className="rounded-lg bg-[var(--background)] px-2 py-1.5 text-xs font-medium text-[var(--gray-500)]">
                   Clear
                 </button>
               )}
@@ -88,35 +88,35 @@ export default function AdminPaymentOutPage() {
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <div className="overflow-x-auto card">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500">Date</th>
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500">Receipt No</th>
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500">Party Name</th>
-                  <th className="px-4 py-3 text-left font-medium text-zinc-500">Payment Type</th>
-                  <th className="px-4 py-3 text-right font-medium text-zinc-500">Amount</th>
+                <tr className="table-header">
+                  <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Date</th>
+                  <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Receipt No</th>
+                  <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Party Name</th>
+                  <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Payment Type</th>
+                  <th className="px-4 py-3 text-right font-medium text-[var(--gray-500)]">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {payments.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center text-zinc-400">
+                    <td colSpan={5} className="px-4 py-12 text-center text-[var(--gray-500)]">
                       <ArrowUpFromLine size={32} className="mx-auto mb-2" />
                       <p>No payments found</p>
                     </td>
                   </tr>
                 ) : (
                   payments.map(p => (
-                    <tr key={p.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0 hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
-                      <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">
+                    <tr key={p.id} className="table-row hover:bg-[var(--primary-light)]/30">
+                      <td className="px-4 py-3 text-[var(--gray-500)]">
                         {p.paidAt ? new Date(p.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-zinc-900 dark:text-zinc-100">{p.receiptNo || '—'}</td>
-                      <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{p.client?.clientName || '—'}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-[var(--foreground)]">{p.receiptNo || '—'}</td>
+                      <td className="px-4 py-3 font-medium text-[var(--foreground)]">{p.client?.clientName || '—'}</td>
                       <td className="px-4 py-3">
-                        <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                        <span className="rounded bg-[var(--background)] px-2 py-0.5 text-xs font-medium text-[var(--gray-500)]">
                           {p.mode}
                         </span>
                       </td>

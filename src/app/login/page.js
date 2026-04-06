@@ -48,14 +48,14 @@ export default function LoginPage() {
 
           <div className="rounded-2xl bg-white shadow-2xl shadow-black/20 p-8">
             <div className="mb-6 text-center">
-              <h2 className="text-xl font-bold"><span className="text-blue-500">Portal</span> <span className="text-zinc-800">Login</span></h2>
+              <h2 className="text-xl font-bold"><span className="text-blue-500">Portal</span> <span className="text-[var(--foreground)]">Login</span></h2>
             </div>
 
             <Suspense fallback={null}>
               <LoginForm />
             </Suspense>
 
-            <p className="mt-6 text-center text-xs text-zinc-400">
+            <p className="mt-6 text-center text-xs text-[var(--gray-500)]">
               Unable to login? Contact{' '}
               <a href="mailto:support@bizotic.in" className="text-blue-500 hover:text-blue-600 underline">
                 IT Support

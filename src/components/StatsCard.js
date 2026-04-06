@@ -1,10 +1,34 @@
-export default function StatsCard({ label, value, subtitle }) {
+export default function StatsCard({ label, value, subtitle, icon: Icon, iconBg, change, changeDirection }) {
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 sm:p-4 lg:p-5">
-      <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400">{label}</p>
-      <p className="mt-1 text-lg sm:text-xl lg:text-2xl font-bold text-zinc-900 dark:text-zinc-100">{value}</p>
-      {subtitle && (
-        <p className="mt-1 text-[11px] sm:text-xs text-zinc-400 dark:text-zinc-500">{subtitle}</p>
+    <div className="card card-body transition-shadow hover:shadow-md">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-[13px] font-medium" style={{ color: 'var(--gray-500)' }}>{label}</p>
+          <p className="mt-2 text-xl lg:text-2xl font-bold" style={{ color: 'var(--foreground)' }}>{value}</p>
+        </div>
+        {Icon && (
+          <div
+            className="flex h-10 w-10 items-center justify-center rounded-md"
+            style={{ background: iconBg ? `${iconBg}18` : 'var(--primary-light)' }}
+          >
+            <Icon size={20} style={{ color: iconBg || 'var(--primary)' }} />
+          </div>
+        )}
+      </div>
+      {(change !== undefined || subtitle) && (
+        <div className="mt-3 flex items-center gap-1.5 text-xs">
+          {change !== undefined && (
+            <span
+              className="flex items-center gap-0.5 font-medium"
+              style={{ color: changeDirection === 'down' ? 'var(--danger)' : 'var(--success)' }}
+            >
+              {changeDirection === 'down' ? '↓' : '↑'} {Math.abs(change)}%
+            </span>
+          )}
+          {subtitle && (
+            <span style={{ color: 'var(--gray-500)' }}>{subtitle}</span>
+          )}
+        </div>
       )}
     </div>
   )

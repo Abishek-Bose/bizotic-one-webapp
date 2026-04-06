@@ -218,7 +218,7 @@ export default function AdminItemsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Items</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Items</h1>
       </div>
 
       {/* Tab Bar */}
@@ -229,8 +229,8 @@ export default function AdminItemsPage() {
             onClick={() => setTab(t)}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
               tab === t
-                ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
+                ? 'bg-[var(--primary)] text-white'
+                : 'bg-[var(--card-bg)] text-[var(--menu-text)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] border border-[var(--card-border)]'
             }`}
           >
             {t}
@@ -244,19 +244,19 @@ export default function AdminItemsPage() {
           {/* Search + Actions Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative w-full sm:w-auto">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
               <input
                 placeholder="Search name, code, HSN..."
                 value={itemSearch}
                 onChange={e => setItemSearch(e.target.value)}
-                className="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400 w-full sm:w-56"
+                className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-56"
               />
             </div>
             <div className="flex items-center gap-3">
               <ExportButton columns={EXPORT_COLUMNS} rows={items} filename={`items-${tab.toLowerCase()}`} title={`${tab} Report`} />
               <button
                 onClick={handleAddItem}
-                className="flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                className="flex items-center gap-2 btn btn-primary"
               >
                 <Plus size={16} /> Add Item
               </button>
@@ -266,15 +266,15 @@ export default function AdminItemsPage() {
           {/* Master-Detail Layout */}
           <div className="flex flex-col lg:flex-row gap-4">
             {/* Left Panel — Item List */}
-            <div className="w-full lg:w-80 flex-shrink-0 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+            <div className="w-full lg:w-80 flex-shrink-0 card overflow-hidden">
               {itemsLoading ? (
                 <div className="p-4 space-y-3">
                   {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className="h-12 rounded-lg bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
+                    <div key={i} className="h-12 rounded-lg bg-[var(--background)] animate-pulse" />
                   ))}
                 </div>
               ) : items.length === 0 ? (
-                <div className="p-8 text-center text-sm text-zinc-400 dark:text-zinc-500">
+                <div className="p-8 text-center text-sm text-[var(--gray-500)]">
                   No {tab.toLowerCase()} found
                 </div>
               ) : (
@@ -285,27 +285,27 @@ export default function AdminItemsPage() {
                       onClick={() => handleSelectItem(item)}
                       className={`w-full text-left px-4 py-3 transition-colors ${
                         selectedItem?.id === item.id
-                          ? 'bg-zinc-100 dark:bg-zinc-800'
-                          : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
+                          ? 'bg-[var(--background)]'
+                          : 'hover:bg-[var(--table-row-hover)]'
                       }`}
                     >
-                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">{item.name}</p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                      <p className="text-sm font-medium text-[var(--foreground)] truncate">{item.name}</p>
+                      <p className="text-xs text-[var(--gray-500)] mt-0.5">
                         Stock: {item.stockQty} {item.unit?.shortName || ''} | ₹{item.salePrice}
                       </p>
                     </button>
                   ))}
                 </div>
               )}
-              <div className="border-t border-zinc-200 dark:border-zinc-800 p-2">
+              <div className="border-t border-[var(--card-border)] p-2">
                 <Pagination page={itemPage} totalPages={itemTotalPages} onPageChange={setItemPage} />
               </div>
             </div>
 
             {/* Right Panel — Item Detail */}
-            <div className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+            <div className="flex-1 card p-5">
               {!selectedItem ? (
-                <div className="flex flex-col items-center justify-center py-16 text-zinc-400 dark:text-zinc-500">
+                <div className="flex flex-col items-center justify-center py-16 text-[var(--gray-500)]">
                   <Package size={40} strokeWidth={1.5} />
                   <p className="mt-3 text-sm">Select an item to view details</p>
                 </div>
@@ -314,13 +314,13 @@ export default function AdminItemsPage() {
                   {/* Header */}
                   <div className="flex items-start justify-between">
                     <div>
-                      <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{selectedItem.name}</h2>
+                      <h2 className="text-lg font-bold text-[var(--foreground)]">{selectedItem.name}</h2>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                        <span className="rounded-full bg-[var(--background)] px-2.5 py-0.5 text-xs font-medium text-[var(--gray-500)]">
                           {selectedItem.type}
                         </span>
                         {selectedItem.itemCode && (
-                          <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                          <span className="rounded bg-[var(--background)] px-2 py-0.5 text-xs font-mono text-[var(--gray-500)]">
                             {selectedItem.itemCode}
                           </span>
                         )}
@@ -329,13 +329,13 @@ export default function AdminItemsPage() {
                     <div className="flex gap-1">
                       <button
                         onClick={handleEditItem}
-                        className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300"
+                        className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
                       >
                         <Pencil size={15} />
                       </button>
                       <button
                         onClick={handleDeleteItem}
-                        className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400"
+                        className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -356,8 +356,8 @@ export default function AdminItemsPage() {
                       { label: 'Wholesale Price', value: selectedItem.wholesalePrice != null ? `₹${selectedItem.wholesalePrice}` : '—' },
                     ].map(d => (
                       <div key={d.label}>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">{d.label}</p>
-                        <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 mt-0.5">{d.value}</p>
+                        <p className="text-xs text-[var(--gray-500)]">{d.label}</p>
+                        <p className="text-sm font-medium text-[var(--foreground)] mt-0.5">{d.value}</p>
                       </div>
                     ))}
                   </div>
@@ -365,29 +365,29 @@ export default function AdminItemsPage() {
                   {/* Transaction History */}
                   {selectedItem.invoiceItems && selectedItem.invoiceItems.length > 0 && (
                     <div>
-                      <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 mb-3">Recent Transactions</h3>
-                      <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+                      <h3 className="text-sm font-bold text-[var(--foreground)] mb-3">Recent Transactions</h3>
+                      <div className="overflow-x-auto rounded-lg border border-[var(--card-border)]">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-                              <th className="px-3 py-2 text-left font-medium text-zinc-500 dark:text-zinc-400">Invoice</th>
-                              <th className="px-3 py-2 text-left font-medium text-zinc-500 dark:text-zinc-400">Client</th>
-                              <th className="px-3 py-2 text-left font-medium text-zinc-500 dark:text-zinc-400">Date</th>
-                              <th className="px-3 py-2 text-left font-medium text-zinc-500 dark:text-zinc-400">Qty</th>
-                              <th className="px-3 py-2 text-left font-medium text-zinc-500 dark:text-zinc-400">Total</th>
-                              <th className="px-3 py-2 text-left font-medium text-zinc-500 dark:text-zinc-400">Status</th>
+                            <tr className="table-header">
+                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Invoice</th>
+                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Client</th>
+                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Date</th>
+                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Qty</th>
+                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Total</th>
+                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Status</th>
                             </tr>
                           </thead>
                           <tbody>
                             {selectedItem.invoiceItems.map(ii => (
-                              <tr key={ii.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0">
-                                <td className="px-3 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">{ii.invoice?.invoiceNumber}</td>
-                                <td className="px-3 py-2 text-zinc-600 dark:text-zinc-400">{ii.invoice?.client?.clientName}</td>
-                                <td className="px-3 py-2 text-zinc-600 dark:text-zinc-400">{new Date(ii.invoice?.invoiceDate).toLocaleDateString()}</td>
-                                <td className="px-3 py-2 text-zinc-600 dark:text-zinc-400">{ii.qty}</td>
-                                <td className="px-3 py-2 font-medium text-zinc-900 dark:text-zinc-100">₹{ii.total}</td>
+                              <tr key={ii.id} className="table-row">
+                                <td className="px-3 py-2 font-mono text-xs text-[var(--foreground)]">{ii.invoice?.invoiceNumber}</td>
+                                <td className="px-3 py-2 text-[var(--gray-500)]">{ii.invoice?.client?.clientName}</td>
+                                <td className="px-3 py-2 text-[var(--gray-500)]">{new Date(ii.invoice?.invoiceDate).toLocaleDateString()}</td>
+                                <td className="px-3 py-2 text-[var(--gray-500)]">{ii.qty}</td>
+                                <td className="px-3 py-2 font-medium text-[var(--foreground)]">₹{ii.total}</td>
                                 <td className="px-3 py-2">
-                                  <span className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                                  <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-xs font-medium text-[var(--gray-500)]">
                                     {ii.invoice?.status}
                                   </span>
                                 </td>
@@ -400,7 +400,7 @@ export default function AdminItemsPage() {
                   )}
 
                   {selectedItem.invoiceItems && selectedItem.invoiceItems.length === 0 && (
-                    <p className="text-sm text-zinc-400 dark:text-zinc-500">No transactions yet</p>
+                    <p className="text-sm text-[var(--gray-500)]">No transactions yet</p>
                   )}
                 </div>
               )}
@@ -413,8 +413,8 @@ export default function AdminItemsPage() {
       {tab === 'CATEGORIES' && (
         <div className="space-y-4">
           {/* Add / Edit Form */}
-          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-            <h2 className="mb-4 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          <div className="card p-5">
+            <h2 className="mb-4 text-sm font-bold text-[var(--foreground)]">
               {editingCat ? 'Edit Category' : 'Add Category'}
             </h2>
             {catError && (
@@ -422,18 +422,18 @@ export default function AdminItemsPage() {
             )}
             <form onSubmit={handleCatSubmit} className="flex flex-col sm:flex-row gap-3 sm:items-end">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Category Name</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category Name</label>
                 <input
                   required
                   value={catForm.name}
                   onChange={e => setCatForm({ ...catForm, name: e.target.value })}
                   placeholder="e.g. Electronics"
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full form-input"
                 />
               </div>
               <button
                 type="submit"
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                className="btn btn-primary"
               >
                 {editingCat ? 'Update' : 'Add'}
               </button>
@@ -441,7 +441,7 @@ export default function AdminItemsPage() {
                 <button
                   type="button"
                   onClick={resetCatForm}
-                  className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                  className="btn btn-outline"
                 >
                   Cancel
                 </button>
@@ -453,31 +453,31 @@ export default function AdminItemsPage() {
           {catLoading ? (
             <SkeletonTable rows={4} cols={3} />
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+            <div className="overflow-x-auto card">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-                    <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Name</th>
-                    <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Items</th>
-                    <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Actions</th>
+                  <tr className="table-header">
+                    <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Name</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Items</th>
+                    <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)]">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {categories.map(c => (
-                    <tr key={c.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0">
-                      <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{c.name}</td>
-                      <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{c._count?.items || 0}</td>
+                    <tr key={c.id} className="table-row">
+                      <td className="px-4 py-3 font-medium text-[var(--foreground)]">{c.name}</td>
+                      <td className="px-4 py-3 text-[var(--gray-500)]">{c._count?.items || 0}</td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
                           <button
                             onClick={() => { setEditingCat(c); setCatForm({ name: c.name }); setCatError('') }}
-                            className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300"
+                            className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
                           >
                             <Pencil size={15} />
                           </button>
                           <button
                             onClick={() => handleDeleteCat(c)}
-                            className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400"
+                            className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400"
                           >
                             <Trash2 size={15} />
                           </button>
@@ -486,7 +486,7 @@ export default function AdminItemsPage() {
                     </tr>
                   ))}
                   {categories.length === 0 && (
-                    <tr><td colSpan={3} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">No categories yet</td></tr>
+                    <tr><td colSpan={3} className="px-4 py-8 text-center text-[var(--gray-500)]">No categories yet</td></tr>
                   )}
                 </tbody>
               </table>
@@ -499,8 +499,8 @@ export default function AdminItemsPage() {
       {tab === 'UNITS' && (
         <div className="space-y-4">
           {/* Add / Edit Form */}
-          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-            <h2 className="mb-4 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          <div className="card p-5">
+            <h2 className="mb-4 text-sm font-bold text-[var(--foreground)]">
               {editingUnit ? 'Edit Unit' : 'Add Unit'}
             </h2>
             {unitError && (
@@ -508,28 +508,28 @@ export default function AdminItemsPage() {
             )}
             <form onSubmit={handleUnitSubmit} className="flex flex-col sm:flex-row gap-3 sm:items-end">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Unit Name</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Unit Name</label>
                 <input
                   required
                   value={unitForm.name}
                   onChange={e => setUnitForm({ ...unitForm, name: e.target.value })}
                   placeholder="e.g. Pieces"
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full form-input"
                 />
               </div>
               <div className="flex-1">
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Short Name</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Short Name</label>
                 <input
                   required
                   value={unitForm.shortName}
                   onChange={e => setUnitForm({ ...unitForm, shortName: e.target.value })}
                   placeholder="e.g. Pcs"
-                  className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm outline-none focus:border-zinc-900 dark:focus:border-zinc-400"
+                  className="w-full form-input"
                 />
               </div>
               <button
                 type="submit"
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                className="btn btn-primary"
               >
                 {editingUnit ? 'Update' : 'Add'}
               </button>
@@ -537,7 +537,7 @@ export default function AdminItemsPage() {
                 <button
                   type="button"
                   onClick={resetUnitForm}
-                  className="rounded-lg bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                  className="btn btn-outline"
                 >
                   Cancel
                 </button>
@@ -549,33 +549,33 @@ export default function AdminItemsPage() {
           {unitLoading ? (
             <SkeletonTable rows={4} cols={4} />
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+            <div className="overflow-x-auto card">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-                    <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Name</th>
-                    <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Short Name</th>
-                    <th className="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">Items</th>
-                    <th className="px-4 py-3 text-right font-medium text-zinc-500 dark:text-zinc-400">Actions</th>
+                  <tr className="table-header">
+                    <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Name</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Short Name</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Items</th>
+                    <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)]">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {units.map(u => (
-                    <tr key={u.id} className="border-b border-zinc-100 dark:border-zinc-800 last:border-0">
-                      <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{u.name}</td>
-                      <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{u.shortName}</td>
-                      <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{u._count?.items || 0}</td>
+                    <tr key={u.id} className="table-row">
+                      <td className="px-4 py-3 font-medium text-[var(--foreground)]">{u.name}</td>
+                      <td className="px-4 py-3 text-[var(--gray-500)]">{u.shortName}</td>
+                      <td className="px-4 py-3 text-[var(--gray-500)]">{u._count?.items || 0}</td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
                           <button
                             onClick={() => { setEditingUnit(u); setUnitForm({ name: u.name, shortName: u.shortName }); setUnitError('') }}
-                            className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-300"
+                            className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
                           >
                             <Pencil size={15} />
                           </button>
                           <button
                             onClick={() => handleDeleteUnit(u)}
-                            className="rounded p-1.5 text-zinc-400 dark:text-zinc-500 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400"
+                            className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400"
                           >
                             <Trash2 size={15} />
                           </button>
@@ -584,7 +584,7 @@ export default function AdminItemsPage() {
                     </tr>
                   ))}
                   {units.length === 0 && (
-                    <tr><td colSpan={4} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">No units yet</td></tr>
+                    <tr><td colSpan={4} className="px-4 py-8 text-center text-[var(--gray-500)]">No units yet</td></tr>
                   )}
                 </tbody>
               </table>

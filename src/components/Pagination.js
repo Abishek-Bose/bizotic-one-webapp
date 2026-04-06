@@ -5,7 +5,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 export default function Pagination({ page, totalPages, onPageChange }) {
   if (totalPages <= 1) return null
 
-  // Build page numbers to show
   const pages = []
   const maxVisible = 5
   let start = Math.max(1, page - Math.floor(maxVisible / 2))
@@ -20,14 +19,17 @@ export default function Pagination({ page, totalPages, onPageChange }) {
 
   return (
     <div className="flex items-center justify-between">
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
         Page {page} of {totalPages}
       </p>
       <div className="flex items-center gap-1">
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 disabled:cursor-not-allowed"
+          className="rounded-md p-1.5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          style={{ color: 'var(--menu-text)' }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary-light)'; e.currentTarget.style.color = 'var(--primary)' }}
+          onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--menu-text)' }}
         >
           <ChevronLeft size={16} />
         </button>
@@ -36,11 +38,14 @@ export default function Pagination({ page, totalPages, onPageChange }) {
           <>
             <button
               onClick={() => onPageChange(1)}
-              className="rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+              style={{ color: 'var(--menu-text)' }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary-light)'; e.currentTarget.style.color = 'var(--primary)' }}
+              onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--menu-text)' }}
             >
               1
             </button>
-            {start > 2 && <span className="px-1 text-xs text-zinc-400 dark:text-zinc-500">...</span>}
+            {start > 2 && <span className="px-1 text-xs" style={{ color: 'var(--gray-500)' }}>...</span>}
           </>
         )}
 
@@ -48,11 +53,14 @@ export default function Pagination({ page, totalPages, onPageChange }) {
           <button
             key={p}
             onClick={() => onPageChange(p)}
-            className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
+            className="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+            style={
               p === page
-                ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-            }`}
+                ? { background: 'var(--primary)', color: '#fff' }
+                : { color: 'var(--menu-text)' }
+            }
+            onMouseEnter={e => { if (p !== page) { e.currentTarget.style.background = 'var(--primary-light)'; e.currentTarget.style.color = 'var(--primary)' } }}
+            onMouseLeave={e => { if (p !== page) { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--menu-text)' } }}
           >
             {p}
           </button>
@@ -60,10 +68,13 @@ export default function Pagination({ page, totalPages, onPageChange }) {
 
         {end < totalPages && (
           <>
-            {end < totalPages - 1 && <span className="px-1 text-xs text-zinc-400 dark:text-zinc-500">...</span>}
+            {end < totalPages - 1 && <span className="px-1 text-xs" style={{ color: 'var(--gray-500)' }}>...</span>}
             <button
               onClick={() => onPageChange(totalPages)}
-              className="rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+              style={{ color: 'var(--menu-text)' }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary-light)'; e.currentTarget.style.color = 'var(--primary)' }}
+              onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--menu-text)' }}
             >
               {totalPages}
             </button>
@@ -73,7 +84,10 @@ export default function Pagination({ page, totalPages, onPageChange }) {
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
-          className="rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 disabled:cursor-not-allowed"
+          className="rounded-md p-1.5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          style={{ color: 'var(--menu-text)' }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary-light)'; e.currentTarget.style.color = 'var(--primary)' }}
+          onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--menu-text)' }}
         >
           <ChevronRight size={16} />
         </button>

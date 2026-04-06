@@ -58,7 +58,7 @@ export default function LoginForm() {
     }
   }
 
-  const inputClass = 'w-full rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+  const inputClass = 'w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
 
   return (
     <form onSubmit={handleSubmit} className="w-full space-y-5">
@@ -75,7 +75,7 @@ export default function LoginForm() {
       )}
 
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-zinc-600 mb-1.5">
+        <label htmlFor="email" className="block text-sm font-medium text-[var(--gray-500)] mb-1.5">
           Email
         </label>
         <input
@@ -90,7 +90,7 @@ export default function LoginForm() {
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-zinc-600 mb-1.5">
+        <label htmlFor="password" className="block text-sm font-medium text-[var(--gray-500)] mb-1.5">
           Password
         </label>
         <div className="relative">
@@ -106,7 +106,7 @@ export default function LoginForm() {
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)] hover:text-[var(--gray-500)] transition-colors cursor-pointer"
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>

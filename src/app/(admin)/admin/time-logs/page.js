@@ -57,8 +57,8 @@ export default function TimeLogsPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Time Logs</h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Time Logs</h1>
+        <p className="mt-1 text-sm text-[var(--gray-500)]">
           Track login and logout times for all users
         </p>
       </div>
@@ -66,25 +66,25 @@ export default function TimeLogsPage() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Date navigation */}
-        <div className="flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 w-full sm:w-auto">
+        <div className="flex items-center gap-1 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] w-full sm:w-auto">
           <button
             onClick={() => shiftDate(-1)}
-            className="p-2 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+            className="p-2 text-[var(--gray-500)] hover:text-[var(--foreground)]"
           >
             <ChevronLeft size={16} />
           </button>
           <div className="flex items-center gap-2 px-1">
-            <Calendar size={14} className="text-zinc-400" />
+            <Calendar size={14} className="text-[var(--gray-500)]" />
             <input
               type="date"
               value={selectedDate}
               onChange={e => setSelectedDate(e.target.value)}
-              className="border-0 bg-transparent text-sm text-zinc-900 dark:text-zinc-100 outline-none"
+              className="border-0 bg-transparent text-sm text-[var(--foreground)] outline-none"
             />
           </div>
           <button
             onClick={() => shiftDate(1)}
-            className="p-2 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+            className="p-2 text-[var(--gray-500)] hover:text-[var(--foreground)]"
             disabled={selectedDate === today()}
           >
             <ChevronRight size={16} />
@@ -95,19 +95,19 @@ export default function TimeLogsPage() {
         {selectedDate !== today() && (
           <button
             onClick={() => setSelectedDate(today())}
-            className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--primary-light)]"
           >
             Today
           </button>
         )}
 
         {/* User filter */}
-        <div className="flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 w-full sm:w-auto">
-          <Filter size={14} className="text-zinc-400" />
+        <div className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 w-full sm:w-auto">
+          <Filter size={14} className="text-[var(--gray-500)]" />
           <select
             value={selectedUser}
             onChange={e => setSelectedUser(e.target.value)}
-            className="border-0 bg-transparent text-sm text-zinc-900 dark:text-zinc-100 outline-none w-full [&>option]:bg-white [&>option]:text-zinc-900 dark:[&>option]:bg-zinc-800 dark:[&>option]:text-zinc-100"
+            className="border-0 bg-transparent text-sm text-[var(--foreground)] outline-none w-full [&>option]:bg-white [&>option]:text-[var(--foreground)] dark:[&>option]:bg-[var(--card-bg)] dark:[&>option]:text-zinc-100"
           >
             <option value="">All Users</option>
             {users.map(u => (
@@ -121,19 +121,19 @@ export default function TimeLogsPage() {
       {loading ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-              <div className="h-5 w-40 rounded bg-zinc-200 dark:bg-zinc-700 animate-pulse mb-3" />
+            <div key={i} className="card p-4">
+              <div className="h-5 w-40 rounded mb-3 animate-pulse" style={{ background: 'var(--gray-100)' }} />
               <div className="space-y-2">
-                <div className="h-4 w-full rounded bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
-                <div className="h-4 w-3/4 rounded bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
+                <div className="h-4 w-full rounded bg-[var(--background)] animate-pulse" />
+                <div className="h-4 w-3/4 rounded bg-[var(--background)] animate-pulse" />
               </div>
             </div>
           ))}
         </div>
       ) : groupedByUser.length === 0 ? (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-12 text-center">
-          <Clock size={40} className="mx-auto text-zinc-300 dark:text-zinc-600 mb-3" />
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">No time logs for this date</p>
+        <div className="card p-12 text-center">
+          <Clock size={40} className="mx-auto text-[var(--gray-300)] mb-3" />
+          <p className="text-sm text-[var(--gray-500)]">No time logs for this date</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -153,29 +153,29 @@ function UserTimeCard({ group }) {
   const totalTime = calcTotalTime(entries)
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+    <div className="card overflow-hidden">
       {/* User header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800 px-4 py-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--table-border)] px-4 py-3">
         <div className="flex items-center gap-3 min-w-0">
           {user.profilePicture ? (
             <img src={user.profilePicture} alt={user.name} className="h-9 w-9 rounded-full object-cover" />
           ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-sm font-bold text-zinc-600 dark:text-zinc-300">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--background)] text-sm font-bold text-[var(--gray-500)] dark:text-[var(--foreground)]">
               {user.name?.charAt(0)?.toUpperCase()}
             </div>
           )}
           <div>
-            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{user.name}</p>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-sm font-semibold text-[var(--foreground)]">{user.name}</p>
+            <p className="text-xs text-[var(--gray-500)]">
               {ROLE_LABELS[user.role] || user.role} &middot; {user.email}
             </p>
           </div>
         </div>
         <div className="text-left sm:text-right pl-12 sm:pl-0">
           {totalTime && (
-            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{totalTime}</p>
+            <p className="text-sm font-semibold text-[var(--foreground)]">{totalTime}</p>
           )}
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">
+          <p className="text-xs text-[var(--gray-500)]">
             {firstLogin ? formatTime(firstLogin.timestamp) : '—'}
             {' → '}
             {lastLogout ? formatTime(lastLogout.timestamp) : 'Active'}
@@ -192,7 +192,7 @@ function UserTimeCard({ group }) {
               <div className="relative flex flex-col items-center">
                 <div className={`h-2.5 w-2.5 rounded-full ${entry.action === 'login' ? 'bg-green-500' : 'bg-red-400'}`} />
                 {idx < entries.length - 1 && (
-                  <div className="absolute top-3 h-6 w-px bg-zinc-200 dark:bg-zinc-700" />
+                  <div className="absolute top-3 h-6 w-px bg-[var(--background)]" />
                 )}
               </div>
 
@@ -203,11 +203,11 @@ function UserTimeCard({ group }) {
 
               {/* Details */}
               <div className="flex-1">
-                <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                <span className="text-sm font-medium text-[var(--foreground)]">
                   {entry.action === 'login' ? 'Logged in' : 'Logged out'}
                 </span>
               </div>
-              <span className="text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
+              <span className="text-sm tabular-nums text-[var(--gray-500)]">
                 {formatTime(entry.timestamp)}
               </span>
             </div>
