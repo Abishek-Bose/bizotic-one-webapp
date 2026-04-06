@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt,
   LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText,
   Clock, Package, Wallet, CalendarCheck, MessageCircle, Bell, Settings,
-  ChevronDown, PanelLeftClose, PanelLeft,
+  ChevronDown, PanelLeftClose, PanelLeft, Calendar,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useSidebar } from './SidebarContext'
@@ -24,6 +24,7 @@ const adminSections = [
     links: [
       { href: '/admin/clients', label: 'Clients', icon: Building2 },
       { href: '/admin/tasks', label: 'Tasks', icon: ListTodo },
+      { href: '/admin/calendar', label: 'Calendar', icon: Calendar },
       { href: '/admin/users', label: 'Users', icon: Users },
       { href: '/admin/teams', label: 'Teams', icon: UsersRound },
     ],
@@ -69,6 +70,7 @@ const bdmSections = [
     links: [
       { href: '/bdm/tasks', label: 'Tasks', icon: ListTodo },
       { href: '/bdm/clients', label: 'Clients', icon: Building2 },
+      { href: '/bdm/calendar', label: 'Calendar', icon: Calendar },
     ],
   },
   {
@@ -107,6 +109,7 @@ const leaderSections = [
     label: 'CRM',
     links: [
       { href: '/leader/tasks', label: 'Tasks', icon: ListTodo },
+      { href: '/leader/calendar', label: 'Calendar', icon: Calendar },
       { href: '/leader/team', label: 'My Team', icon: UsersRound },
     ],
   },
@@ -144,6 +147,7 @@ const memberSections = [
     label: 'CRM',
     links: [
       { href: '/member/tasks', label: 'Tasks', icon: ListTodo },
+      { href: '/member/calendar', label: 'Calendar', icon: Calendar },
       { href: '/member/team', label: 'My Team', icon: UsersRound },
     ],
   },
