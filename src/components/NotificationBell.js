@@ -117,17 +117,36 @@ export default function NotificationBell() {
 
   return (
     <div className="relative" ref={dropdownRef}>
-      {/* Bell Button */}
+      {/* Bell Button — 38x38 topbar style matching reference */}
       <button
         onClick={() => { setOpen(!open); if (!open) fetchNotifications() }}
-        className="relative rounded-md p-2 transition-colors text-[var(--menu-text)] hover:text-[var(--primary)] hover:bg-[var(--primary-light)]"
+        className="relative flex items-center justify-center transition-all"
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 5,
+          border: '1px solid var(--border-color)',
+          boxShadow: '0px 4px 4px 0px rgba(219,219,219,0.25)',
+          color: 'var(--foreground)',
+          background: 'transparent',
+        }}
+        onMouseEnter={e => { e.currentTarget.style.background = 'var(--gray-100)'; e.currentTarget.style.borderColor = 'var(--gray-100)' }}
+        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'var(--border-color)' }}
         title="Notifications"
       >
         <Bell size={18} />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-            {unreadCount > 9 ? '9+' : unreadCount}
-          </span>
+          <span
+            className="absolute"
+            style={{
+              top: 3,
+              right: 3,
+              width: 6,
+              height: 6,
+              borderRadius: '50%',
+              background: 'var(--primary)',
+            }}
+          />
         )}
       </button>
 
