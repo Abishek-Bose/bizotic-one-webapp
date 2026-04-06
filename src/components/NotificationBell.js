@@ -1,38 +1,9 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Bell, Check, CheckCheck, Trash2, ExternalLink } from 'lucide-react'
+import { Bell, Clock, X, Circle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-
-const typeColors = {
-  TASK_ASSIGNED: 'bg-blue-500',
-  STATUS_CHANGED: 'bg-amber-500',
-  FILE_UPLOADED: 'bg-green-500',
-  INVOICE_CREATED: 'bg-purple-500',
-  PAYMENT_UPDATED: 'bg-emerald-500',
-  PROFILE_REQUEST: 'bg-orange-500',
-  PROFILE_APPROVED: 'bg-green-500',
-  PROFILE_REJECTED: 'bg-red-500',
-  ATTENDANCE_CHECKIN: 'bg-teal-500',
-  CHAT_MESSAGE: 'bg-emerald-500',
-  LATE_WARNING: 'bg-amber-500',
-  LATE_DEDUCTION: 'bg-red-600',
-}
-
-const typeIcons = {
-  TASK_ASSIGNED: '📋',
-  STATUS_CHANGED: '🔄',
-  FILE_UPLOADED: '📎',
-  INVOICE_CREATED: '🧾',
-  PAYMENT_UPDATED: '💰',
-  PROFILE_REQUEST: '👤',
-  PROFILE_APPROVED: '✅',
-  PROFILE_REJECTED: '❌',
-  ATTENDANCE_CHECKIN: '📍',
-  CHAT_MESSAGE: '💬',
-  LATE_WARNING: '⚠️',
-  LATE_DEDUCTION: '🚨',
-}
+import Link from 'next/link'
 
 export default function NotificationBell() {
   const [notifications, setNotifications] = useState([])
@@ -44,7 +15,7 @@ export default function NotificationBell() {
 
   const fetchNotifications = useCallback(async () => {
     try {
-      const res = await fetch('/api/notifications?limit=15')
+      const res = await fetch('/api/notifications?limit=10')
       if (res.ok) {
         const data = await res.json()
         setNotifications(data.notifications)
@@ -55,14 +26,12 @@ export default function NotificationBell() {
     }
   }, [])
 
-  // Fetch on mount and poll every 30 seconds
   useEffect(() => {
     fetchNotifications()
     const interval = setInterval(fetchNotifications, 30000)
     return () => clearInterval(interval)
   }, [fetchNotifications])
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(e) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -79,14 +48,6 @@ export default function NotificationBell() {
       prev.map(n => (n.id === id ? { ...n, isRead: true } : n))
     )
     setUnreadCount(prev => Math.max(0, prev - 1))
-  }
-
-  async function markAllRead() {
-    setLoading(true)
-    await fetch('/api/notifications/read-all', { method: 'PUT' })
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
-    setUnreadCount(0)
-    setLoading(false)
   }
 
   async function deleteNotification(id, wasUnread) {
@@ -107,17 +68,25 @@ export default function NotificationBell() {
     const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000)
     if (seconds < 60) return 'just now'
     const minutes = Math.floor(seconds / 60)
-    if (minutes < 60) return `${minutes}m ago`
+    if (minutes < 60) return `${minutes} min ago`
     const hours = Math.floor(minutes / 60)
-    if (hours < 24) return `${hours}h ago`
+    if (hours < 24) return `${hours} hr ago`
     const days = Math.floor(hours / 24)
-    if (days < 7) return `${days}d ago`
+    if (days < 7) return `${days} day${days > 1 ? 's' : ''} ago`
     return new Date(date).toLocaleDateString()
   }
 
+  // Determine notifications link based on current path
+  const notificationsHref = typeof window !== 'undefined'
+    ? (window.location.pathname.startsWith('/bdm') ? '/bdm/notifications'
+      : window.location.pathname.startsWith('/leader') ? '/leader/notifications'
+      : window.location.pathname.startsWith('/member') ? '/member/notifications'
+      : '/admin/notifications')
+    : '/admin/notifications'
+
   return (
     <div className="relative" ref={dropdownRef}>
-      {/* Bell Button — 38x38 topbar style matching reference */}
+      {/* Bell Button — 38x38 topbar style */}
       <button
         onClick={() => { setOpen(!open); if (!open) fetchNotifications() }}
         className="relative flex items-center justify-center transition-all"
@@ -152,108 +121,126 @@ export default function NotificationBell() {
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 z-50 overflow-hidden dropdown-menu" style={{ boxShadow: 'var(--card-shadow-lg)' }}>
+        <div
+          className="absolute right-0 top-full mt-2 z-50 overflow-hidden"
+          style={{
+            width: 320,
+            background: 'var(--card-bg)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--card-radius)',
+            boxShadow: 'var(--card-shadow-lg)',
+          }}
+        >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--card-border)' }}>
-            <h3 className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
+          <div
+            className="px-5 py-4"
+            style={{ borderBottom: '1px solid var(--border-color)' }}
+          >
+            <h3 className="text-base font-semibold" style={{ color: 'var(--heading-color)' }}>
               Notifications
-              {unreadCount > 0 && (
-                <span className="ml-2 badge badge-danger text-[11px]">
-                  {unreadCount} new
-                </span>
-              )}
             </h3>
-            {unreadCount > 0 && (
-              <button
-                onClick={markAllRead}
-                disabled={loading}
-                className="flex items-center gap-1 text-xs hover:underline disabled:opacity-50"
-                style={{ color: 'var(--primary)' }}
-              >
-                <CheckCheck size={14} />
-                Mark all read
-              </button>
-            )}
           </div>
 
           {/* Notification List */}
-          <div className="max-h-96 overflow-y-auto">
+          <div className="overflow-y-auto" style={{ maxHeight: 380 }}>
             {notifications.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm" style={{ color: 'var(--gray-500)' }}>
-                No notifications yet
+              <div className="px-5 py-10 text-center">
+                <Bell size={32} style={{ color: 'var(--gray-100)', margin: '0 auto 8px' }} />
+                <p className="text-sm" style={{ color: 'var(--gray-500)' }}>No notifications yet</p>
               </div>
             ) : (
               notifications.map(n => (
                 <div
                   key={n.id}
-                  className="group flex gap-3 px-4 py-3 transition-colors cursor-pointer"
-                  style={{
-                    borderBottom: '1px solid var(--card-border)',
-                    background: !n.isRead ? 'var(--primary-light)' : undefined,
-                  }}
-                  onMouseEnter={e => { if (n.isRead) e.currentTarget.style.background = 'var(--table-row-hover)' }}
-                  onMouseLeave={e => { e.currentTarget.style.background = !n.isRead ? 'var(--primary-light)' : '' }}
+                  className="group flex gap-3 px-5 py-3.5 cursor-pointer transition-colors"
+                  style={{ borderBottom: '1px solid var(--border-color)' }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--background)'}
+                  onMouseLeave={e => e.currentTarget.style.background = ''}
                   onClick={() => handleNotificationClick(n)}
                 >
-                  {/* Type indicator */}
-                  <div className="flex-shrink-0 pt-0.5">
-                    <div className={`w-2 h-2 rounded-full mt-1.5`} style={{ background: !n.isRead ? 'var(--primary)' : 'transparent' }} />
+                  {/* Avatar */}
+                  <div className="flex-shrink-0">
+                    <div
+                      className="flex items-center justify-center rounded-full text-white text-xs font-semibold"
+                      style={{
+                        width: 40,
+                        height: 40,
+                        background: !n.isRead ? 'var(--primary)' : 'var(--gray-100)',
+                        color: !n.isRead ? '#fff' : 'var(--gray-500)',
+                      }}
+                    >
+                      {n.title?.charAt(0)?.toUpperCase() || 'N'}
+                    </div>
                   </div>
 
                   {/* Content */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-start gap-2">
-                      <span className="text-sm">{typeIcons[n.type] || '🔔'}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm leading-tight" style={{ fontWeight: !n.isRead ? 600 : 500, color: 'var(--foreground)' }}>
-                          {n.title}
-                        </p>
-                        <p className="text-xs mt-0.5 line-clamp-2" style={{ color: 'var(--gray-500)' }}>
-                          {n.message}
-                        </p>
-                        <p className="text-[11px] mt-1" style={{ color: 'var(--gray-300)' }}>
-                          {timeAgo(n.createdAt)}
-                        </p>
-                      </div>
+                    <p
+                      className="text-[13px] leading-snug"
+                      style={{
+                        color: 'var(--heading-color)',
+                        fontWeight: !n.isRead ? 600 : 400,
+                      }}
+                    >
+                      {n.title}
+                    </p>
+                    <p
+                      className="text-[13px] mt-0.5 line-clamp-2 leading-snug"
+                      style={{ color: 'var(--body-color)' }}
+                    >
+                      {n.message}
+                    </p>
+                    <div className="flex items-center gap-1 mt-1.5">
+                      <Clock size={12} style={{ color: 'var(--gray-300)' }} />
+                      <span className="text-xs" style={{ color: 'var(--gray-300)' }}>
+                        {timeAgo(n.createdAt)}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex-shrink-0 flex items-start gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  {/* Actions — visible on hover */}
+                  <div className="flex-shrink-0 flex items-start gap-1.5 pt-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     {!n.isRead && (
                       <button
                         onClick={(e) => { e.stopPropagation(); markAsRead(n.id) }}
-                        className="btn-icon p-1"
-                        style={{ border: 'none' }}
+                        className="flex items-center justify-center transition-colors"
+                        style={{ width: 22, height: 22, borderRadius: '50%', color: 'var(--primary)' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--primary-light)'}
+                        onMouseLeave={e => e.currentTarget.style.background = ''}
                         title="Mark as read"
                       >
-                        <Check size={14} />
-                      </button>
-                    )}
-                    {n.link && (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleNotificationClick(n) }}
-                        className="btn-icon p-1"
-                        style={{ border: 'none' }}
-                        title="Go to link"
-                      >
-                        <ExternalLink size={14} />
+                        <Circle size={10} fill="var(--primary)" />
                       </button>
                     )}
                     <button
                       onClick={(e) => { e.stopPropagation(); deleteNotification(n.id, !n.isRead) }}
-                      className="p-1 rounded-md transition-colors"
-                      style={{ color: 'var(--gray-500)' }}
+                      className="flex items-center justify-center transition-colors"
+                      style={{ width: 22, height: 22, borderRadius: '50%', color: 'var(--gray-400)' }}
                       onMouseEnter={e => { e.currentTarget.style.background = 'var(--danger-light)'; e.currentTarget.style.color = 'var(--danger)' }}
-                      onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--gray-500)' }}
-                      title="Delete"
+                      onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--gray-400)' }}
+                      title="Remove"
                     >
-                      <Trash2 size={14} />
+                      <X size={14} />
                     </button>
                   </div>
                 </div>
               ))
             )}
+          </div>
+
+          {/* Footer — View All link */}
+          <div
+            className="px-5 py-3 text-center"
+            style={{ borderTop: '1px solid var(--border-color)' }}
+          >
+            <Link
+              href={notificationsHref}
+              onClick={() => setOpen(false)}
+              className="text-sm font-medium hover:underline"
+              style={{ color: 'var(--primary)' }}
+            >
+              View All Notifications
+            </Link>
           </div>
         </div>
       )}
