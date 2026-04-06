@@ -11,10 +11,11 @@ import {
 import { useState, useEffect } from 'react'
 import { useSidebar } from './SidebarContext'
 
-// Grouped navigation per role
+// ── Navigation definitions per role ──
+
 const adminSections = [
   {
-    label: 'Main',
+    label: 'MAIN MENU',
     links: [
       { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ],
@@ -30,7 +31,7 @@ const adminSections = [
     ],
   },
   {
-    label: 'Finance',
+    label: 'FINANCE',
     links: [
       { href: '/admin/billing', label: 'Billing', icon: Receipt },
       { href: '/admin/items', label: 'Items', icon: Package },
@@ -46,7 +47,7 @@ const adminSections = [
     ],
   },
   {
-    label: 'System',
+    label: 'SYSTEM',
     links: [
       { href: '/admin/reports', label: 'Reports', icon: FileText },
       { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
@@ -59,12 +60,7 @@ const adminSections = [
 ]
 
 const bdmSections = [
-  {
-    label: 'Main',
-    links: [
-      { href: '/bdm/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    ],
-  },
+  { label: 'MAIN MENU', links: [{ href: '/bdm/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
   {
     label: 'CRM',
     links: [
@@ -74,21 +70,16 @@ const bdmSections = [
     ],
   },
   {
-    label: 'Finance',
+    label: 'FINANCE',
     links: [
       { href: '/bdm/billing', label: 'Billing', icon: Receipt },
       { href: '/bdm/items', label: 'Items', icon: Package },
       { href: '/bdm/expenses', label: 'Expenses', icon: Wallet },
     ],
   },
+  { label: 'HR', links: [{ href: '/bdm/attendance', label: 'Attendance', icon: CalendarCheck }] },
   {
-    label: 'HR',
-    links: [
-      { href: '/bdm/attendance', label: 'Attendance', icon: CalendarCheck },
-    ],
-  },
-  {
-    label: 'System',
+    label: 'SYSTEM',
     links: [
       { href: '/bdm/reports', label: 'Reports', icon: FileText },
       { href: '/bdm/notifications', label: 'Notifications', icon: Bell },
@@ -99,12 +90,7 @@ const bdmSections = [
 ]
 
 const leaderSections = [
-  {
-    label: 'Main',
-    links: [
-      { href: '/leader/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    ],
-  },
+  { label: 'MAIN MENU', links: [{ href: '/leader/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
   {
     label: 'CRM',
     links: [
@@ -113,20 +99,10 @@ const leaderSections = [
       { href: '/leader/team', label: 'My Team', icon: UsersRound },
     ],
   },
+  { label: 'FINANCE', links: [{ href: '/leader/billing', label: 'Billing', icon: Receipt }] },
+  { label: 'HR', links: [{ href: '/leader/attendance', label: 'Attendance', icon: CalendarCheck }] },
   {
-    label: 'Finance',
-    links: [
-      { href: '/leader/billing', label: 'Billing', icon: Receipt },
-    ],
-  },
-  {
-    label: 'HR',
-    links: [
-      { href: '/leader/attendance', label: 'Attendance', icon: CalendarCheck },
-    ],
-  },
-  {
-    label: 'System',
+    label: 'SYSTEM',
     links: [
       { href: '/leader/reports', label: 'Reports', icon: FileText },
       { href: '/leader/notifications', label: 'Notifications', icon: Bell },
@@ -137,12 +113,7 @@ const leaderSections = [
 ]
 
 const memberSections = [
-  {
-    label: 'Main',
-    links: [
-      { href: '/member/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    ],
-  },
+  { label: 'MAIN MENU', links: [{ href: '/member/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
   {
     label: 'CRM',
     links: [
@@ -151,20 +122,10 @@ const memberSections = [
       { href: '/member/team', label: 'My Team', icon: UsersRound },
     ],
   },
+  { label: 'FINANCE', links: [{ href: '/member/billing', label: 'Billing', icon: Receipt }] },
+  { label: 'HR', links: [{ href: '/member/attendance', label: 'Attendance', icon: CalendarCheck }] },
   {
-    label: 'Finance',
-    links: [
-      { href: '/member/billing', label: 'Billing', icon: Receipt },
-    ],
-  },
-  {
-    label: 'HR',
-    links: [
-      { href: '/member/attendance', label: 'Attendance', icon: CalendarCheck },
-    ],
-  },
-  {
-    label: 'System',
+    label: 'SYSTEM',
     links: [
       { href: '/member/reports', label: 'Reports', icon: FileText },
       { href: '/member/notifications', label: 'Notifications', icon: Bell },
@@ -181,34 +142,52 @@ const sectionsByRole = {
   team_member: memberSections,
 }
 
-function SidebarSection({ section, collapsed: sidebarCollapsed, pathname }) {
-  // Check if any link in this section is active
-  const hasActive = section.links.some(l => pathname === l.href || pathname.startsWith(l.href + '/'))
+// ── Icon box component (28x28 with background) ──
+
+function IconBox({ icon: Icon, active }) {
+  return (
+    <span
+      className="flex items-center justify-center flex-shrink-0"
+      style={{
+        width: 28,
+        height: 28,
+        borderRadius: 5,
+        background: active ? 'var(--primary)' : 'var(--background)',
+        color: active ? '#fff' : 'var(--gray-500)',
+        transition: 'all 0.2s ease',
+      }}
+    >
+      <Icon size={16} />
+    </span>
+  )
+}
+
+// ── Sidebar Section ──
+
+function SidebarSection({ section, isCollapsed, pathname }) {
   const [open, setOpen] = useState(true)
 
-  // Single-link sections (like Main) don't need a collapsible header
-  const isSingleLink = section.links.length === 1
-
-  if (sidebarCollapsed) {
+  // Collapsed mode — icon only
+  if (isCollapsed) {
     return (
-      <div className="space-y-0.5">
+      <div style={{ marginBottom: 6 }}>
         {section.links.map(link => {
-          const Icon = link.icon
           const active = pathname === link.href || pathname.startsWith(link.href + '/')
           return (
             <Link
               key={link.href}
               href={link.href}
               title={link.label}
-              className="flex items-center justify-center rounded-md p-2.5 transition-all"
+              className="flex items-center justify-center transition-all"
               style={{
-                color: active ? 'var(--primary)' : 'var(--menu-text)',
+                padding: '8px 0',
+                borderRadius: 6,
                 background: active ? 'var(--menu-active-bg)' : undefined,
               }}
-              onMouseEnter={e => { if (!active) { e.currentTarget.style.background = 'var(--menu-active-bg)'; e.currentTarget.style.color = 'var(--primary)' } }}
-              onMouseLeave={e => { if (!active) { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--menu-text)' } }}
+              onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'var(--menu-active-bg)' }}
+              onMouseLeave={e => { if (!active) e.currentTarget.style.background = '' }}
             >
-              <Icon size={18} />
+              <IconBox icon={link.icon} active={active} />
             </Link>
           )
         })}
@@ -217,44 +196,77 @@ function SidebarSection({ section, collapsed: sidebarCollapsed, pathname }) {
   }
 
   return (
-    <div>
-      {/* Section header */}
-      {isSingleLink ? null : (
-        <button
-          onClick={() => setOpen(v => !v)}
-          className="flex w-full items-center justify-between px-3 pt-4 pb-1"
+    <div style={{ marginBottom: 4 }}>
+      {/* Section heading — matching reference: 13px, 500 weight, uppercase, gray */}
+      <div
+        className="flex items-center justify-between cursor-pointer select-none"
+        onClick={() => setOpen(v => !v)}
+        style={{ padding: '8px 15px 12px', margin: '8px 0 0' }}
+      >
+        <span
+          style={{
+            fontSize: 13,
+            fontWeight: 500,
+            textTransform: 'uppercase',
+            color: 'var(--menu-text)',
+            letterSpacing: '0.02em',
+          }}
         >
-          <span className="section-label" style={{ padding: 0 }}>{section.label}</span>
-          <ChevronDown
-            size={14}
-            style={{
-              color: 'var(--gray-500)',
-              transform: open ? 'rotate(0deg)' : 'rotate(-90deg)',
-              transition: 'transform 0.2s',
-            }}
-          />
-        </button>
-      )}
+          {section.label}
+        </span>
+      </div>
 
       {/* Links */}
-      {(isSingleLink || open) && (
-        <div className="space-y-0.5" style={{ marginTop: isSingleLink ? 0 : 4 }}>
+      {open && (
+        <div>
           {section.links.map(link => {
-            const Icon = link.icon
             const active = pathname === link.href || pathname.startsWith(link.href + '/')
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className="group flex items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium transition-all min-h-[44px] md:min-h-0"
+                className="flex items-center gap-3 transition-all"
                 style={{
-                  color: active ? 'var(--primary)' : 'var(--menu-text)',
+                  padding: '10px 15px',
+                  marginBottom: 2,
+                  borderRadius: 6,
+                  fontSize: 15,
+                  fontWeight: 500,
+                  color: active ? 'var(--primary)' : 'var(--gray-900)',
                   background: active ? 'var(--menu-active-bg)' : undefined,
                 }}
-                onMouseEnter={e => { if (!active) { e.currentTarget.style.background = 'var(--menu-active-bg)'; e.currentTarget.style.color = 'var(--primary)' } }}
-                onMouseLeave={e => { if (!active) { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--menu-text)' } }}
+                onMouseEnter={e => {
+                  if (!active) {
+                    e.currentTarget.style.background = 'var(--menu-active-bg)'
+                    e.currentTarget.style.color = 'var(--primary)'
+                    // Update icon box
+                    const box = e.currentTarget.querySelector('[data-icon-box]')
+                    if (box) { box.style.background = 'var(--primary)'; box.style.color = '#fff' }
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (!active) {
+                    e.currentTarget.style.background = ''
+                    e.currentTarget.style.color = 'var(--gray-900)'
+                    const box = e.currentTarget.querySelector('[data-icon-box]')
+                    if (box) { box.style.background = 'var(--background)'; box.style.color = 'var(--gray-500)' }
+                  }
+                }}
               >
-                <Icon size={18} style={{ color: active ? 'var(--primary)' : undefined }} className={active ? '' : 'group-hover:text-[var(--primary)]'} />
+                <span
+                  data-icon-box=""
+                  className="flex items-center justify-center flex-shrink-0"
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 5,
+                    background: active ? 'var(--primary)' : 'var(--background)',
+                    color: active ? '#fff' : 'var(--gray-500)',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  <link.icon size={16} />
+                </span>
                 {link.label}
               </Link>
             )
@@ -265,16 +277,15 @@ function SidebarSection({ section, collapsed: sidebarCollapsed, pathname }) {
   )
 }
 
+// ── Main Sidebar ──
+
 export default function Sidebar({ role }) {
   const pathname = usePathname()
   const sections = sectionsByRole[role] || []
   const [mobileOpen, setMobileOpen] = useState(false)
   const { collapsed, toggleCollapsed } = useSidebar()
 
-  // Close mobile sidebar on route change
-  useEffect(() => {
-    setMobileOpen(false)
-  }, [pathname])
+  useEffect(() => { setMobileOpen(false) }, [pathname])
 
   async function handleLogout() {
     await fetch('/api/attendance/check-out', { method: 'POST' }).catch(() => {})
@@ -282,7 +293,7 @@ export default function Sidebar({ role }) {
     window.location.href = '/login?logout=1'
   }
 
-  const sidebarWidth = collapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)'
+  const isCollapsed = collapsed && !mobileOpen
 
   return (
     <>
@@ -304,17 +315,21 @@ export default function Sidebar({ role }) {
       <aside
         className={`fixed left-0 top-0 z-50 flex h-screen flex-col transition-all duration-200 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
         style={{
-          width: mobileOpen ? 'var(--sidebar-width)' : sidebarWidth,
+          width: isCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)',
           background: 'var(--sidebar-bg)',
           borderRight: '1px solid var(--sidebar-border)',
         }}
       >
-        {/* Logo */}
+        {/* Logo + Collapse toggle */}
         <div
-          className="flex h-14 items-center justify-between px-4 flex-shrink-0"
-          style={{ borderBottom: '1px solid var(--sidebar-border)' }}
+          className="flex items-center justify-between flex-shrink-0 relative"
+          style={{
+            minHeight: 'var(--topbar-height)',
+            padding: isCollapsed ? '0 10px' : '0 15px',
+            borderBottom: '1px solid var(--sidebar-border)',
+          }}
         >
-          {(!collapsed || mobileOpen) ? (
+          {!isCollapsed ? (
             <img
               src="/logo.png"
               alt="Bizotic"
@@ -324,9 +339,35 @@ export default function Sidebar({ role }) {
             <img
               src="/logo.png"
               alt="Bizotic"
-              className="h-8 w-8 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.15)] dark:invert dark:hue-rotate-180 mx-auto"
+              className="h-7 w-7 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.15)] dark:invert dark:hue-rotate-180 mx-auto"
             />
           )}
+
+          {/* Collapse button — circular 22px, matching reference #toggle_btn */}
+          <button
+            onClick={mobileOpen ? () => setMobileOpen(false) : toggleCollapsed}
+            className="hidden md:flex items-center justify-center transition-colors"
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: '50%',
+              border: '1px solid var(--sidebar-border)',
+              background: 'var(--card-bg)',
+              color: 'var(--gray-500)',
+              position: 'absolute',
+              right: -11,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              zIndex: 60,
+              boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+            }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary)'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = 'var(--primary)' }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'var(--card-bg)'; e.currentTarget.style.color = 'var(--gray-500)'; e.currentTarget.style.borderColor = 'var(--sidebar-border)' }}
+            title={collapsed ? 'Expand' : 'Collapse'}
+          >
+            {collapsed ? <PanelLeft size={12} /> : <PanelLeftClose size={12} />}
+          </button>
+
           {/* Mobile close */}
           <button
             onClick={() => setMobileOpen(false)}
@@ -338,49 +379,39 @@ export default function Sidebar({ role }) {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-2">
+        <nav className="flex-1 min-h-0 overflow-y-auto" style={{ padding: isCollapsed ? '8px 6px' : '0 8px 8px' }}>
           {sections.map((section, idx) => (
             <SidebarSection
               key={section.label + idx}
               section={section}
-              collapsed={collapsed && !mobileOpen}
+              isCollapsed={isCollapsed}
               pathname={pathname}
             />
           ))}
         </nav>
 
-        {/* Footer: Collapse toggle + Logout */}
+        {/* Logout */}
         <div className="flex-shrink-0" style={{ borderTop: '1px solid var(--sidebar-border)' }}>
-          {/* Collapse toggle (desktop only) */}
-          <button
-            onClick={toggleCollapsed}
-            className="hidden md:flex w-full items-center gap-3 px-4 py-2.5 text-[13px] font-medium transition-colors"
-            style={{ color: 'var(--menu-text)', borderBottom: '1px solid var(--sidebar-border)' }}
-            onMouseEnter={e => { e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.background = 'var(--menu-active-bg)' }}
-            onMouseLeave={e => { e.currentTarget.style.color = 'var(--menu-text)'; e.currentTarget.style.background = '' }}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {collapsed ? (
-              <PanelLeft size={18} className="mx-auto" />
-            ) : (
-              <>
-                <PanelLeftClose size={18} />
-                <span>Collapse</span>
-              </>
-            )}
-          </button>
-
-          {/* Logout */}
           <button
             onClick={handleLogout}
-            className={`flex w-full items-center gap-3 px-4 py-3 text-[13px] font-medium transition-colors min-h-[44px] md:min-h-0 ${collapsed && !mobileOpen ? 'justify-center' : ''}`}
-            style={{ color: 'var(--menu-text)' }}
+            className={`flex w-full items-center gap-3 transition-colors ${isCollapsed ? 'justify-center' : ''}`}
+            style={{
+              padding: isCollapsed ? '12px 0' : '12px 15px',
+              fontSize: 15,
+              fontWeight: 500,
+              color: 'var(--menu-text)',
+            }}
             onMouseEnter={e => { e.currentTarget.style.color = 'var(--danger)'; e.currentTarget.style.background = 'var(--danger-light)' }}
             onMouseLeave={e => { e.currentTarget.style.color = 'var(--menu-text)'; e.currentTarget.style.background = '' }}
             title="Sign out"
           >
-            <LogOut size={18} />
-            {(!collapsed || mobileOpen) && <span>Sign out</span>}
+            <span
+              className="flex items-center justify-center flex-shrink-0"
+              style={{ width: 28, height: 28, borderRadius: 5, background: 'var(--background)', color: 'var(--gray-500)' }}
+            >
+              <LogOut size={16} />
+            </span>
+            {!isCollapsed && <span>Sign out</span>}
           </button>
         </div>
       </aside>
