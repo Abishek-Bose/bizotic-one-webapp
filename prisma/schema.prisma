@@ -68,6 +68,7 @@ model User {
   attendances     Attendance[]
   chatMessages    ChatMessage[]    @relation("ChatMessages")
   messagesSeen    MessageSeen[]
+  loginHistory    LoginHistory[]
 }
 
 model ProfileRequest {
@@ -417,6 +418,17 @@ model MessageSeen {
   user      User        @relation(fields: [userId], references: [id])
 
   @@unique([messageId, userId])
+}
+
+model LoginHistory {
+  id        String    @id @default(cuid())
+  userId    String
+  loginAt   DateTime  @default(now())
+  logoutAt  DateTime?
+  ipAddress String?
+  device    String?
+  status    String    @default("Success")
+  user      User      @relation(fields: [userId], references: [id])
 }
 
 model Faq {

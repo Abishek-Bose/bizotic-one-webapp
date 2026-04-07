@@ -28,6 +28,12 @@ export async function POST(req) {
 
     const valid = await bcrypt.compare(password, user.password)
     if (!valid) {
+      try {
+        const forwarded = req.headers.get('x-forwarded-for')
+        const ip = forwarded ? forwarded.split(',')[0].trim() : req.headers.get('x-real-ip') || 'unknown'
+        const ua = req.headers.get('user-agent') || 'unknown'
+        await prisma.loginHistory.create({ data: { userId: user.id, ipAddress: ip, device: ua, status: 'Failed' } })
+      } catch {}
       return NextResponse.json(
         { error: 'Invalid email or password' },
         { status: 401 }
@@ -43,6 +49,13 @@ export async function POST(req) {
     await prisma.timeLog.create({
       data: { userId: user.id, action: 'login', timestamp: new Date() },
     })
+
+    try {
+      const forwarded = req.headers.get('x-forwarded-for')
+      const ip = forwarded ? forwarded.split(',')[0].trim() : req.headers.get('x-real-ip') || 'unknown'
+      const ua = req.headers.get('user-agent') || 'unknown'
+      await prisma.loginHistory.create({ data: { userId: user.id, ipAddress: ip, device: ua, status: 'Success' } })
+    } catch {}
 
     // Create attendance record for today if not exists & send check-in notification
     try {

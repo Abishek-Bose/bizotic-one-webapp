@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Pencil, Trash2, ShieldBan, ShieldCheck } from 'lucide-react'
+import { Plus, Pencil, Trash2, ShieldBan, ShieldCheck, Eye, EyeOff } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
@@ -24,6 +24,7 @@ export default function AdminUsersPage() {
   const [editingUser, setEditingUser] = useState(null)
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'team_member', designation: '', teamId: '', phone: '' })
   const [error, setError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [filter, setFilter] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
@@ -185,14 +186,26 @@ export default function AdminUsersPage() {
               onChange={e => setForm({ ...form, email: e.target.value })}
               className="form-input"
             />
-            <input
-              type="password"
-              placeholder={editingUser ? 'New password (leave empty to keep)' : 'Password'}
-              required={!editingUser}
-              value={form.password}
-              onChange={e => setForm({ ...form, password: e.target.value })}
-              className="form-input"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder={editingUser ? 'New password (leave empty to keep)' : 'Password'}
+                required={!editingUser}
+                value={form.password}
+                onChange={e => setForm({ ...form, password: e.target.value })}
+                className="form-input w-full"
+                style={{ paddingRight: 38 }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(v => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded transition-colors"
+                style={{ color: 'var(--gray-400)' }}
+                tabIndex={-1}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
             <select
               value={form.role}
               onChange={e => setForm({ ...form, role: e.target.value })}

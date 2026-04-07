@@ -27,8 +27,13 @@ const adminSections = [
       { href: '/admin/clients', label: 'Clients', icon: Building2 },
       { href: '/admin/tasks', label: 'Tasks', icon: ListTodo },
       { href: '/admin/calendar', label: 'Calendar', icon: Calendar },
-      { href: '/admin/users', label: 'Users', icon: Users },
-      { href: '/admin/teams', label: 'Teams', icon: UsersRound },
+      { href: '/admin/users', label: 'User & Team', icon: UsersRound, children: [
+        { href: '/admin/users', label: 'Users' },
+        { href: '/admin/teams', label: 'Teams' },
+        { href: '/admin/user-activity-report', label: 'User Activity Report' },
+        { href: '/admin/user-login-report', label: 'User Login Report' },
+        { href: '/admin/team-performance-report', label: 'Team Performance Report' },
+      ]},
     ],
   },
   {
@@ -102,6 +107,8 @@ const adminSections = [
   {
     label: 'SYSTEM',
     links: [
+      { href: '/admin/roles-permissions', label: 'Roles & Permissions', icon: Settings },
+      { href: '/admin/departments', label: 'Departments', icon: Building2 },
       { href: '/admin/reports', label: 'Reports', icon: FileText },
       { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
       { href: '/admin/notifications', label: 'Notifications', icon: Bell },

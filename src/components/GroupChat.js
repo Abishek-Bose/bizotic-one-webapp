@@ -216,7 +216,7 @@ export default function GroupChat() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-10rem)]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2" style={{ borderColor: 'var(--border-color)', borderTopColor: 'var(--foreground)' }} />
+        <div className="h-8 w-8 animate-spin rounded-full border-2" style={{ borderRightColor: 'var(--border-color)', borderBottomColor: 'var(--border-color)', borderLeftColor: 'var(--border-color)', borderTopColor: 'var(--foreground)' }} />
       </div>
     )
   }
