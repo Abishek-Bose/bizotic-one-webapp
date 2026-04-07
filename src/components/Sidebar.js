@@ -6,7 +6,8 @@ import {
   LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt,
   LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText,
   Clock, Package, Wallet, CalendarCheck, MessageCircle, Bell, Settings,
-  ChevronDown, PanelLeftClose, PanelLeft, Calendar,
+  ChevronDown, ChevronRight, PanelLeftClose, PanelLeft, Calendar, Calculator,
+  Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useSidebar } from './SidebarContext'
@@ -28,6 +29,58 @@ const adminSections = [
       { href: '/admin/calendar', label: 'Calendar', icon: Calendar },
       { href: '/admin/users', label: 'Users', icon: Users },
       { href: '/admin/teams', label: 'Teams', icon: UsersRound },
+    ],
+  },
+  {
+    label: 'ACCOUNTING TASKS',
+    links: [
+      { href: '/admin/tasks?category=GST', label: 'GST', icon: Calculator, children: [
+        { href: '/admin/tasks?category=GST+Registration', label: 'GST Registration' },
+        { href: '/admin/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
+        { href: '/admin/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)' },
+        { href: '/admin/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
+        { href: '/admin/tasks?category=GSTR3B(QRMP)', label: 'GSTR3B (QRMP)' },
+        { href: '/admin/tasks?category=GST+Composition+Filling', label: 'GST Composition Filling' },
+        { href: '/admin/tasks?category=GST+Cancel', label: 'GST Cancel' },
+        { href: '/admin/tasks?category=Form+10', label: 'Form 10' },
+        { href: '/admin/tasks?category=GSTR+9', label: 'GSTR 9' },
+        { href: '/admin/tasks?category=GSTR+9C', label: 'GSTR 9C' },
+        { href: '/admin/tasks?category=TDS-GST', label: 'TDS-GST' },
+        { href: '/admin/tasks?category=GST+Suspend', label: 'GST Suspend' },
+        { href: '/admin/tasks?category=GST+Notice', label: 'GST Notice' },
+      ]},
+      { href: '/admin/tasks?category=Income+Tax', label: 'Income Tax', icon: Landmark, children: [
+        { href: '/admin/tasks?category=ITR1', label: 'ITR1' },
+        { href: '/admin/tasks?category=ITR2', label: 'ITR2' },
+        { href: '/admin/tasks?category=ITR3', label: 'ITR3' },
+        { href: '/admin/tasks?category=ITR4', label: 'ITR4' },
+        { href: '/admin/tasks?category=ITR5', label: 'ITR5' },
+        { href: '/admin/tasks?category=ITR6', label: 'ITR6' },
+        { href: '/admin/tasks?category=ITR7', label: 'ITR7' },
+        { href: '/admin/tasks?category=TDS+Filling', label: 'TDS Filling' },
+        { href: '/admin/tasks?category=IT+Notice', label: 'Notice' },
+        { href: '/admin/tasks?category=IT+Other', label: 'Other' },
+      ]},
+      { href: '/admin/tasks?category=Balance+Sheet', label: 'Balance Sheet', icon: BarChart3, children: [
+        { href: '/admin/tasks?category=1+Year+Balance', label: '1 Year Balance' },
+        { href: '/admin/tasks?category=2+Year+Balance', label: '2 Year Balance' },
+        { href: '/admin/tasks?category=3+Year+Balance', label: '3 Year Balance' },
+        { href: '/admin/tasks?category=4+Year+Balance', label: '4 Year Balance' },
+        { href: '/admin/tasks?category=5+Year+Balance', label: '5 Year Balance' },
+        { href: '/admin/tasks?category=6+Year+Balance', label: '6 Year Balance' },
+        { href: '/admin/tasks?category=7+Year+Balance', label: '7 Year Balance' },
+        { href: '/admin/tasks?category=BS+Other', label: 'Other' },
+      ]},
+      { href: '/admin/tasks?category=CA+Certificate', label: 'CA Certificate', icon: Award, children: [
+        { href: '/admin/tasks?category=NetWorth', label: 'NetWorth' },
+        { href: '/admin/tasks?category=QDIN', label: 'QDIN' },
+        { href: '/admin/tasks?category=Liquid+Certificate', label: 'Liquid Certificate' },
+        { href: '/admin/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
+        { href: '/admin/tasks?category=CA+Other', label: 'Other' },
+      ]},
+      { href: '/admin/tasks?category=MCA', label: 'MCA', icon: BriefcaseBusiness },
+      { href: '/admin/tasks?category=Notice', label: 'Notice', icon: Bell },
+      { href: '/admin/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
     ],
   },
   {
@@ -70,6 +123,58 @@ const bdmSections = [
     ],
   },
   {
+    label: 'ACCOUNTING TASKS',
+    links: [
+      { href: '/bdm/tasks?category=GST', label: 'GST', icon: Calculator, children: [
+        { href: '/bdm/tasks?category=GST+Registration', label: 'GST Registration' },
+        { href: '/bdm/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
+        { href: '/bdm/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
+        { href: '/bdm/tasks?category=GST+Composition+Filling', label: 'GST Composition Filling' },
+        { href: '/bdm/tasks?category=GST+Cancel', label: 'GST Cancel' },
+        { href: '/bdm/tasks?category=Form+10', label: 'Form 10' },
+        { href: '/bdm/tasks?category=GSTR+9', label: 'GSTR 9' },
+        { href: '/bdm/tasks?category=GSTR+9C', label: 'GSTR 9C' },
+        { href: '/bdm/tasks?category=TDS-GST', label: 'TDS-GST' },
+        { href: '/bdm/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)' },
+        { href: '/bdm/tasks?category=GSTR3B(QRMP)', label: 'GSTR3B (QRMP)' },
+        { href: '/bdm/tasks?category=GST+Suspend', label: 'GST Suspend' },
+        { href: '/bdm/tasks?category=GST+Notice', label: 'GST Notice' },
+      ]},
+      { href: '/bdm/tasks?category=Income+Tax', label: 'Income Tax', icon: Landmark, children: [
+        { href: '/bdm/tasks?category=ITR1', label: 'ITR1' },
+        { href: '/bdm/tasks?category=ITR2', label: 'ITR2' },
+        { href: '/bdm/tasks?category=ITR3', label: 'ITR3' },
+        { href: '/bdm/tasks?category=ITR4', label: 'ITR4' },
+        { href: '/bdm/tasks?category=ITR5', label: 'ITR5' },
+        { href: '/bdm/tasks?category=ITR6', label: 'ITR6' },
+        { href: '/bdm/tasks?category=ITR7', label: 'ITR7' },
+        { href: '/bdm/tasks?category=TDS+Filling', label: 'TDS Filling' },
+        { href: '/bdm/tasks?category=IT+Notice', label: 'Notice' },
+        { href: '/bdm/tasks?category=IT+Other', label: 'Other' },
+      ]},
+      { href: '/bdm/tasks?category=Balance+Sheet', label: 'Balance Sheet', icon: BarChart3, children: [
+        { href: '/bdm/tasks?category=1+Year+Balance', label: '1 Year Balance' },
+        { href: '/bdm/tasks?category=2+Year+Balance', label: '2 Year Balance' },
+        { href: '/bdm/tasks?category=3+Year+Balance', label: '3 Year Balance' },
+        { href: '/bdm/tasks?category=4+Year+Balance', label: '4 Year Balance' },
+        { href: '/bdm/tasks?category=5+Year+Balance', label: '5 Year Balance' },
+        { href: '/bdm/tasks?category=6+Year+Balance', label: '6 Year Balance' },
+        { href: '/bdm/tasks?category=7+Year+Balance', label: '7 Year Balance' },
+        { href: '/bdm/tasks?category=BS+Other', label: 'Other' },
+      ]},
+      { href: '/bdm/tasks?category=CA+Certificate', label: 'CA Certificate', icon: Award, children: [
+        { href: '/bdm/tasks?category=NetWorth', label: 'NetWorth' },
+        { href: '/bdm/tasks?category=QDIN', label: 'QDIN' },
+        { href: '/bdm/tasks?category=Liquid+Certificate', label: 'Liquid Certificate' },
+        { href: '/bdm/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
+        { href: '/bdm/tasks?category=CA+Other', label: 'Other' },
+      ]},
+      { href: '/bdm/tasks?category=MCA', label: 'MCA', icon: BriefcaseBusiness },
+      { href: '/bdm/tasks?category=Notice', label: 'Notice', icon: Bell },
+      { href: '/bdm/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
+    ],
+  },
+  {
     label: 'FINANCE',
     links: [
       { href: '/bdm/billing', label: 'Billing', icon: Receipt },
@@ -99,6 +204,58 @@ const leaderSections = [
       { href: '/leader/team', label: 'My Team', icon: UsersRound },
     ],
   },
+  {
+    label: 'ACCOUNTING TASKS',
+    links: [
+      { href: '/leader/tasks?category=GST', label: 'GST', icon: Calculator, children: [
+        { href: '/leader/tasks?category=GST+Registration', label: 'GST Registration' },
+        { href: '/leader/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
+        { href: '/leader/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
+        { href: '/leader/tasks?category=GST+Composition+Filling', label: 'GST Composition Filling' },
+        { href: '/leader/tasks?category=GST+Cancel', label: 'GST Cancel' },
+        { href: '/leader/tasks?category=Form+10', label: 'Form 10' },
+        { href: '/leader/tasks?category=GSTR+9', label: 'GSTR 9' },
+        { href: '/leader/tasks?category=GSTR+9C', label: 'GSTR 9C' },
+        { href: '/leader/tasks?category=TDS-GST', label: 'TDS-GST' },
+        { href: '/leader/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)' },
+        { href: '/leader/tasks?category=GSTR3B(QRMP)', label: 'GSTR3B (QRMP)' },
+        { href: '/leader/tasks?category=GST+Suspend', label: 'GST Suspend' },
+        { href: '/leader/tasks?category=GST+Notice', label: 'GST Notice' },
+      ]},
+      { href: '/leader/tasks?category=Income+Tax', label: 'Income Tax', icon: Landmark, children: [
+        { href: '/leader/tasks?category=ITR1', label: 'ITR1' },
+        { href: '/leader/tasks?category=ITR2', label: 'ITR2' },
+        { href: '/leader/tasks?category=ITR3', label: 'ITR3' },
+        { href: '/leader/tasks?category=ITR4', label: 'ITR4' },
+        { href: '/leader/tasks?category=ITR5', label: 'ITR5' },
+        { href: '/leader/tasks?category=ITR6', label: 'ITR6' },
+        { href: '/leader/tasks?category=ITR7', label: 'ITR7' },
+        { href: '/leader/tasks?category=TDS+Filling', label: 'TDS Filling' },
+        { href: '/leader/tasks?category=IT+Notice', label: 'Notice' },
+        { href: '/leader/tasks?category=IT+Other', label: 'Other' },
+      ]},
+      { href: '/leader/tasks?category=Balance+Sheet', label: 'Balance Sheet', icon: BarChart3, children: [
+        { href: '/leader/tasks?category=1+Year+Balance', label: '1 Year Balance' },
+        { href: '/leader/tasks?category=2+Year+Balance', label: '2 Year Balance' },
+        { href: '/leader/tasks?category=3+Year+Balance', label: '3 Year Balance' },
+        { href: '/leader/tasks?category=4+Year+Balance', label: '4 Year Balance' },
+        { href: '/leader/tasks?category=5+Year+Balance', label: '5 Year Balance' },
+        { href: '/leader/tasks?category=6+Year+Balance', label: '6 Year Balance' },
+        { href: '/leader/tasks?category=7+Year+Balance', label: '7 Year Balance' },
+        { href: '/leader/tasks?category=BS+Other', label: 'Other' },
+      ]},
+      { href: '/leader/tasks?category=CA+Certificate', label: 'CA Certificate', icon: Award, children: [
+        { href: '/leader/tasks?category=NetWorth', label: 'NetWorth' },
+        { href: '/leader/tasks?category=QDIN', label: 'QDIN' },
+        { href: '/leader/tasks?category=Liquid+Certificate', label: 'Liquid Certificate' },
+        { href: '/leader/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
+        { href: '/leader/tasks?category=CA+Other', label: 'Other' },
+      ]},
+      { href: '/leader/tasks?category=MCA', label: 'MCA', icon: BriefcaseBusiness },
+      { href: '/leader/tasks?category=Notice', label: 'Notice', icon: Bell },
+      { href: '/leader/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
+    ],
+  },
   { label: 'FINANCE', links: [{ href: '/leader/billing', label: 'Billing', icon: Receipt }] },
   { label: 'HR', links: [{ href: '/leader/attendance', label: 'Attendance', icon: CalendarCheck }] },
   {
@@ -120,6 +277,58 @@ const memberSections = [
       { href: '/member/tasks', label: 'Tasks', icon: ListTodo },
       { href: '/member/calendar', label: 'Calendar', icon: Calendar },
       { href: '/member/team', label: 'My Team', icon: UsersRound },
+    ],
+  },
+  {
+    label: 'ACCOUNTING TASKS',
+    links: [
+      { href: '/member/tasks?category=GST', label: 'GST', icon: Calculator, children: [
+        { href: '/member/tasks?category=GST+Registration', label: 'GST Registration' },
+        { href: '/member/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
+        { href: '/member/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
+        { href: '/member/tasks?category=GST+Composition+Filling', label: 'GST Composition Filling' },
+        { href: '/member/tasks?category=GST+Cancel', label: 'GST Cancel' },
+        { href: '/member/tasks?category=Form+10', label: 'Form 10' },
+        { href: '/member/tasks?category=GSTR+9', label: 'GSTR 9' },
+        { href: '/member/tasks?category=GSTR+9C', label: 'GSTR 9C' },
+        { href: '/member/tasks?category=TDS-GST', label: 'TDS-GST' },
+        { href: '/member/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)' },
+        { href: '/member/tasks?category=GSTR3B(QRMP)', label: 'GSTR3B (QRMP)' },
+        { href: '/member/tasks?category=GST+Suspend', label: 'GST Suspend' },
+        { href: '/member/tasks?category=GST+Notice', label: 'GST Notice' },
+      ]},
+      { href: '/member/tasks?category=Income+Tax', label: 'Income Tax', icon: Landmark, children: [
+        { href: '/member/tasks?category=ITR1', label: 'ITR1' },
+        { href: '/member/tasks?category=ITR2', label: 'ITR2' },
+        { href: '/member/tasks?category=ITR3', label: 'ITR3' },
+        { href: '/member/tasks?category=ITR4', label: 'ITR4' },
+        { href: '/member/tasks?category=ITR5', label: 'ITR5' },
+        { href: '/member/tasks?category=ITR6', label: 'ITR6' },
+        { href: '/member/tasks?category=ITR7', label: 'ITR7' },
+        { href: '/member/tasks?category=TDS+Filling', label: 'TDS Filling' },
+        { href: '/member/tasks?category=IT+Notice', label: 'Notice' },
+        { href: '/member/tasks?category=IT+Other', label: 'Other' },
+      ]},
+      { href: '/member/tasks?category=Balance+Sheet', label: 'Balance Sheet', icon: BarChart3, children: [
+        { href: '/member/tasks?category=1+Year+Balance', label: '1 Year Balance' },
+        { href: '/member/tasks?category=2+Year+Balance', label: '2 Year Balance' },
+        { href: '/member/tasks?category=3+Year+Balance', label: '3 Year Balance' },
+        { href: '/member/tasks?category=4+Year+Balance', label: '4 Year Balance' },
+        { href: '/member/tasks?category=5+Year+Balance', label: '5 Year Balance' },
+        { href: '/member/tasks?category=6+Year+Balance', label: '6 Year Balance' },
+        { href: '/member/tasks?category=7+Year+Balance', label: '7 Year Balance' },
+        { href: '/member/tasks?category=BS+Other', label: 'Other' },
+      ]},
+      { href: '/member/tasks?category=CA+Certificate', label: 'CA Certificate', icon: Award, children: [
+        { href: '/member/tasks?category=NetWorth', label: 'NetWorth' },
+        { href: '/member/tasks?category=QDIN', label: 'QDIN' },
+        { href: '/member/tasks?category=Liquid+Certificate', label: 'Liquid Certificate' },
+        { href: '/member/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
+        { href: '/member/tasks?category=CA+Other', label: 'Other' },
+      ]},
+      { href: '/member/tasks?category=MCA', label: 'MCA', icon: BriefcaseBusiness },
+      { href: '/member/tasks?category=Notice', label: 'Notice', icon: Bell },
+      { href: '/member/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
     ],
   },
   { label: 'FINANCE', links: [{ href: '/member/billing', label: 'Billing', icon: Receipt }] },
@@ -159,6 +368,150 @@ function IconBox({ icon: Icon, active }) {
     >
       <Icon size={16} />
     </span>
+  )
+}
+
+// ── Sidebar Link (supports children for expandable sub-menus) ──
+
+function SidebarLink({ link, pathname }) {
+  const active = pathname === link.href || pathname.startsWith(link.href + '/')
+  const hasChildren = link.children && link.children.length > 0
+  const childActive = hasChildren && link.children.some(c => pathname === c.href || pathname.startsWith(c.href + '/'))
+  const [expanded, setExpanded] = useState(childActive)
+
+  const linkStyle = {
+    padding: '10px 15px',
+    marginBottom: 2,
+    borderRadius: 6,
+    fontSize: 15,
+    fontWeight: 500,
+    color: (active || childActive) ? 'var(--primary)' : 'var(--gray-900)',
+    background: (active && !hasChildren) ? 'var(--menu-active-bg)' : undefined,
+  }
+
+  if (hasChildren) {
+    return (
+      <div>
+        {/* Parent link — toggles expand */}
+        <button
+          onClick={() => setExpanded(v => !v)}
+          className="flex items-center gap-3 w-full transition-all"
+          style={linkStyle}
+          onMouseEnter={e => {
+            if (!active && !childActive) {
+              e.currentTarget.style.background = 'var(--menu-active-bg)'
+              e.currentTarget.style.color = 'var(--primary)'
+              const box = e.currentTarget.querySelector('[data-icon-box]')
+              if (box) { box.style.background = 'var(--primary)'; box.style.color = '#fff' }
+            }
+          }}
+          onMouseLeave={e => {
+            if (!active && !childActive) {
+              e.currentTarget.style.background = ''
+              e.currentTarget.style.color = 'var(--gray-900)'
+              const box = e.currentTarget.querySelector('[data-icon-box]')
+              if (box) { box.style.background = 'var(--background)'; box.style.color = 'var(--gray-500)' }
+            }
+          }}
+        >
+          <span
+            data-icon-box=""
+            className="flex items-center justify-center flex-shrink-0"
+            style={{
+              width: 28, height: 28, borderRadius: 5,
+              background: (active || childActive) ? 'var(--primary)' : 'var(--background)',
+              color: (active || childActive) ? '#fff' : 'var(--gray-500)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <link.icon size={16} />
+          </span>
+          <span className="flex-1 text-left">{link.label}</span>
+          <ChevronDown
+            size={14}
+            style={{
+              color: 'var(--gray-400)',
+              transition: 'transform 0.2s',
+              transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+            }}
+          />
+        </button>
+
+        {/* Children — bullet list with vertical line */}
+        {expanded && (
+          <div className="relative" style={{ marginLeft: 29, paddingLeft: 18, borderLeft: '1px solid var(--border-color)' }}>
+            {link.children.map(child => {
+              const cActive = pathname === child.href || pathname.startsWith(child.href + '/')
+              return (
+                <Link
+                  key={child.href}
+                  href={child.href}
+                  className="flex items-center gap-2.5 transition-all"
+                  style={{
+                    padding: '7px 10px',
+                    marginBottom: 1,
+                    borderRadius: 5,
+                    fontSize: 13,
+                    fontWeight: 500,
+                    color: cActive ? 'var(--primary)' : 'var(--menu-text)',
+                  }}
+                  onMouseEnter={e => { if (!cActive) e.currentTarget.style.color = 'var(--primary)' }}
+                  onMouseLeave={e => { if (!cActive) e.currentTarget.style.color = 'var(--menu-text)' }}
+                >
+                  <span
+                    className="shrink-0 rounded-full"
+                    style={{
+                      width: 6, height: 6,
+                      background: cActive ? 'var(--primary)' : 'var(--gray-400)',
+                    }}
+                  />
+                  {child.label}
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // Regular link (no children)
+  return (
+    <Link
+      href={link.href}
+      className="flex items-center gap-3 transition-all"
+      style={linkStyle}
+      onMouseEnter={e => {
+        if (!active) {
+          e.currentTarget.style.background = 'var(--menu-active-bg)'
+          e.currentTarget.style.color = 'var(--primary)'
+          const box = e.currentTarget.querySelector('[data-icon-box]')
+          if (box) { box.style.background = 'var(--primary)'; box.style.color = '#fff' }
+        }
+      }}
+      onMouseLeave={e => {
+        if (!active) {
+          e.currentTarget.style.background = ''
+          e.currentTarget.style.color = 'var(--gray-900)'
+          const box = e.currentTarget.querySelector('[data-icon-box]')
+          if (box) { box.style.background = 'var(--background)'; box.style.color = 'var(--gray-500)' }
+        }
+      }}
+    >
+      <span
+        data-icon-box=""
+        className="flex items-center justify-center flex-shrink-0"
+        style={{
+          width: 28, height: 28, borderRadius: 5,
+          background: active ? 'var(--primary)' : 'var(--background)',
+          color: active ? '#fff' : 'var(--gray-500)',
+          transition: 'all 0.2s ease',
+        }}
+      >
+        <link.icon size={16} />
+      </span>
+      {link.label}
+    </Link>
   )
 }
 
@@ -219,58 +572,9 @@ function SidebarSection({ section, isCollapsed, pathname }) {
       {/* Links */}
       {open && (
         <div>
-          {section.links.map(link => {
-            const active = pathname === link.href || pathname.startsWith(link.href + '/')
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="flex items-center gap-3 transition-all"
-                style={{
-                  padding: '10px 15px',
-                  marginBottom: 2,
-                  borderRadius: 6,
-                  fontSize: 15,
-                  fontWeight: 500,
-                  color: active ? 'var(--primary)' : 'var(--gray-900)',
-                  background: active ? 'var(--menu-active-bg)' : undefined,
-                }}
-                onMouseEnter={e => {
-                  if (!active) {
-                    e.currentTarget.style.background = 'var(--menu-active-bg)'
-                    e.currentTarget.style.color = 'var(--primary)'
-                    // Update icon box
-                    const box = e.currentTarget.querySelector('[data-icon-box]')
-                    if (box) { box.style.background = 'var(--primary)'; box.style.color = '#fff' }
-                  }
-                }}
-                onMouseLeave={e => {
-                  if (!active) {
-                    e.currentTarget.style.background = ''
-                    e.currentTarget.style.color = 'var(--gray-900)'
-                    const box = e.currentTarget.querySelector('[data-icon-box]')
-                    if (box) { box.style.background = 'var(--background)'; box.style.color = 'var(--gray-500)' }
-                  }
-                }}
-              >
-                <span
-                  data-icon-box=""
-                  className="flex items-center justify-center flex-shrink-0"
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 5,
-                    background: active ? 'var(--primary)' : 'var(--background)',
-                    color: active ? '#fff' : 'var(--gray-500)',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <link.icon size={16} />
-                </span>
-                {link.label}
-              </Link>
-            )
-          })}
+          {section.links.map(link => (
+            <SidebarLink key={link.href} link={link} pathname={pathname} />
+          ))}
         </div>
       )}
     </div>
