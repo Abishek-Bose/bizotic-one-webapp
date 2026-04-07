@@ -663,21 +663,23 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ═══════════════════════════════════════════════
-   Scrollbar
+   Scrollbar — themed, slim, matching reference CRM
    ═══════════════════════════════════════════════ */
 
 *::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
 }
 
 *::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--light-300);
+  border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--gray-100);
+  background: var(--border-color);
   border-radius: 9999px;
+  transition: background 0.2s;
 }
 
 *::-webkit-scrollbar-thumb:hover {
@@ -686,5 +688,22 @@ h1, h2, h3, h4, h5, h6 {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--gray-100) transparent;
+  scrollbar-color: var(--border-color) var(--light-300);
+}
+
+/* Dark mode scrollbar */
+.dark *::-webkit-scrollbar-track {
+  background: #0C0C20;
+}
+
+.dark *::-webkit-scrollbar-thumb {
+  background: #161641;
+}
+
+.dark *::-webkit-scrollbar-thumb:hover {
+  background: #252566;
+}
+
+.dark * {
+  scrollbar-color: #161641 #0C0C20;
 }
