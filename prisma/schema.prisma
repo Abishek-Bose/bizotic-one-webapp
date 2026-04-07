@@ -418,3 +418,13 @@ model MessageSeen {
 
   @@unique([messageId, userId])
 }
+
+model Faq {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  category  String
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

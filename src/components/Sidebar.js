@@ -313,10 +313,11 @@ export default function Sidebar({ role }) {
 
       {/* Sidebar */}
       <aside
+        data-sidebar
         className={`fixed left-0 top-0 z-50 flex h-screen flex-col transition-all duration-200 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
         style={{
           width: isCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)',
-          background: 'var(--sidebar-bg)',
+          background: '#ffffff',
           borderRight: '1px solid var(--sidebar-border)',
         }}
       >

@@ -7,10 +7,11 @@ import ActiveMembers from './ActiveMembers'
 import AttendanceCheckIn from './AttendanceCheckIn'
 import { ToastProvider } from './Toast'
 import { SidebarProvider, useSidebar } from './SidebarContext'
+import ThemeCustomizer from './ThemeCustomizer'
 
 function ShellInner({ role, children }) {
   const [user, setUser] = useState(null)
-  const { collapsed } = useSidebar()
+  const { collapsed, hidden } = useSidebar()
 
   const fetchUser = useCallback(() => {
     fetch('/api/auth/me')
@@ -33,11 +34,11 @@ function ShellInner({ role, children }) {
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--background)' }}>
-      <Sidebar role={role} />
+      {!hidden && <Sidebar role={role} />}
       <ActiveMembers />
       <div
         className="transition-all duration-200 lg:mr-56 max-md:!ml-0"
-        style={{ marginLeft: collapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)' }}
+        style={{ marginLeft: hidden ? 0 : collapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)' }}
       >
         <Header user={user} />
         <AttendanceCheckIn />
@@ -45,6 +46,7 @@ function ShellInner({ role, children }) {
           {children}
         </main>
       </div>
+      <ThemeCustomizer />
     </div>
   )
 }
