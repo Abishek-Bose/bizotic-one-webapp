@@ -8,6 +8,7 @@ import {
   Clock, Package, Wallet, CalendarCheck, MessageCircle, Bell, Settings,
   ChevronDown, ChevronRight, PanelLeftClose, PanelLeft, Calendar, Calculator,
   Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
+  Briefcase, UserPlus,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useSidebar } from './SidebarContext'
@@ -18,13 +19,27 @@ const adminSections = [
   {
     label: 'MAIN MENU',
     links: [
-      { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, children: [
+        { href: '/admin/dashboard', label: 'Dashboard' },
+        { href: '/admin/dashboard/sales-overview', label: 'Sales Overview' },
+        { href: '/admin/dashboard/executive', label: 'Executive Dashboard' },
+        { href: '/admin/dashboard/deals', label: 'Deals Dashboard' },
+        { href: '/admin/dashboard/leads', label: 'Leads Dashboard' },
+        { href: '/admin/dashboard/project', label: 'Project Dashboard' },
+        { href: '/admin/dashboard/revenue-summary', label: 'Revenue Summary' },
+        { href: '/admin/dashboard/growth', label: 'Growth Dashboard' },
+      ]},
     ],
   },
   {
     label: 'CRM',
     links: [
-      { href: '/admin/clients', label: 'Clients', icon: Building2 },
+      { href: '/admin/clients', label: 'Clients', icon: Building2, children: [
+        { href: '/admin/clients', label: 'All Clients' },
+        { href: '/admin/clients/gst-details', label: 'Client GST Details' },
+      ]},
+      { href: '/admin/deals', label: 'Deals', icon: Briefcase },
+      { href: '/admin/leads', label: 'Leads', icon: UserPlus },
       { href: '/admin/tasks', label: 'Tasks', icon: ListTodo },
       { href: '/admin/calendar', label: 'Calendar', icon: Calendar },
       { href: '/admin/users', label: 'User & Team', icon: UsersRound, children: [
@@ -46,12 +61,12 @@ const adminSections = [
         { href: '/admin/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
         { href: '/admin/tasks?category=GSTR3B(QRMP)', label: 'GSTR3B (QRMP)' },
         { href: '/admin/tasks?category=GST+Composition+Filling', label: 'GST Composition Filling' },
+        { href: '/admin/tasks?category=GST+Suspend', label: 'GST Suspend' },
         { href: '/admin/tasks?category=GST+Cancel', label: 'GST Cancel' },
         { href: '/admin/tasks?category=Form+10', label: 'Form 10' },
         { href: '/admin/tasks?category=GSTR+9', label: 'GSTR 9' },
         { href: '/admin/tasks?category=GSTR+9C', label: 'GSTR 9C' },
         { href: '/admin/tasks?category=TDS-GST', label: 'TDS-GST' },
-        { href: '/admin/tasks?category=GST+Suspend', label: 'GST Suspend' },
         { href: '/admin/tasks?category=GST+Notice', label: 'GST Notice' },
       ]},
       { href: '/admin/tasks?category=Income+Tax', label: 'Income Tax', icon: Landmark, children: [
@@ -67,19 +82,16 @@ const adminSections = [
         { href: '/admin/tasks?category=IT+Other', label: 'Other' },
       ]},
       { href: '/admin/tasks?category=Balance+Sheet', label: 'Balance Sheet', icon: BarChart3, children: [
-        { href: '/admin/tasks?category=1+Year+Balance', label: '1 Year Balance' },
-        { href: '/admin/tasks?category=2+Year+Balance', label: '2 Year Balance' },
-        { href: '/admin/tasks?category=3+Year+Balance', label: '3 Year Balance' },
-        { href: '/admin/tasks?category=4+Year+Balance', label: '4 Year Balance' },
-        { href: '/admin/tasks?category=5+Year+Balance', label: '5 Year Balance' },
-        { href: '/admin/tasks?category=6+Year+Balance', label: '6 Year Balance' },
-        { href: '/admin/tasks?category=7+Year+Balance', label: '7 Year Balance' },
+        { href: '/admin/tasks?category=1+Year+Balance', label: 'Balance Sheet' },
+        { href: '/admin/tasks?category=2+Year+Balance', label: 'Balance Sheet Estimated & Projected' },
+        { href: '/admin/tasks?category=3+Year+Balance', label: 'CMA Report' },
+        { href: '/admin/tasks?category=4+Year+Balance', label: ' Project Report' },
         { href: '/admin/tasks?category=BS+Other', label: 'Other' },
       ]},
       { href: '/admin/tasks?category=CA+Certificate', label: 'CA Certificate', icon: Award, children: [
         { href: '/admin/tasks?category=NetWorth', label: 'NetWorth' },
-        { href: '/admin/tasks?category=QDIN', label: 'QDIN' },
-        { href: '/admin/tasks?category=Liquid+Certificate', label: 'Liquid Certificate' },
+        { href: '/admin/tasks?category=UDIN', label: 'UDIN' },
+        { href: '/admin/tasks?category=Liquidity+Certificate', label: 'Liquidity Certificate' },
         { href: '/admin/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
         { href: '/admin/tasks?category=CA+Other', label: 'Other' },
       ]},
@@ -294,6 +306,7 @@ const memberSections = [
         { href: '/member/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/member/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
         { href: '/member/tasks?category=GST+Composition+Filling', label: 'GST Composition Filling' },
+        { href: '/member/tasks?category=GST+Suspend', label: 'GST Suspend' },
         { href: '/member/tasks?category=GST+Cancel', label: 'GST Cancel' },
         { href: '/member/tasks?category=Form+10', label: 'Form 10' },
         { href: '/member/tasks?category=GSTR+9', label: 'GSTR 9' },
@@ -301,7 +314,6 @@ const memberSections = [
         { href: '/member/tasks?category=TDS-GST', label: 'TDS-GST' },
         { href: '/member/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)' },
         { href: '/member/tasks?category=GSTR3B(QRMP)', label: 'GSTR3B (QRMP)' },
-        { href: '/member/tasks?category=GST+Suspend', label: 'GST Suspend' },
         { href: '/member/tasks?category=GST+Notice', label: 'GST Notice' },
       ]},
       { href: '/member/tasks?category=Income+Tax', label: 'Income Tax', icon: Landmark, children: [
@@ -328,8 +340,8 @@ const memberSections = [
       ]},
       { href: '/member/tasks?category=CA+Certificate', label: 'CA Certificate', icon: Award, children: [
         { href: '/member/tasks?category=NetWorth', label: 'NetWorth' },
-        { href: '/member/tasks?category=QDIN', label: 'QDIN' },
-        { href: '/member/tasks?category=Liquid+Certificate', label: 'Liquid Certificate' },
+        { href: '/member/tasks?category=UDIN', label: 'UDIN' },
+        { href: '/member/tasks?category=Liquidity+Certificate', label: 'Liquidity Certificate' },
         { href: '/member/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
         { href: '/member/tasks?category=CA+Other', label: 'Other' },
       ]},

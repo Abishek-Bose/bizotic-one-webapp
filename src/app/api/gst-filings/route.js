@@ -1,0 +1,106 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+const ALLOWED_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION']
+const ALLOWED_STATUSES = ['PENDING', 'FILED', 'OVERDUE', 'SKIPPED']
+
+// GET /api/gst-filings?type=&month=&status=&search=&page=&limit=
+export async function GET(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin' && user.role !== 'bdm') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { searchParams } = new URL(req.url)
+    const type = searchParams.get('type')
+    const month = searchParams.get('month') // "YYYY-MM"
+    const status = searchParams.get('status')
+    const search = searchParams.get('search')
+    const page = parseInt(searchParams.get('page') || '1', 10)
+    const limit = parseInt(searchParams.get('limit') || '50', 10)
+
+    const where = {}
+    if (type) where.filingType = type
+    if (status) where.status = status
+    if (month) {
+      const [yyyy, mm] = month.split('-').map(Number)
+      const start = new Date(yyyy, mm - 1, 1)
+      const end = new Date(yyyy, mm, 1)
+      where.month = { gte: start, lt: end }
+    }
+    if (search) {
+      where.OR = [
+        { clientName: { contains: search, mode: 'insensitive' } },
+        { firmName: { contains: search, mode: 'insensitive' } },
+        { gstNo: { contains: search, mode: 'insensitive' } },
+        { mobileNo: { contains: search } },
+      ]
+    }
+
+    const [filings, total] = await Promise.all([
+      prisma.gstFilingEntry.findMany({
+        where,
+        include: { client: { select: { id: true, clientName: true, clientShortCode: true } } },
+        orderBy: [{ dueDate: 'asc' }, { clientName: 'asc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.gstFilingEntry.count({ where }),
+    ])
+
+    return NextResponse.json({ filings, total, page, limit, totalPages: Math.ceil(total / limit) })
+  } catch (err) {
+    console.error('GET /api/gst-filings error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// POST /api/gst-filings — create one entry
+export async function POST(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+    const body = await req.json()
+    const { filingType, clientId, clientName, firmName, gstNo, mobileNo, month, dueDate, status, filedDate, notes } = body
+
+    if (!filingType || !clientName || !month || !dueDate) {
+      return NextResponse.json({ error: 'filingType, clientName, month, and dueDate are required' }, { status: 400 })
+    }
+    if (!ALLOWED_TYPES.includes(filingType)) {
+      return NextResponse.json({ error: 'Invalid filingType' }, { status: 400 })
+    }
+    if (status && !ALLOWED_STATUSES.includes(status)) {
+      return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+    }
+
+    // month: "YYYY-MM" → first day of that month
+    const [yyyy, mm] = month.split('-').map(Number)
+    const monthDate = new Date(yyyy, mm - 1, 1)
+
+    const filing = await prisma.gstFilingEntry.create({
+      data: {
+        filingType,
+        clientId: clientId || null,
+        clientName,
+        firmName: firmName || null,
+        gstNo: gstNo || null,
+        mobileNo: mobileNo || null,
+        month: monthDate,
+        dueDate: new Date(dueDate),
+        status: status || 'PENDING',
+        filedDate: filedDate ? new Date(filedDate) : null,
+        notes: notes || null,
+      },
+    })
+
+    return NextResponse.json({ filing }, { status: 201 })
+  } catch (err) {
+    console.error('POST /api/gst-filings error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
-import { SkeletonTable } from '@/components/Skeleton'
 import { Search } from 'lucide-react'
 
 const EXPORT_COLUMNS = [
@@ -90,7 +89,15 @@ export default function TeamPerformanceReportPage() {
             </thead>
             <tbody>
               {loading ? (
-                <SkeletonTable rows={10} cols={6} />
+                Array.from({ length: 10 }).map((_, r) => (
+                  <tr key={r} className="animate-pulse" style={{ borderBottom: '1px solid var(--table-border)' }}>
+                    {Array.from({ length: 6 }).map((_, c) => (
+                      <td key={c} className="px-4 py-3.5">
+                        <div className="h-3 w-24 rounded" style={{ background: 'var(--gray-100)', opacity: 0.6 }} />
+                      </td>
+                    ))}
+                  </tr>
+                ))
               ) : data.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center text-sm text-[var(--gray-500)]">

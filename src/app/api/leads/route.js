@@ -1,0 +1,103 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+const ALLOWED_STATUSES = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'CONVERTED', 'LOST']
+
+// GET /api/leads — list with filters
+export async function GET(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin' && user.role !== 'bdm') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { searchParams } = new URL(req.url)
+    const status = searchParams.get('status')
+    const source = searchParams.get('source')
+    const assignedToId = searchParams.get('assignedToId')
+    const search = searchParams.get('search')
+    const page = parseInt(searchParams.get('page') || '1', 10)
+    const limit = parseInt(searchParams.get('limit') || '15', 10)
+
+    const where = {}
+    if (status) where.status = status
+    if (source) where.source = source
+    if (assignedToId) where.assignedToId = assignedToId
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { company: { contains: search, mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } },
+        { phone: { contains: search } },
+      ]
+    }
+
+    const [leads, total] = await Promise.all([
+      prisma.lead.findMany({
+        where,
+        include: {
+          assignedTo: { select: { id: true, name: true } },
+          convertedToClient: { select: { id: true, clientName: true, clientShortCode: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.lead.count({ where }),
+    ])
+
+    return NextResponse.json({ leads, total, page, limit, totalPages: Math.ceil(total / limit) })
+  } catch (err) {
+    console.error('GET /api/leads error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// POST /api/leads — create (admin only)
+export async function POST(req) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+    const body = await req.json()
+    const { name, company, phone, email, status, source, notes, assignedToId } = body
+
+    if (!name) return NextResponse.json({ error: 'name is required' }, { status: 400 })
+    if (status && !ALLOWED_STATUSES.includes(status)) {
+      return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+    }
+
+    const lead = await prisma.lead.create({
+      data: {
+        name,
+        company: company || null,
+        phone: phone || null,
+        email: email || null,
+        status: status || 'NEW',
+        source: source || null,
+        notes: notes || null,
+        assignedToId: assignedToId || null,
+      },
+      include: {
+        assignedTo: { select: { id: true, name: true } },
+      },
+    })
+
+    await prisma.activity.create({
+      data: {
+        userId: user.id,
+        leadId: lead.id,
+        action: 'LEAD_CREATED',
+        details: `Lead '${lead.name}'${lead.company ? ` (${lead.company})` : ''} created`,
+      },
+    })
+
+    return NextResponse.json({ lead }, { status: 201 })
+  } catch (err) {
+    console.error('POST /api/leads error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

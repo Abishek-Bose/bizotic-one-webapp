@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-// GET /api/revenue/by-client — Revenue grouped by client
-export async function GET() {
+// GET /api/revenue/by-client?from=&to= — Revenue grouped by client
+export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) {
@@ -14,9 +14,23 @@ export async function GET() {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    const { searchParams } = new URL(req.url)
+    const fromParam = searchParams.get('from')
+    const toParam = searchParams.get('to')
+
     const clientWhere = {}
     if (user.role === 'bdm') {
       clientWhere.bdmId = user.id
+    }
+
+    const invoiceWhere = {
+      documentType: 'SALE_INVOICE',
+      status: { notIn: ['CANCELLED'] },
+    }
+    if (fromParam || toParam) {
+      invoiceWhere.invoiceDate = {}
+      if (fromParam) invoiceWhere.invoiceDate.gte = new Date(fromParam)
+      if (toParam) invoiceWhere.invoiceDate.lte = new Date(`${toParam}T23:59:59.999Z`)
     }
 
     const clients = await prisma.client.findMany({
@@ -29,10 +43,7 @@ export async function GET() {
         bdm: { select: { id: true, name: true } },
         _count: { select: { tasks: true } },
         newInvoices: {
-          where: {
-            documentType: 'SALE_INVOICE',
-            status: { notIn: ['CANCELLED'] },
-          },
+          where: invoiceWhere,
           select: {
             grandTotal: true,
             status: true,

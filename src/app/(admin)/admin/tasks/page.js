@@ -1,11 +1,24 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Plus, Pencil, Search } from 'lucide-react'
+import { useState, useEffect, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { Plus, Pencil, Search, FileText } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import GstDetailModal from '@/components/GstDetailModal'
+import GstFilingsTable from '@/components/gst-filings/GstFilingsTable'
+
+// These 5 GST sub-categories use the dedicated GST Filings model + UI
+// instead of the generic Tasks table.
+const GST_FILING_CATEGORY_MAP = {
+  'GSTR1 Filling': 'GSTR1',
+  'GSTR1(QRMP)': 'GSTR1_QRMP',
+  'GSTR3B Filling': 'GSTR3B',
+  'GSTR3B(QRMP)': 'GSTR3B_QRMP',
+  'GST Composition Filling': 'GST_COMPOSITION',
+}
 
 const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
@@ -27,7 +40,20 @@ const STATUS_COLORS = {
   REVISION: 'badge-danger',
 }
 
-export default function AdminTasksPage() {
+function AdminTasksPageInner() {
+  const searchParams = useSearchParams()
+  const categoryParam = searchParams.get('category') || ''
+  const gstFilingType = GST_FILING_CATEGORY_MAP[categoryParam]
+
+  // GST filing categories use a completely different UI (own data model + Excel import)
+  if (gstFilingType) {
+    return <GstFilingsTable filingType={gstFilingType} title={`${categoryParam} Tasks`} />
+  }
+
+  return <AdminTasksPageBody categoryParam={categoryParam} />
+}
+
+function AdminTasksPageBody({ categoryParam }) {
   const [tasks, setTasks] = useState([])
   const [clients, setClients] = useState([])
   const [bdms, setBdms] = useState([])
@@ -41,12 +67,15 @@ export default function AdminTasksPage() {
   const [totalPages, setTotalPages] = useState(1)
   const [form, setForm] = useState({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '' })
   const [error, setError] = useState('')
+  const [showGstModal, setShowGstModal] = useState(false)
+  const [gstLockedClientId, setGstLockedClientId] = useState('')
   const toast = useToast()
 
   async function fetchData() {
     const params = new URLSearchParams()
     if (filter) params.set('status', filter)
     if (search) params.set('search', search)
+    if (categoryParam) params.set('category', categoryParam)
     params.set('page', String(page))
     params.set('limit', '10')
     const [tasksRes, clientsRes, bdmRes, leadersRes] = await Promise.all([
@@ -67,8 +96,8 @@ export default function AdminTasksPage() {
     setLoading(false)
   }
 
-  useEffect(() => { fetchData() }, [filter, search, page])
-  useEffect(() => { setPage(1) }, [filter, search])
+  useEffect(() => { fetchData() }, [filter, search, page, categoryParam])
+  useEffect(() => { setPage(1) }, [filter, search, categoryParam])
 
   function resetForm() {
     setForm({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '' })
@@ -142,7 +171,7 @@ export default function AdminTasksPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>All Tasks</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>{categoryParam ? `${categoryParam} Tasks` : 'All Tasks'}</h1>
         <div className="flex flex-wrap items-center gap-3">
         <ExportButton columns={EXPORT_COLUMNS} rows={tasks} filename="tasks" title="Tasks Report" />
         <div className="relative w-full sm:w-auto">
@@ -154,6 +183,14 @@ export default function AdminTasksPage() {
             className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-64"
           />
         </div>
+        {categoryParam === 'GST Registration' && (
+          <button
+            onClick={() => { setGstLockedClientId(''); setShowGstModal(true) }}
+            className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+          >
+            <FileText size={16} /> Add GST Detail
+          </button>
+        )}
         <button
           onClick={() => { resetForm(); setShowForm(true) }}
           className="flex items-center gap-2 btn btn-primary"
@@ -162,6 +199,14 @@ export default function AdminTasksPage() {
         </button>
         </div>
       </div>
+
+      <GstDetailModal
+        open={showGstModal}
+        defaultClientId={gstLockedClientId}
+        lockClient={!!gstLockedClientId}
+        onClose={() => { setShowGstModal(false); setGstLockedClientId('') }}
+        onSaved={() => toast.success('GST detail saved')}
+      />
 
       {/* Status Filter */}
       <div className="flex flex-wrap gap-2">
@@ -179,7 +224,18 @@ export default function AdminTasksPage() {
       {/* Form */}
       {showForm && (
         <div className="card p-5">
-          <h2 className="mb-4 text-sm font-bold text-[var(--foreground)]">{editingTask ? 'Edit Task' : 'Create New Task'}</h2>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-[var(--foreground)]">{editingTask ? 'Edit Task' : 'Create New Task'}</h2>
+            {categoryParam === 'GST Registration' && form.clientId && !editingTask && (
+              <button
+                type="button"
+                onClick={() => { setGstLockedClientId(form.clientId); setShowGstModal(true) }}
+                className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+              >
+                <FileText size={14} /> Add GST Detail
+              </button>
+            )}
+          </div>
           {error && <p className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <select
@@ -308,5 +364,13 @@ export default function AdminTasksPage() {
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
+  )
+}
+
+export default function AdminTasksPage() {
+  return (
+    <Suspense fallback={<div className="space-y-6"><div className="h-6 w-28 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} /></div>}>
+      <AdminTasksPageInner />
+    </Suspense>
   )
 }

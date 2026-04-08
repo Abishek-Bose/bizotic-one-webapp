@@ -1,0 +1,110 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+const ALLOWED_STATUSES = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'CONVERTED', 'LOST']
+
+export async function GET(_req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin' && user.role !== 'bdm') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const lead = await prisma.lead.findUnique({
+      where: { id },
+      include: {
+        assignedTo: { select: { id: true, name: true, email: true } },
+        convertedToClient: { select: { id: true, clientName: true, clientShortCode: true } },
+      },
+    })
+    if (!lead) return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
+    return NextResponse.json({ lead })
+  } catch (err) {
+    console.error('GET /api/leads/[id] error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+export async function PUT(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+    const { id } = await params
+    const body = await req.json()
+    const existing = await prisma.lead.findUnique({ where: { id } })
+    if (!existing) return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
+
+    if (body.status && !ALLOWED_STATUSES.includes(body.status)) {
+      return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+    }
+
+    const data = {}
+    if (body.name !== undefined) data.name = body.name
+    if (body.company !== undefined) data.company = body.company || null
+    if (body.phone !== undefined) data.phone = body.phone || null
+    if (body.email !== undefined) data.email = body.email || null
+    if (body.status !== undefined) data.status = body.status
+    if (body.source !== undefined) data.source = body.source || null
+    if (body.notes !== undefined) data.notes = body.notes || null
+    if (body.assignedToId !== undefined) data.assignedToId = body.assignedToId || null
+
+    const lead = await prisma.lead.update({
+      where: { id },
+      data,
+      include: {
+        assignedTo: { select: { id: true, name: true } },
+        convertedToClient: { select: { id: true, clientName: true, clientShortCode: true } },
+      },
+    })
+
+    const statusChanged = data.status && data.status !== existing.status
+    await prisma.activity.create({
+      data: {
+        userId: user.id,
+        leadId: lead.id,
+        action: statusChanged ? 'LEAD_STATUS_CHANGED' : 'LEAD_UPDATED',
+        details: statusChanged
+          ? `Lead '${lead.name}' status changed from ${existing.status} to ${data.status}`
+          : `Lead '${lead.name}' updated`,
+      },
+    })
+
+    return NextResponse.json({ lead })
+  } catch (err) {
+    console.error('PUT /api/leads/[id] error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+export async function DELETE(_req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+    const { id } = await params
+    const existing = await prisma.lead.findUnique({ where: { id }, select: { name: true } })
+    if (!existing) return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
+
+    await prisma.activity.updateMany({ where: { leadId: id }, data: { leadId: null } })
+    await prisma.lead.delete({ where: { id } })
+
+    await prisma.activity.create({
+      data: {
+        userId: user.id,
+        action: 'LEAD_DELETED',
+        details: `Lead '${existing.name}' deleted`,
+      },
+    })
+
+    return NextResponse.json({ success: true })
+  } catch (err) {
+    console.error('DELETE /api/leads/[id] error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

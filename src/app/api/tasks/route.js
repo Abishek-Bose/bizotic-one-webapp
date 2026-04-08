@@ -15,6 +15,7 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
     const clientId = searchParams.get('clientId')
+    const category = searchParams.get('category')
     const search = searchParams.get('search')
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '10', 10)
@@ -24,6 +25,7 @@ export async function GET(req) {
 
     if (status) where.status = status
     if (clientId) where.clientId = clientId
+    if (category) where.category = category
 
     // Search by client name or category
     if (search) {

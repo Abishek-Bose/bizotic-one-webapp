@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Plus, Pencil, Upload, Search } from 'lucide-react'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
@@ -26,7 +27,9 @@ const STATUS_COLORS = {
   REVISION: 'badge-danger',
 }
 
-export default function BdmTasksPage() {
+function BdmTasksPageInner() {
+  const searchParams = useSearchParams()
+  const categoryParam = searchParams.get('category') || ''
   const [tasks, setTasks] = useState([])
   const [clients, setClients] = useState([])
   const [leaders, setLeaders] = useState([])
@@ -50,6 +53,7 @@ export default function BdmTasksPage() {
     const taskParams = new URLSearchParams()
     if (filter) taskParams.set('status', filter)
     if (search) taskParams.set('search', search)
+    if (categoryParam) taskParams.set('category', categoryParam)
     taskParams.set('page', String(page))
     taskParams.set('limit', '10')
     const [tasksRes, clientsRes, usersRes] = await Promise.all([
@@ -67,8 +71,8 @@ export default function BdmTasksPage() {
     setLoading(false)
   }
 
-  useEffect(() => { fetchData() }, [filter, search, page])
-  useEffect(() => { setPage(1) }, [filter, search])
+  useEffect(() => { fetchData() }, [filter, search, page, categoryParam])
+  useEffect(() => { setPage(1) }, [filter, search, categoryParam])
 
   function resetForm() {
     setForm({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '' })
@@ -150,7 +154,7 @@ export default function BdmTasksPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>My Tasks</h1>
+        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>{categoryParam ? `${categoryParam} Tasks` : 'My Tasks'}</h1>
         <div className="flex flex-wrap items-center gap-3">
         <ExportButton columns={EXPORT_COLUMNS} rows={tasks} filename="my-tasks" title="My Tasks Report" />
         <button
@@ -329,5 +333,13 @@ export default function BdmTasksPage() {
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
+  )
+}
+
+export default function BdmTasksPage() {
+  return (
+    <Suspense fallback={<div className="space-y-6"><div className="h-6 w-28 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} /></div>}>
+      <BdmTasksPageInner />
+    </Suspense>
   )
 }

@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-// GET /api/revenue/monthly — Monthly revenue breakdown for current FY
-export async function GET() {
+// GET /api/revenue/monthly — Monthly revenue breakdown for current FY (or for a custom from/to range)
+export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) {
@@ -14,16 +14,30 @@ export async function GET() {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    // Current financial year (Apr-Mar)
+    const { searchParams } = new URL(req.url)
+    const fromParam = searchParams.get('from')
+    const toParam = searchParams.get('to')
+
+    // Date window: explicit from/to overrides the current-FY default
     const now = new Date()
-    const fyStart = now.getMonth() >= 3
-      ? new Date(now.getFullYear(), 3, 1)
-      : new Date(now.getFullYear() - 1, 3, 1)
+    let fyStart, fyEnd
+    if (fromParam || toParam) {
+      fyStart = fromParam ? new Date(fromParam) : new Date(0)
+      fyEnd = toParam ? new Date(`${toParam}T23:59:59.999Z`) : now
+    } else {
+      fyStart = now.getMonth() >= 3
+        ? new Date(now.getFullYear(), 3, 1)
+        : new Date(now.getFullYear() - 1, 3, 1)
+      fyEnd = null
+    }
+
+    const invoiceDateFilter = { gte: fyStart }
+    if (fyEnd) invoiceDateFilter.lte = fyEnd
 
     const where = {
       documentType: 'SALE_INVOICE',
       status: { notIn: ['CANCELLED'] },
-      invoiceDate: { gte: fyStart },
+      invoiceDate: invoiceDateFilter,
     }
 
     // BDM sees only own invoices
@@ -55,7 +69,7 @@ export async function GET() {
     }
 
     // Also include legacy billing data
-    const legacyWhere = { invoiceDate: { gte: fyStart } }
+    const legacyWhere = { invoiceDate: invoiceDateFilter }
     if (user.role === 'bdm') {
       legacyWhere.task = { assignedById: user.id }
     }

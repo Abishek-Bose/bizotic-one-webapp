@@ -35,6 +35,55 @@ enum PaymentDirection {
   PAYMENT_OUT
 }
 
+enum GstFirmType {
+  INDIVIDUAL
+  PARTNERSHIP
+  COMPANY
+}
+
+enum DealStage {
+  PROSPECTING
+  QUALIFICATION
+  PROPOSAL
+  NEGOTIATION
+  CLOSING
+  WON
+  LOST
+}
+
+enum DealPipeline {
+  SALES
+  MARKETING
+  EMAIL
+  CHATS
+  OPERATIONAL
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  CONVERTED
+  LOST
+}
+
+enum GstFilingType {
+  GSTR1
+  GSTR1_QRMP
+  GSTR3B
+  GSTR3B_QRMP
+  GST_COMPOSITION
+}
+
+enum GstFilingStatus {
+  PENDING
+  FILED
+  OVERDUE
+  SKIPPED
+}
+
 model User {
   id              String           @id @default(cuid())
   name            String
@@ -69,6 +118,8 @@ model User {
   chatMessages    ChatMessage[]    @relation("ChatMessages")
   messagesSeen    MessageSeen[]
   loginHistory    LoginHistory[]
+  deals           Deal[]           @relation("DealOwner")
+  leadsAssigned   Lead[]           @relation("LeadAssignee")
 }
 
 model ProfileRequest {
@@ -105,8 +156,36 @@ model Client {
   invoices            Billing[]
   newInvoices         Invoice[]
   payments            Payment[]
-  bdm                 User      @relation("BdmClients", fields: [bdmId], references: [id])
+  bdm                 User             @relation("BdmClients", fields: [bdmId], references: [id])
   tasks               Task[]
+  gstDetail           GstDetail?
+  deals               Deal[]
+  convertedFrom       Lead?            @relation("LeadToClient")
+  gstFilings          GstFilingEntry[]
+}
+
+model GstDetail {
+  id               String      @id @default(cuid())
+  clientId         String      @unique
+  firmName         String
+  firmType         GstFirmType
+  email            String
+  mobile           String
+  authorisedPerson String
+  businessAddress  String
+  aadhaar          Boolean     @default(false)
+  pan              Boolean     @default(false)
+  photo            Boolean     @default(false)
+  shopGeoTag       Boolean     @default(false)
+  rentAgreement    Boolean     @default(false)
+  landReceipts     Boolean     @default(false)
+  electricityBill  Boolean     @default(false)
+  noc              Boolean     @default(false)
+  other            Boolean     @default(false)
+  otherDescription String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  client           Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
 }
 
 model Task {
@@ -133,13 +212,17 @@ model Task {
 
 model Activity {
   id        String   @id @default(cuid())
-  taskId    String
+  taskId    String?
+  dealId    String?
+  leadId    String?
   userId    String
   action    String
   details   String
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
-  task      Task     @relation(fields: [taskId], references: [id])
+  task      Task?    @relation(fields: [taskId], references: [id])
+  deal      Deal?    @relation(fields: [dealId], references: [id])
+  lead      Lead?    @relation(fields: [leadId], references: [id])
 }
 
 model File {
@@ -439,4 +522,63 @@ model Faq {
   status    String   @default("Active")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Deal {
+  id                String        @id @default(cuid())
+  name              String
+  value             Float         @default(0)
+  stage             DealStage     @default(PROSPECTING)
+  pipeline          DealPipeline  @default(SALES)
+  probability       Int           @default(0)
+  tags              String?
+  ownerId           String
+  clientId          String?
+  expectedCloseDate DateTime?
+  description       String?
+  closedAt          DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  owner             User          @relation("DealOwner", fields: [ownerId], references: [id])
+  client            Client?       @relation(fields: [clientId], references: [id])
+  activities        Activity[]
+}
+
+model Lead {
+  id                  String     @id @default(cuid())
+  name                String
+  company             String?
+  phone               String?
+  email               String?
+  status              LeadStatus @default(NEW)
+  source              String?
+  notes               String?
+  assignedToId        String?
+  convertedToClientId String?    @unique
+  convertedAt         DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  assignedTo          User?      @relation("LeadAssignee", fields: [assignedToId], references: [id])
+  convertedToClient   Client?    @relation("LeadToClient", fields: [convertedToClientId], references: [id])
+  activities          Activity[]
+}
+
+model GstFilingEntry {
+  id          String          @id @default(cuid())
+  filingType  GstFilingType
+  clientId    String?
+  clientName  String
+  firmName    String?
+  gstNo       String?
+  mobileNo    String?
+  month       DateTime
+  dueDate     DateTime
+  status      GstFilingStatus @default(PENDING)
+  filedDate   DateTime?
+  notes       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  client      Client?         @relation(fields: [clientId], references: [id])
+
+  @@index([filingType, month])
 }

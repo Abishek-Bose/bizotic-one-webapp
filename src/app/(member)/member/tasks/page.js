@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Upload, Download, ChevronDown, ChevronUp, Search } from 'lucide-react'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import ActivityLog from '@/components/ActivityLog'
@@ -16,7 +17,9 @@ const STATUS_COLORS = {
   REVISION: 'badge-danger',
 }
 
-export default function MemberTasksPage() {
+function MemberTasksPageInner() {
+  const searchParams = useSearchParams()
+  const categoryParam = searchParams.get('category') || ''
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('')
@@ -38,6 +41,7 @@ export default function MemberTasksPage() {
     const params = new URLSearchParams()
     if (filter) params.set('status', filter)
     if (search) params.set('search', search)
+    if (categoryParam) params.set('category', categoryParam)
     params.set('page', String(page))
     params.set('limit', '10')
     const res = await fetch(`/api/tasks?${params}`)
@@ -47,8 +51,8 @@ export default function MemberTasksPage() {
     setLoading(false)
   }
 
-  useEffect(() => { fetchTasks() }, [filter, search, page])
-  useEffect(() => { setPage(1) }, [filter, search])
+  useEffect(() => { fetchTasks() }, [filter, search, page, categoryParam])
+  useEffect(() => { setPage(1) }, [filter, search, categoryParam])
 
   async function handleFileUpload(taskId) {
     if (!uploadFile) return
@@ -105,7 +109,7 @@ export default function MemberTasksPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>My Tasks</h1>
+      <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>{categoryParam ? `${categoryParam} Tasks` : 'My Tasks'}</h1>
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -258,5 +262,13 @@ export default function MemberTasksPage() {
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
+  )
+}
+
+export default function MemberTasksPage() {
+  return (
+    <Suspense fallback={<div className="space-y-6"><div className="h-6 w-28 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} /></div>}>
+      <MemberTasksPageInner />
+    </Suspense>
   )
 }
