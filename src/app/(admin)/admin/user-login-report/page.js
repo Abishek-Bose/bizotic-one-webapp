@@ -6,6 +6,22 @@ import ExportButton from '@/components/ExportButton'
 import { SkeletonTable } from '@/components/Skeleton'
 import { Search } from 'lucide-react'
 
+const RESULT_BADGE = {
+  ALLOWED: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300',
+  DENIED_LOCATION: 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300',
+  BAD_PASSWORD: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
+  INACTIVE: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+}
+
+const RESULT_LABEL = {
+  ALLOWED: 'Allowed',
+  DENIED_LOCATION: 'Denied (Location)',
+  BAD_PASSWORD: 'Bad Password',
+  INACTIVE: 'Inactive',
+}
+
+const RESULTS = ['', 'ALLOWED', 'DENIED_LOCATION', 'BAD_PASSWORD', 'INACTIVE']
+
 function formatDateTime(dateStr) {
   if (!dateStr) return '—'
   const d = new Date(dateStr)
@@ -54,33 +70,50 @@ const EXPORT_COLUMNS = [
 ]
 
 export default function UserLoginReportPage() {
+  const [tab, setTab] = useState('sessions') // 'sessions' | 'audit'
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')
+  const [resultFilter, setResultFilter] = useState('')
 
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      const params = new URLSearchParams({ page, limit: 10 })
-      if (search) params.set('search', search)
-      const res = await fetch(`/api/login-history?${params}`)
-      const json = await res.json()
-      setData(json.logs || json.data || [])
-      setTotalPages(json.totalPages || 1)
-      setTotal(json.total || 0)
+      if (tab === 'sessions') {
+        const params = new URLSearchParams({ page, limit: 10 })
+        if (search) params.set('search', search)
+        const res = await fetch(`/api/login-history?${params}`)
+        const json = await res.json()
+        setData(json.loginHistory || json.logs || json.data || [])
+        setTotalPages(json.totalPages || 1)
+        setTotal(json.total || 0)
+      } else {
+        const params = new URLSearchParams({ page, limit: 25 })
+        if (search) params.set('search', search)
+        if (resultFilter) params.set('result', resultFilter)
+        const res = await fetch(`/api/login-attempts?${params}`)
+        const json = await res.json()
+        setData(json.attempts || [])
+        setTotalPages(json.totalPages || 1)
+        setTotal(json.total || 0)
+      }
     } catch {
       // silently fail
     } finally {
       setLoading(false)
     }
-  }, [page, search])
+  }, [tab, page, search, resultFilter])
 
   useEffect(() => {
     fetchData()
   }, [fetchData])
+
+  useEffect(() => {
+    setPage(1)
+  }, [tab, resultFilter])
 
   function handleSearch(e) {
     e.preventDefault()
@@ -107,24 +140,62 @@ export default function UserLoginReportPage() {
             </span>
           </div>
         </div>
-        <ExportButton columns={EXPORT_COLUMNS} rows={data} filename="login-history" title="Login History Report" />
+        {tab === 'sessions' && (
+          <ExportButton columns={EXPORT_COLUMNS} rows={data} filename="login-history" title="Login History Report" />
+        )}
       </div>
 
-      {/* Search */}
-      <form onSubmit={handleSearch} className="relative max-w-md">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
-        <input
-          type="text"
-          placeholder="Search by user name..."
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1) }}
-          className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] py-2 pl-9 pr-3 text-sm text-[var(--foreground)] placeholder:text-[var(--gray-500)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-        />
-      </form>
+      {/* Tabs */}
+      <div className="flex border-b border-[var(--card-border)]">
+        <button
+          onClick={() => setTab('sessions')}
+          className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+            tab === 'sessions'
+              ? 'border-[var(--primary)] text-[var(--primary)]'
+              : 'border-transparent text-[var(--gray-500)] hover:text-[var(--foreground)]'
+          }`}
+        >
+          Sessions
+        </button>
+        <button
+          onClick={() => setTab('audit')}
+          className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+            tab === 'audit'
+              ? 'border-[var(--primary)] text-[var(--primary)]'
+              : 'border-transparent text-[var(--gray-500)] hover:text-[var(--foreground)]'
+          }`}
+        >
+          Gate Audit
+        </button>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3">
+        <form onSubmit={handleSearch} className="relative flex-1 min-w-[200px] max-w-md">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
+          <input
+            type="text"
+            placeholder={tab === 'sessions' ? 'Search by user name...' : 'Search by name, email or IP...'}
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+            className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] py-2 pl-9 pr-3 text-sm text-[var(--foreground)] placeholder:text-[var(--gray-500)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+          />
+        </form>
+        {tab === 'audit' && (
+          <select
+            value={resultFilter}
+            onChange={e => setResultFilter(e.target.value)}
+            className="form-input"
+          >
+            {RESULTS.map(r => <option key={r} value={r}>{r ? RESULT_LABEL[r] : 'All Results'}</option>)}
+          </select>
+        )}
+      </div>
 
       {/* Table */}
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
+          {tab === 'sessions' ? (
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
@@ -201,6 +272,70 @@ export default function UserLoginReportPage() {
               )}
             </tbody>
           </table>
+          ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="table-header">
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">When</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">User</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Email</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">IP</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Coords</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Result</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <SkeletonTable rows={10} cols={7} />
+              ) : data.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-[var(--gray-500)]">
+                    No login attempts recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                data.map(row => (
+                  <tr key={row.id} className="table-row">
+                    <td className="px-4 py-3 whitespace-nowrap text-[var(--foreground)]">{formatDateTime(row.createdAt)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {row.user ? (
+                        <>
+                          <div className="font-medium text-[var(--foreground)]">{row.user.name}</div>
+                          <div className="text-xs text-[var(--gray-500)]">{row.user.employeeId || row.user.role}</div>
+                        </>
+                      ) : (
+                        <span className="text-[var(--gray-500)]">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-[var(--gray-500)]">{row.email || '—'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-[var(--gray-500)] font-mono text-xs">{row.ipAddress || '—'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-[var(--gray-500)] font-mono text-xs">
+                      {row.lat != null && row.lng != null ? (
+                        <a
+                          href={`https://www.google.com/maps?q=${row.lat},${row.lng}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[var(--primary)] hover:underline"
+                        >
+                          {row.lat.toFixed(4)}, {row.lng.toFixed(4)}
+                        </a>
+                      ) : '—'}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${RESULT_BADGE[row.result] || ''}`}>
+                        {RESULT_LABEL[row.result] || row.result}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-[var(--gray-500)] max-w-[320px] truncate" title={row.reason || ''}>
+                      {row.reason || '—'}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+          )}
         </div>
       </div>
 

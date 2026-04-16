@@ -9,8 +9,10 @@ import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import GstDetailModal from '@/components/GstDetailModal'
 import GstFilingsTable from '@/components/gst-filings/GstFilingsTable'
+import GstSuspendTable from '@/components/gst-suspend/GstSuspendTable'
+import GstNoticeTable from '@/components/gst-notice/GstNoticeTable'
 
-// These 5 GST sub-categories use the dedicated GST Filings model + UI
+// These GST sub-categories use the dedicated GST Filings model + UI
 // instead of the generic Tasks table.
 const GST_FILING_CATEGORY_MAP = {
   'GSTR1 Filling': 'GSTR1',
@@ -18,7 +20,16 @@ const GST_FILING_CATEGORY_MAP = {
   'GSTR3B Filling': 'GSTR3B',
   'GSTR3B(QRMP)': 'GSTR3B_QRMP',
   'GST Composition Filling': 'GST_COMPOSITION',
+  'GSTR 9': 'GSTR9',
+  'GSTR 9C': 'GSTR9C',
+  'TDS-GST': 'TDS_GST',
 }
+
+// GST Suspend uses its own model + UI.
+const GST_SUSPEND_CATEGORY = 'GST Suspend'
+
+// GST Notice uses its own model + UI.
+const GST_NOTICE_CATEGORY = 'GST Notice'
 
 const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
@@ -48,6 +59,16 @@ function AdminTasksPageInner() {
   // GST filing categories use a completely different UI (own data model + Excel import)
   if (gstFilingType) {
     return <GstFilingsTable filingType={gstFilingType} title={`${categoryParam} Tasks`} />
+  }
+
+  // GST Suspend has its own dedicated model + UI
+  if (categoryParam === GST_SUSPEND_CATEGORY) {
+    return <GstSuspendTable title="GST Suspend" />
+  }
+
+  // GST Notice has its own dedicated model + UI
+  if (categoryParam === GST_NOTICE_CATEGORY) {
+    return <GstNoticeTable title="GST Notice" />
   }
 
   return <AdminTasksPageBody categoryParam={categoryParam} />

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-const ALLOWED_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION']
+const ALLOWED_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION', 'GSTR9', 'GSTR9C', 'TDS_GST']
 const ALLOWED_STATUSES = ['PENDING', 'FILED', 'OVERDUE', 'SKIPPED']
 
 // GET /api/gst-filings?type=&month=&status=&search=&page=&limit=
@@ -66,7 +66,7 @@ export async function POST(req) {
     if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json()
-    const { filingType, clientId, clientName, firmName, gstNo, mobileNo, month, dueDate, status, filedDate, notes } = body
+    const { filingType, clientId, accountingClientId, clientName, firmName, gstNo, mobileNo, month, dueDate, status, filedDate, notes } = body
 
     if (!filingType || !clientName || !month || !dueDate) {
       return NextResponse.json({ error: 'filingType, clientName, month, and dueDate are required' }, { status: 400 })
@@ -86,6 +86,7 @@ export async function POST(req) {
       data: {
         filingType,
         clientId: clientId || null,
+        accountingClientId: accountingClientId || null,
         clientName,
         firmName: firmName || null,
         gstNo: gstNo || null,

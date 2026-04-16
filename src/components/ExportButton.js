@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Download, ChevronDown } from 'lucide-react'
+import { Download, ChevronDown, FileSpreadsheet, FileText } from 'lucide-react'
 import { exportCSV, exportPDF } from '@/lib/export'
 
 export default function ExportButton({ columns, rows, filename, title }) {
@@ -42,17 +42,19 @@ export default function ExportButton({ columns, rows, filename, title }) {
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-1 z-20 w-36 dropdown-menu">
+          <div className="absolute right-0 top-full mt-1 z-20 w-40 dropdown-menu">
             <button
               onClick={() => handleExport('csv')}
-              className="dropdown-item w-full text-left"
+              className="dropdown-item w-full text-left flex items-center gap-2"
             >
+              <FileSpreadsheet size={14} className="text-green-600" />
               Download CSV
             </button>
             <button
               onClick={() => handleExport('pdf')}
-              className="dropdown-item w-full text-left"
+              className="dropdown-item w-full text-left flex items-center gap-2"
             >
+              <FileText size={14} className="text-red-600" />
               Download PDF
             </button>
           </div>

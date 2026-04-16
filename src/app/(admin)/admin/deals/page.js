@@ -4,7 +4,18 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Plus, Search, Pencil, Trash2 } from 'lucide-react'
 import Pagination from '@/components/Pagination'
+import ExportButton from '@/components/ExportButton'
 import { useToast } from '@/components/Toast'
+
+const EXPORT_COLUMNS = [
+  { label: 'Name', accessor: d => d.name || '' },
+  { label: 'Stage', accessor: d => d.stage || '' },
+  { label: 'Pipeline', accessor: d => d.pipeline || '' },
+  { label: 'Value', accessor: d => d.value ?? 0 },
+  { label: 'Owner', accessor: d => d.owner?.name || '' },
+  { label: 'Client', accessor: d => d.client?.clientName || '' },
+  { label: 'Expected Close', accessor: d => d.expectedCloseDate ? new Date(d.expectedCloseDate).toLocaleDateString('en-GB') : '' },
+]
 
 const STAGE_BADGE = {
   PROSPECTING: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
@@ -67,9 +78,12 @@ export default function DealsListPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-bold text-[var(--foreground)]">Deals</h1>
-        <Link href="/admin/deals/new" className="flex items-center gap-2 btn btn-primary">
-          <Plus size={16} /> Create Deal
-        </Link>
+        <div className="flex items-center gap-2">
+          <ExportButton columns={EXPORT_COLUMNS} rows={deals} filename="deals" title="Deals Report" />
+          <Link href="/admin/deals/new" className="flex items-center gap-2 btn btn-primary">
+            <Plus size={16} /> Create Deal
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

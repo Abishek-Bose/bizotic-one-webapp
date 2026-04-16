@@ -1,0 +1,108 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+// GET /api/accounting-clients/[id]
+export async function GET(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    const { id } = await params
+
+    const client = await prisma.accountingClient.findUnique({
+      where: { id },
+      include: {
+        gstDetail: true,
+        gstFilings: { orderBy: { month: 'desc' }, take: 50 },
+      },
+    })
+
+    if (!client) {
+      return NextResponse.json({ error: 'Client not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({ client })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// PUT /api/accounting-clients/[id]
+export async function PUT(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const body = await req.json()
+
+    const existing = await prisma.accountingClient.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Client not found' }, { status: 404 })
+    }
+
+    const client = await prisma.accountingClient.update({
+      where: { id },
+      data: {
+        ...(body.clientName && { clientName: body.clientName }),
+        ...(body.gstin !== undefined && { gstin: body.gstin || null }),
+        ...(body.gstRegistrationType !== undefined && { gstRegistrationType: body.gstRegistrationType || null }),
+        ...(body.state !== undefined && { state: body.state || null }),
+        ...(body.email !== undefined && { email: body.email || null }),
+        ...(body.phone !== undefined && { phone: body.phone || null }),
+        ...(body.billingAddress !== undefined && { billingAddress: body.billingAddress || null }),
+        ...(body.isActive !== undefined && { isActive: body.isActive }),
+      },
+    })
+
+    return NextResponse.json({ client })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+// DELETE /api/accounting-clients/[id]
+export async function DELETE(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+
+    if (user.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+
+    const existing = await prisma.accountingClient.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Client not found' }, { status: 404 })
+    }
+
+    // Check for GST filings
+    const filingCount = await prisma.gstFilingEntry.count({ where: { accountingClientId: id } })
+    if (filingCount > 0) {
+      return NextResponse.json(
+        { error: 'Cannot delete client with existing GST filings. Remove filings first.' },
+        { status: 400 }
+      )
+    }
+
+    // Delete GST detail first (cascade), then client
+    await prisma.accountingClient.delete({ where: { id } })
+
+    return NextResponse.json({ success: true, message: 'Client deleted' })
+  } catch {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

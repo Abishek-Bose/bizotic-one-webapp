@@ -2,28 +2,59 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-const ALLOWED_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION']
+const ALLOWED_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION', 'GSTR9', 'GSTR9C', 'TDS_GST']
 
-// Map possible Excel header variations to canonical field names
+// Friendly labels used in the per-section breakdown response.
+const SECTION_LABELS = {
+  GSTR1: 'GSTR1 Filling',
+  GSTR1_QRMP: 'GSTR1 (QRMP)',
+  GSTR3B: 'GSTR3B Filling',
+  GSTR3B_QRMP: 'GSTR3B (QRMP)',
+  GST_COMPOSITION: 'GST Composition Filling',
+  GSTR9: 'GSTR9 Filling',
+  GSTR9C: 'GSTR9C Filling',
+  TDS_GST: 'TDS-GST',
+}
+
+// Map possible Excel header variations to canonical field names.
+// Supports BOTH the legacy simple template and the real "Return Register" export.
 const HEADER_ALIASES = {
+  // client/firm
   'client name': 'clientName',
   'client': 'clientName',
+  'company name': 'clientName',
+  'company': 'clientName',
   'firm name': 'firmName',
   'firm': 'firmName',
+  // gst no
   'gst no': 'gstNo',
   'gst no.': 'gstNo',
   'gstin': 'gstNo',
   'gst number': 'gstNo',
+  // mobile
   'mobile no': 'mobileNo',
   'mobile no.': 'mobileNo',
   'mobile': 'mobileNo',
   'phone': 'mobileNo',
+  // month / period
   'month': 'month',
+  'period': 'month',
+  'tax period': 'month',
+  // due date
   'due date': 'dueDate',
   'duedate': 'dueDate',
-  'status': 'status',
+  // filed date
   'date': 'filedDate',
   'filed date': 'filedDate',
+  'filed on date': 'filedDate',
+  'filed on': 'filedDate',
+  // status
+  'status': 'status',
+  // return type (used for routing in multi-section workbooks)
+  'return type': 'returnType',
+  'return': 'returnType',
+  'type': 'returnType',
+  // notes
   'notes': 'notes',
 }
 
@@ -39,16 +70,43 @@ function excelSerialToDate(serial) {
   return new Date(utcValue)
 }
 
+// Parse "dd/MM/yyyy" or "dd-MM-yyyy" (Indian format), in addition to ISO and Date objects.
 function parseDateCell(value) {
   if (value === undefined || value === null || value === '') return null
   if (value instanceof Date) return value
   if (typeof value === 'number') return excelSerialToDate(value)
-  // Try parsing as string
-  const d = new Date(value)
+  const s = String(value).trim()
+  if (!s) return null
+  // dd/MM/yyyy or dd-MM-yyyy
+  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/)
+  if (dmy) {
+    const dd = parseInt(dmy[1], 10)
+    const mm = parseInt(dmy[2], 10)
+    let yyyy = parseInt(dmy[3], 10)
+    if (yyyy < 100) yyyy += 2000
+    return new Date(yyyy, mm - 1, dd)
+  }
+  const d = new Date(s)
   if (!isNaN(d.getTime())) return d
   return null
 }
 
+const MONTH_NAMES = {
+  jan: 0, january: 0,
+  feb: 1, february: 1,
+  mar: 2, march: 2,
+  apr: 3, april: 3,
+  may: 4,
+  jun: 5, june: 5,
+  jul: 6, july: 6,
+  aug: 7, august: 7,
+  sep: 8, sept: 8, september: 8,
+  oct: 9, october: 9,
+  nov: 10, november: 10,
+  dec: 11, december: 11,
+}
+
+// Parses period strings like "Mar/2026", "March 2026", "2026-03", "03/2026", or a Date.
 function parseMonthCell(value) {
   if (!value) return null
   if (value instanceof Date) return new Date(value.getFullYear(), value.getMonth(), 1)
@@ -56,14 +114,91 @@ function parseMonthCell(value) {
     const d = excelSerialToDate(value)
     return d ? new Date(d.getFullYear(), d.getMonth(), 1) : null
   }
-  // String like "2026-04", "Apr 2026", "April 2026", "04/2026"
   const s = String(value).trim()
-  const ymMatch = s.match(/^(\d{4})[-/](\d{1,2})$/)
+  // "Mar/2026" or "March/2026" or "Mar 2026"
+  const named = s.match(/^([A-Za-z]+)[\s\/\-]+(\d{4})$/)
+  if (named) {
+    const mIdx = MONTH_NAMES[named[1].toLowerCase()]
+    if (mIdx !== undefined) return new Date(parseInt(named[2], 10), mIdx, 1)
+  }
+  // "2026-03" / "2026/03"
+  const ymMatch = s.match(/^(\d{4})[-\/](\d{1,2})$/)
   if (ymMatch) return new Date(parseInt(ymMatch[1], 10), parseInt(ymMatch[2], 10) - 1, 1)
-  const myMatch = s.match(/^(\d{1,2})[-/](\d{4})$/)
+  // "03/2026" / "03-2026"
+  const myMatch = s.match(/^(\d{1,2})[-\/](\d{4})$/)
   if (myMatch) return new Date(parseInt(myMatch[2], 10), parseInt(myMatch[1], 10) - 1, 1)
   const d = new Date(s)
   if (!isNaN(d.getTime())) return new Date(d.getFullYear(), d.getMonth(), 1)
+  return null
+}
+
+// Sheet name → default status. Falls back to PENDING.
+function statusFromSheetName(name) {
+  const n = String(name || '').toLowerCase()
+  if (n.includes('filed')) return 'FILED'
+  if (n.includes('overdue')) return 'OVERDUE'
+  if (n.includes('due')) return 'PENDING'
+  return null
+}
+
+// Resolve a row's "Return Type" cell to the canonical filingType enum value, or null
+// if it doesn't map to any supported section. This is what enables one import to fan
+// out across all GST sections automatically.
+function resolveFilingType(returnType) {
+  if (!returnType) return null
+  const rt = String(returnType).toUpperCase().replace(/[\s_\-]/g, '')
+  if (rt === 'GSTR1' || rt === 'GSTR1IFF') return 'GSTR1'
+  if (rt === 'GSTR1QRMP') return 'GSTR1_QRMP'
+  if (rt === 'GSTR3B') return 'GSTR3B'
+  if (rt === 'GSTR3BQRMP') return 'GSTR3B_QRMP'
+  if (rt === 'CMP08' || rt === 'GSTR4' || rt === 'GSTRCMP08') return 'GST_COMPOSITION'
+  if (rt === 'GSTR9') return 'GSTR9'
+  if (rt === 'GSTR9C') return 'GSTR9C'
+  return null
+}
+
+// Default due-date conventions per filing type, given the period (month).
+// Used when the source row has no Due Date (e.g. Filed Returns sheet).
+function defaultDueDate(filingType, monthDate) {
+  if (!monthDate) return null
+  // GSTR9 / GSTR9C are annual returns — due 31 December of the following FY.
+  // For period falling in FY (Apr–Mar), due date is 31 Dec of the next calendar year
+  // after the FY ends. e.g. period in FY 2025-26 (Apr 2025 – Mar 2026) → due 31 Dec 2026.
+  if (filingType === 'GSTR9' || filingType === 'GSTR9C') {
+    const y = monthDate.getFullYear()
+    const m = monthDate.getMonth() // 0-11
+    // FY ends in March; if month is Jan-Mar, FY end year = current year, else = next year.
+    const fyEndYear = m <= 2 ? y : y + 1
+    return new Date(fyEndYear, 11, 31) // 31 December of FY-end year
+  }
+  const next = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1)
+  let day = 20
+  if (filingType === 'GSTR1') day = 11
+  else if (filingType === 'GSTR1_QRMP') day = 13
+  else if (filingType === 'GSTR3B') day = 20
+  else if (filingType === 'GSTR3B_QRMP') day = 22
+  else if (filingType === 'GST_COMPOSITION') day = 18
+  return new Date(next.getFullYear(), next.getMonth(), day)
+}
+
+// Find the header row inside a raw 2D array (first row containing >= 3 known headers).
+// Returns { headerRowIdx, headerMap } or null.
+function detectHeaderRow(rows) {
+  for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    const row = rows[i] || []
+    const map = {}
+    let hits = 0
+    row.forEach((cell, col) => {
+      const canonical = normalizeHeader(cell)
+      if (canonical) {
+        map[col] = canonical
+        hits++
+      }
+    })
+    if (hits >= 3 && Object.values(map).includes('clientName')) {
+      return { headerRowIdx: i, headerMap: map }
+    }
+  }
   return null
 }
 
@@ -88,84 +223,139 @@ export async function POST(req) {
     const XLSX = await import('xlsx')
     const buffer = Buffer.from(await file.arrayBuffer())
     const wb = XLSX.read(buffer, { type: 'buffer', cellDates: true })
-    const firstSheet = wb.SheetNames[0]
-    if (!firstSheet) return NextResponse.json({ error: 'Workbook has no sheets' }, { status: 400 })
-
-    const sheet = wb.Sheets[firstSheet]
-    const rows = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: true })
-
-    if (rows.length === 0) return NextResponse.json({ error: 'Sheet is empty' }, { status: 400 })
-
-    // Map header keys → canonical names
-    const sample = rows[0]
-    const headerMap = {}
-    for (const key of Object.keys(sample)) {
-      const canonical = normalizeHeader(key)
-      if (canonical) headerMap[key] = canonical
-    }
-
-    if (!Object.values(headerMap).includes('clientName')) {
-      return NextResponse.json({
-        error: 'Sheet must have a "Client Name" column. Recognized headers: Client Name, Firm Name, GST No, Mobile, Month, Due Date, Status, Date',
-      }, { status: 400 })
+    if (!wb.SheetNames.length) {
+      return NextResponse.json({ error: 'Workbook has no sheets' }, { status: 400 })
     }
 
     const errors = []
     const validRows = []
+    let totalConsidered = 0
+    const returnTypesFound = new Set()      // distinct Return Type strings seen
+    const unsupportedTypes = new Set()      // types that don't map to any section
 
-    rows.forEach((row, idx) => {
-      const norm = {}
-      for (const [k, v] of Object.entries(row)) {
-        const canonical = headerMap[k]
-        if (canonical) norm[canonical] = v
+    for (const sheetName of wb.SheetNames) {
+      const sheet = wb.Sheets[sheetName]
+      const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null, raw: false })
+      if (!rawRows.length) continue
+
+      const detected = detectHeaderRow(rawRows)
+      if (!detected) {
+        // Sheet has no recognisable header — skip silently (lets the workbook contain
+        // unrelated tabs without aborting the whole import).
+        continue
       }
+      const { headerRowIdx, headerMap } = detected
+      const sheetStatus = statusFromSheetName(sheetName)
 
-      if (!norm.clientName || String(norm.clientName).trim() === '') {
-        errors.push({ row: idx + 2, error: 'Missing Client Name' })
-        return
+      for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
+        const row = rawRows[r] || []
+        // Skip blank rows
+        if (row.every(c => c === null || c === undefined || String(c).trim() === '')) continue
+
+        const norm = {}
+        for (const [colIdx, canonical] of Object.entries(headerMap)) {
+          norm[canonical] = row[colIdx]
+        }
+        totalConsidered++
+
+        if (norm.returnType) {
+          const t = String(norm.returnType).trim()
+          if (t) returnTypesFound.add(t)
+        }
+
+        // Decide where this row belongs:
+        //   1. If the sheet has a Return Type column → resolve to a filingType.
+        //   2. Otherwise (legacy template) → fall back to the section the user clicked from.
+        let rowFilingType
+        if (norm.returnType) {
+          rowFilingType = resolveFilingType(norm.returnType)
+          if (!rowFilingType) {
+            // Unsupported (e.g. GSTR9 / GSTR9C) — track for the summary, then skip.
+            unsupportedTypes.add(String(norm.returnType).trim())
+            continue
+          }
+        } else {
+          rowFilingType = filingType
+        }
+
+        if (!norm.clientName || String(norm.clientName).trim() === '') {
+          errors.push({ row: r + 1, sheet: sheetName, error: 'Missing Client/Company Name' })
+          continue
+        }
+
+        const monthDate = parseMonthCell(norm.month)
+        if (!monthDate) {
+          errors.push({ row: r + 1, sheet: sheetName, error: 'Invalid or missing Month/Period' })
+          continue
+        }
+
+        let dueDate = parseDateCell(norm.dueDate)
+        const filedDate = parseDateCell(norm.filedDate)
+
+        // Filed Returns sheet has only "Filed On Date" — derive a sensible due date
+        // using the resolved filing-type's convention.
+        if (!dueDate) dueDate = defaultDueDate(rowFilingType, monthDate)
+        if (!dueDate) {
+          errors.push({ row: r + 1, sheet: sheetName, error: 'Cannot determine Due Date' })
+          continue
+        }
+
+        // Status priority: explicit cell > sheet name > default PENDING.
+        let status = norm.status ? String(norm.status).toUpperCase().trim() : (sheetStatus || 'PENDING')
+        if (!['PENDING', 'FILED', 'OVERDUE', 'SKIPPED'].includes(status)) status = 'PENDING'
+
+        validRows.push({
+          filingType: rowFilingType,
+          clientName: String(norm.clientName).trim(),
+          firmName: norm.firmName ? String(norm.firmName).trim() : String(norm.clientName).trim(),
+          gstNo: norm.gstNo ? String(norm.gstNo).trim() : null,
+          mobileNo: norm.mobileNo ? String(norm.mobileNo).trim() : null,
+          month: monthDate,
+          dueDate,
+          status,
+          filedDate: filedDate || (status === 'FILED' ? new Date() : null),
+          notes: norm.notes ? String(norm.notes).trim() : null,
+        })
       }
-
-      const monthDate = parseMonthCell(norm.month)
-      if (!monthDate) {
-        errors.push({ row: idx + 2, error: 'Invalid or missing Month' })
-        return
-      }
-
-      const dueDate = parseDateCell(norm.dueDate)
-      if (!dueDate) {
-        errors.push({ row: idx + 2, error: 'Invalid or missing Due Date' })
-        return
-      }
-
-      let status = String(norm.status || 'PENDING').toUpperCase().trim()
-      if (!['PENDING', 'FILED', 'OVERDUE', 'SKIPPED'].includes(status)) status = 'PENDING'
-
-      validRows.push({
-        filingType,
-        clientName: String(norm.clientName).trim(),
-        firmName: norm.firmName ? String(norm.firmName).trim() : null,
-        gstNo: norm.gstNo ? String(norm.gstNo).trim() : null,
-        mobileNo: norm.mobileNo ? String(norm.mobileNo).trim() : null,
-        month: monthDate,
-        dueDate,
-        status,
-        filedDate: parseDateCell(norm.filedDate),
-        notes: norm.notes ? String(norm.notes).trim() : null,
-      })
-    })
+    }
 
     if (validRows.length === 0) {
+      let message
+      if (totalConsidered === 0) {
+        message = 'No recognisable data rows found. Make sure the sheet has a header row with columns like Company Name, GSTIN, Period, Due Date.'
+      } else if (unsupportedTypes.size > 0 && returnTypesFound.size === unsupportedTypes.size) {
+        message =
+          `Found ${totalConsidered} rows but none of their Return Types are supported yet. ` +
+          `Unsupported in this app: ${[...unsupportedTypes].join(', ')}. ` +
+          `Supported sections: GSTR1, GSTR1 (QRMP), GSTR3B, GSTR3B (QRMP), GST Composition.`
+      } else {
+        message = `No valid rows could be imported. Check the validation errors below.`
+      }
       return NextResponse.json({
-        error: 'No valid rows found in the sheet',
-        errors,
+        error: message,
+        returnTypesFound: [...returnTypesFound],
+        unsupportedTypes: [...unsupportedTypes],
+        errors: errors.slice(0, 20),
       }, { status: 400 })
     }
 
+    // Insert everything in one go — Prisma createMany handles mixed filingTypes fine.
     const result = await prisma.gstFilingEntry.createMany({ data: validRows })
+
+    // Per-section breakdown so the modal can tell the user where rows landed.
+    const bySection = {}
+    for (const row of validRows) {
+      const label = SECTION_LABELS[row.filingType] || row.filingType
+      bySection[label] = (bySection[label] || 0) + 1
+    }
 
     return NextResponse.json({
       imported: result.count,
       skipped: errors.length,
+      bySection,
+      unsupportedTypes: [...unsupportedTypes],
+      returnTypesFound: [...returnTypesFound],
+      currentSection: filingType,
       errors: errors.slice(0, 20),
     }, { status: 201 })
   } catch (err) {

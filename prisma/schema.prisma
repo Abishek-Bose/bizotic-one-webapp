@@ -75,6 +75,9 @@ enum GstFilingType {
   GSTR3B
   GSTR3B_QRMP
   GST_COMPOSITION
+  GSTR9
+  GSTR9C
+  TDS_GST
 }
 
 enum GstFilingStatus {
@@ -82,6 +85,50 @@ enum GstFilingStatus {
   FILED
   OVERDUE
   SKIPPED
+}
+
+enum GstSuspendStatus {
+  SUSPEND
+  BY_DEPARTMENT
+}
+
+enum GstNoticeAction {
+  SUBMITTED
+  REPLY
+  IS_DEPARTMENT
+  NOTICE
+  HEARING
+  DROP
+  OTHER
+}
+
+enum LeaveType {
+  CASUAL
+  SICK
+  ANNUAL
+  UNPAID
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum WfhStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum LoginAttemptResult {
+  ALLOWED
+  DENIED_LOCATION
+  BAD_PASSWORD
+  INACTIVE
 }
 
 model User {
@@ -120,6 +167,11 @@ model User {
   loginHistory    LoginHistory[]
   deals           Deal[]           @relation("DealOwner")
   leadsAssigned   Lead[]           @relation("LeadAssignee")
+  leaveRequests   LeaveRequest[]   @relation("LeaveRequester")
+  leaveReviews    LeaveRequest[]   @relation("LeaveReviewer")
+  wfhRequests     WfhRequest[]     @relation("WfhRequester")
+  wfhReviews      WfhRequest[]     @relation("WfhReviewer")
+  loginAttempts   LoginAttempt[]
 }
 
 model ProfileRequest {
@@ -162,6 +214,8 @@ model Client {
   deals               Deal[]
   convertedFrom       Lead?            @relation("LeadToClient")
   gstFilings          GstFilingEntry[]
+  gstSuspends         GstSuspendEntry[]
+  gstNotices          GstNoticeEntry[]
 }
 
 model GstDetail {
@@ -564,21 +618,181 @@ model Lead {
 }
 
 model GstFilingEntry {
-  id          String          @id @default(cuid())
-  filingType  GstFilingType
-  clientId    String?
-  clientName  String
-  firmName    String?
-  gstNo       String?
-  mobileNo    String?
-  month       DateTime
-  dueDate     DateTime
-  status      GstFilingStatus @default(PENDING)
-  filedDate   DateTime?
-  notes       String?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  client      Client?         @relation(fields: [clientId], references: [id])
+  id                  String            @id @default(cuid())
+  filingType          GstFilingType
+  clientId            String?
+  accountingClientId  String?
+  clientName          String
+  firmName            String?
+  gstNo               String?
+  mobileNo            String?
+  month               DateTime
+  dueDate             DateTime
+  status              GstFilingStatus   @default(PENDING)
+  filedDate           DateTime?
+  notes               String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  client              Client?           @relation(fields: [clientId], references: [id])
+  accountingClient    AccountingClient? @relation(fields: [accountingClientId], references: [id])
 
   @@index([filingType, month])
+}
+
+model GstSuspendEntry {
+  id                  String            @id @default(cuid())
+  clientId            String?
+  accountingClientId  String?
+  clientName          String
+  firmName            String?
+  gstNo               String?
+  mobileNo            String?
+  date                DateTime
+  suspendedDate       DateTime?
+  status              GstSuspendStatus  @default(SUSPEND)
+  notes               String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  client              Client?           @relation(fields: [clientId], references: [id])
+  accountingClient    AccountingClient? @relation(fields: [accountingClientId], references: [id])
+
+  @@index([status, date])
+}
+
+// Singleton row — always id = "default". Stores the office coordinates and
+// IP allowlist used by the login location gate.
+model OfficeLocation {
+  id            String   @id @default("default")
+  lat           Float
+  lng           Float
+  radiusMeters  Int      @default(150)
+  ipAllowlist   String[]
+  updatedById   String?
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+}
+
+model WfhRequest {
+  id            String      @id @default(cuid())
+  userId        String
+  startDate     DateTime
+  endDate       DateTime
+  reason        String
+  status        WfhStatus   @default(PENDING)
+  reviewedById  String?
+  reviewedAt    DateTime?
+  reviewNotes   String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  user          User        @relation("WfhRequester", fields: [userId], references: [id])
+  reviewedBy    User?       @relation("WfhReviewer", fields: [reviewedById], references: [id])
+
+  @@index([userId, status])
+  @@index([status, startDate, endDate])
+}
+
+// Audit row for every login attempt — populated by the gate in /api/auth/login.
+model LoginAttempt {
+  id         String             @id @default(cuid())
+  userId     String?
+  email      String
+  ipAddress  String?
+  lat        Float?
+  lng        Float?
+  result     LoginAttemptResult
+  reason     String?
+  createdAt  DateTime           @default(now())
+  user       User?              @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([result, createdAt])
+}
+
+model LeaveRequest {
+  id            String       @id @default(cuid())
+  userId        String
+  leaveType     LeaveType    @default(CASUAL)
+  startDate     DateTime
+  endDate       DateTime
+  reason        String
+  status        LeaveStatus  @default(PENDING)
+  reviewedById  String?
+  reviewedAt    DateTime?
+  reviewNotes   String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  user          User         @relation("LeaveRequester", fields: [userId], references: [id])
+  reviewedBy    User?        @relation("LeaveReviewer", fields: [reviewedById], references: [id])
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
+
+model GstNoticeEntry {
+  id                  String            @id @default(cuid())
+  clientId            String?
+  accountingClientId  String?
+  clientName          String
+  firmName            String?
+  gstNo               String?
+  mobileNo            String?
+  year                Int
+  month               String?
+  noticeDate          DateTime?
+  noticeType          String?
+  lastReplyDate       DateTime?
+  action              GstNoticeAction   @default(NOTICE)
+  actionOther         String?
+  notes               String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  client              Client?           @relation(fields: [clientId], references: [id])
+  accountingClient    AccountingClient? @relation(fields: [accountingClientId], references: [id])
+
+  @@index([action, year])
+}
+
+// ─── Accounting Client Module ───────────────────────────────────
+
+model AccountingClient {
+  id                  String                @id @default(cuid())
+  clientName          String
+  clientShortCode     String                @unique
+  gstin               String?
+  gstRegistrationType String?
+  state               String?
+  email               String?
+  phone               String?
+  billingAddress      String?
+  isActive            Boolean               @default(true)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  gstDetail           AccountingGstDetail?
+  gstFilings          GstFilingEntry[]
+  gstSuspends         GstSuspendEntry[]
+  gstNotices          GstNoticeEntry[]
+}
+
+model AccountingGstDetail {
+  id                 String           @id @default(cuid())
+  accountingClientId String           @unique
+  firmName           String
+  firmType           GstFirmType
+  email              String
+  mobile             String
+  authorisedPerson   String
+  businessAddress    String
+  aadhaar            Boolean          @default(false)
+  pan                Boolean          @default(false)
+  photo              Boolean          @default(false)
+  shopGeoTag         Boolean          @default(false)
+  rentAgreement      Boolean          @default(false)
+  landReceipts       Boolean          @default(false)
+  electricityBill    Boolean          @default(false)
+  noc                Boolean          @default(false)
+  other              Boolean          @default(false)
+  otherDescription   String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  accountingClient   AccountingClient @relation(fields: [accountingClientId], references: [id], onDelete: Cascade)
 }

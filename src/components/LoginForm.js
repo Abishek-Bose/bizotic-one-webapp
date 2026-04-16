@@ -30,16 +30,43 @@ export default function LoginForm() {
     }
   }, [searchParams])
 
+  // Try to get the user's coordinates; resolve with null on denial/timeout so
+  // the login still proceeds (the server can still match by office IP).
+  function tryGetCoords() {
+    return new Promise(resolve => {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        resolve(null)
+        return
+      }
+      let settled = false
+      const done = val => { if (!settled) { settled = true; resolve(val) } }
+      navigator.geolocation.getCurrentPosition(
+        pos => done({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => done(null),
+        { timeout: 5000, maximumAge: 60000, enableHighAccuracy: false }
+      )
+      // Belt and braces — some browsers never fire the error callback.
+      setTimeout(() => done(null), 6000)
+    })
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setLoading(true)
 
     try {
+      const coords = await tryGetCoords()
+      const payload = { email, password }
+      if (coords) {
+        payload.lat = coords.lat
+        payload.lng = coords.lng
+      }
+
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(payload),
       })
 
       const data = await res.json()

@@ -59,10 +59,33 @@ export default function GstFilingImportModal({ open, onClose, filingType, onImpo
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
           <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300">
-            <p className="font-semibold mb-1">Expected columns (case-insensitive, in any order):</p>
-            <p>Client Name, Firm Name, GST No, Mobile, Month, Due Date, Status, Date</p>
+            <p className="font-semibold mb-1">One file → all sections:</p>
+            <p className="mb-2">
+              You can import a single workbook from <em>any</em> GST section — rows are
+              automatically routed to the correct section based on each row&apos;s
+              <strong> Return Type</strong>. GSTR1 rows go to GSTR1, GSTR3B rows go to
+              GSTR3B, etc. You only need to import once.
+            </p>
+            <p className="font-semibold mb-1">Supported formats (auto-detected):</p>
+            <p className="mb-2">
+              <strong>1. Return Register export:</strong> multi-sheet workbook with tabs
+              <em> &quot;Filed Returns&quot;</em>, <em>&quot;Overdue Returns&quot;</em>, <em>&quot;Due Returns&quot;</em>.
+              Header row may start a few rows down — it&apos;s detected automatically.
+              Status is taken from the sheet name.
+            </p>
+            <p className="mb-2">
+              <strong>2. Simple template:</strong> single sheet with columns
+              Client Name, Firm Name, GST No, Mobile, Month, Due Date, Status, Date.
+            </p>
+            <p className="font-semibold mt-2 mb-0.5">Recognised columns (case-insensitive, any order):</p>
+            <p>
+              Client/Company Name, Firm Name, GSTIN/GST No, Mobile No., Period/Month,
+              Due Date, Filed On Date/Date, Return Type, Status, Notes
+            </p>
             <p className="mt-1 text-[11px] opacity-80">
-              <strong>Required:</strong> Client Name, Month, Due Date. <strong>Month</strong> can be a date, &quot;YYYY-MM&quot;, or &quot;Apr 2026&quot;.
+              <strong>Required:</strong> Client/Company Name and Period/Month.
+              Period accepts &quot;Mar/2026&quot;, &quot;March 2026&quot;, &quot;2026-03&quot;, or a date.
+              Dates accept &quot;dd/MM/yyyy&quot;.
             </p>
           </div>
 
@@ -78,9 +101,31 @@ export default function GstFilingImportModal({ open, onClose, filingType, onImpo
                 <CheckCircle size={16} />
                 Imported {result.imported} entries
               </div>
-              {result.skipped > 0 && (
-                <p className="mt-1 text-xs">{result.skipped} rows skipped due to validation errors.</p>
+              {result.bySection && Object.keys(result.bySection).length > 0 && (
+                <div className="mt-2 text-xs">
+                  <p className="font-semibold mb-1">Routed to sections:</p>
+                  <ul className="space-y-0.5 pl-1">
+                    {Object.entries(result.bySection).map(([section, count]) => (
+                      <li key={section}>
+                        • <strong>{section}</strong>: {count} {count === 1 ? 'entry' : 'entries'}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-[11px] opacity-80">
+                    Switch to a section from the sidebar to view its imported rows.
+                  </p>
+                </div>
               )}
+              {result.skipped > 0 && (
+                <p className="mt-2 text-xs">{result.skipped} rows skipped due to validation errors.</p>
+              )}
+            </div>
+          )}
+
+          {result && result.unsupportedTypes && result.unsupportedTypes.length > 0 && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
+              <strong>Skipped unsupported return types:</strong> {result.unsupportedTypes.join(', ')}.
+              <span className="opacity-80"> Add these as new GST sections if you want to track them.</span>
             </div>
           )}
 
@@ -92,7 +137,9 @@ export default function GstFilingImportModal({ open, onClose, filingType, onImpo
               </div>
               <ul className="space-y-1 text-amber-700 dark:text-amber-400">
                 {result.errors.map((e, i) => (
-                  <li key={i}>Row {e.row}: {e.error}</li>
+                  <li key={i}>
+                    {e.sheet ? `[${e.sheet}] ` : ''}Row {e.row}: {e.error}
+                  </li>
                 ))}
               </ul>
             </div>

@@ -41,6 +41,7 @@ export async function PUT(req, { params }) {
 
     const data = {}
     if (body.clientId !== undefined) data.clientId = body.clientId || null
+    if (body.accountingClientId !== undefined) data.accountingClientId = body.accountingClientId || null
     if (body.clientName !== undefined) data.clientName = body.clientName
     if (body.firmName !== undefined) data.firmName = body.firmName || null
     if (body.gstNo !== undefined) data.gstNo = body.gstNo || null

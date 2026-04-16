@@ -14,6 +14,14 @@ const STATUS_BADGE = {
   SKIPPED: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
 }
 
+// Soft row tint per status so the table reads at a glance.
+const STATUS_ROW_TINT = {
+  PENDING: 'bg-amber-50/70 hover:bg-amber-50 dark:bg-amber-950/30 dark:hover:bg-amber-950/50',
+  FILED:   'bg-green-50/70 hover:bg-green-50 dark:bg-green-950/30 dark:hover:bg-green-950/50',
+  OVERDUE: 'bg-red-50/70 hover:bg-red-50 dark:bg-red-950/30 dark:hover:bg-red-950/50',
+  SKIPPED: 'bg-slate-50/70 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-900/60',
+}
+
 const STATUSES = ['', 'PENDING', 'FILED', 'OVERDUE', 'SKIPPED']
 
 function formatMonth(d) {
@@ -26,7 +34,21 @@ function formatDate(d) {
   return new Date(d).toLocaleDateString('en-GB')
 }
 
+// GSTR9 / GSTR9C are annual; derive the FY label (e.g. "2025-26") from the stored
+// period (which is serialised as YYYY-04, the start of the Indian FY).
+function formatFinancialYear(d) {
+  if (!d) return '—'
+  const date = new Date(d)
+  const m = date.getMonth() // 0-indexed
+  const y = date.getFullYear()
+  const fyStart = m >= 3 ? y : y - 1
+  return `${fyStart}-${String(fyStart + 1).slice(-2)}`
+}
+
+const ANNUAL_TYPES = new Set(['GSTR9', 'GSTR9C'])
+
 export default function GstFilingsTable({ filingType, title }) {
+  const isAnnual = ANNUAL_TYPES.has(filingType)
   const [filings, setFilings] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -132,7 +154,7 @@ export default function GstFilingsTable({ filingType, title }) {
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">GST No.</th>
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Mobile No.</th>
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Month</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Due Date</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">{isAnnual ? 'Year' : 'Due Date'}</th>
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Status</th>
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Date</th>
                 <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Actions</th>
@@ -157,13 +179,13 @@ export default function GstFilingsTable({ filingType, title }) {
                 </tr>
               ) : (
                 filings.map(f => (
-                  <tr key={f.id} className="table-row">
+                  <tr key={f.id} className={`table-row ${STATUS_ROW_TINT[f.status] || ''}`}>
                     <td className="px-4 py-3 font-medium text-[var(--foreground)]">{f.clientName}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{f.firmName || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)] font-mono text-xs">{f.gstNo || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{f.mobileNo || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{formatMonth(f.month)}</td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{formatDate(f.dueDate)}</td>
+                    <td className="px-4 py-3 text-[var(--gray-500)]">{isAnnual ? formatFinancialYear(f.month) : formatDate(f.dueDate)}</td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[f.status] || ''}`}>
                         {f.status}

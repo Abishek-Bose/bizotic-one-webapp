@@ -3,16 +3,31 @@ import prisma from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { signToken } from '@/lib/jwt'
 import { createNotification } from '@/lib/notifications'
+import { checkLocationGate, getClientIp } from '@/lib/location-gate'
+
+// Best-effort audit write — never blocks login on a logging error.
+async function logAttempt(data) {
+  try {
+    await prisma.loginAttempt.create({ data })
+  } catch (e) {
+    console.error('loginAttempt insert failed:', e)
+  }
+}
 
 export async function POST(req) {
   try {
-    const { email, password } = await req.json()
+    const body = await req.json()
+    const { email, password } = body
+    const lat = typeof body.lat === 'number' ? body.lat : null
+    const lng = typeof body.lng === 'number' ? body.lng : null
+    const ip = getClientIp(req)
 
     const user = await prisma.user.findUnique({
       where: { email }
     })
 
     if (!user || user.isDeleted) {
+      await logAttempt({ email: email || '', ipAddress: ip, lat, lng, result: 'BAD_PASSWORD', reason: 'Unknown email' })
       return NextResponse.json(
         { error: 'Invalid email or password' },
         { status: 401 }
@@ -20,6 +35,7 @@ export async function POST(req) {
     }
 
     if (!user.isActive) {
+      await logAttempt({ userId: user.id, email, ipAddress: ip, lat, lng, result: 'INACTIVE', reason: 'Account deactivated' })
       return NextResponse.json(
         { error: 'Account is deactivated' },
         { status: 403 }
@@ -29,15 +45,23 @@ export async function POST(req) {
     const valid = await bcrypt.compare(password, user.password)
     if (!valid) {
       try {
-        const forwarded = req.headers.get('x-forwarded-for')
-        const ip = forwarded ? forwarded.split(',')[0].trim() : req.headers.get('x-real-ip') || 'unknown'
         const ua = req.headers.get('user-agent') || 'unknown'
-        await prisma.loginHistory.create({ data: { userId: user.id, ipAddress: ip, device: ua, status: 'Failed' } })
+        await prisma.loginHistory.create({ data: { userId: user.id, ipAddress: ip || 'unknown', device: ua, status: 'Failed' } })
       } catch {}
+      await logAttempt({ userId: user.id, email, ipAddress: ip, lat, lng, result: 'BAD_PASSWORD', reason: 'Wrong password' })
       return NextResponse.json(
         { error: 'Invalid email or password' },
         { status: 401 }
       )
+    }
+
+    // Location gate — admins exempt per product spec.
+    if (user.role !== 'admin') {
+      const gate = await checkLocationGate({ userId: user.id, ip, lat, lng })
+      if (!gate.allowed) {
+        await logAttempt({ userId: user.id, email, ipAddress: ip, lat, lng, result: 'DENIED_LOCATION', reason: gate.reason })
+        return NextResponse.json({ error: gate.reason }, { status: 403 })
+      }
     }
 
     // Mark user as online and record time log
@@ -51,11 +75,11 @@ export async function POST(req) {
     })
 
     try {
-      const forwarded = req.headers.get('x-forwarded-for')
-      const ip = forwarded ? forwarded.split(',')[0].trim() : req.headers.get('x-real-ip') || 'unknown'
       const ua = req.headers.get('user-agent') || 'unknown'
-      await prisma.loginHistory.create({ data: { userId: user.id, ipAddress: ip, device: ua, status: 'Success' } })
+      await prisma.loginHistory.create({ data: { userId: user.id, ipAddress: ip || 'unknown', device: ua, status: 'Success' } })
     } catch {}
+
+    await logAttempt({ userId: user.id, email, ipAddress: ip, lat, lng, result: 'ALLOWED' })
 
     // Create attendance record for today if not exists & send check-in notification
     try {

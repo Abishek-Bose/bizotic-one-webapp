@@ -1,0 +1,83 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+const ALLOWED_ACTIONS = ['SUBMITTED', 'REPLY', 'IS_DEPARTMENT', 'NOTICE', 'HEARING', 'DROP', 'OTHER']
+
+export async function GET(_req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin' && user.role !== 'bdm') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    const { id } = await params
+    const entry = await prisma.gstNoticeEntry.findUnique({
+      where: { id },
+      include: { client: { select: { id: true, clientName: true, clientShortCode: true } } },
+    })
+    if (!entry) return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
+    return NextResponse.json({ entry })
+  } catch (err) {
+    console.error('GET /api/gst-notice/[id] error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+export async function PUT(req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+    const { id } = await params
+    const body = await req.json()
+    const existing = await prisma.gstNoticeEntry.findUnique({ where: { id } })
+    if (!existing) return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
+
+    if (body.action && !ALLOWED_ACTIONS.includes(body.action)) {
+      return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
+    }
+
+    const data = {}
+    if (body.clientId !== undefined) data.clientId = body.clientId || null
+    if (body.accountingClientId !== undefined) data.accountingClientId = body.accountingClientId || null
+    if (body.clientName !== undefined) data.clientName = body.clientName
+    if (body.firmName !== undefined) data.firmName = body.firmName || null
+    if (body.gstNo !== undefined) data.gstNo = body.gstNo || null
+    if (body.mobileNo !== undefined) data.mobileNo = body.mobileNo || null
+    if (body.year !== undefined) data.year = parseInt(body.year, 10)
+    if (body.month !== undefined) data.month = body.month || null
+    if (body.noticeDate !== undefined) data.noticeDate = body.noticeDate ? new Date(body.noticeDate) : null
+    if (body.noticeType !== undefined) data.noticeType = body.noticeType || null
+    if (body.lastReplyDate !== undefined) data.lastReplyDate = body.lastReplyDate ? new Date(body.lastReplyDate) : null
+    if (body.action !== undefined) {
+      data.action = body.action
+      data.actionOther = body.action === 'OTHER' ? (body.actionOther || null) : null
+    } else if (body.actionOther !== undefined) {
+      data.actionOther = existing.action === 'OTHER' ? (body.actionOther || null) : null
+    }
+    if (body.notes !== undefined) data.notes = body.notes || null
+
+    const entry = await prisma.gstNoticeEntry.update({ where: { id }, data })
+    return NextResponse.json({ entry })
+  } catch (err) {
+    console.error('PUT /api/gst-notice/[id] error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}
+
+export async function DELETE(_req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+    const { id } = await params
+    await prisma.gstNoticeEntry.delete({ where: { id } })
+    return NextResponse.json({ success: true })
+  } catch (err) {
+    console.error('DELETE /api/gst-notice/[id] error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

@@ -4,7 +4,17 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Plus, Search, Pencil, Trash2 } from 'lucide-react'
 import Pagination from '@/components/Pagination'
+import ExportButton from '@/components/ExportButton'
 import { useToast } from '@/components/Toast'
+
+const EXPORT_COLUMNS = [
+  { label: 'Name', accessor: l => l.name || '' },
+  { label: 'Company', accessor: l => l.company || '' },
+  { label: 'Phone', accessor: l => l.phone || '' },
+  { label: 'Email', accessor: l => l.email || '' },
+  { label: 'Status', accessor: l => l.status || '' },
+  { label: 'Assigned To', accessor: l => l.assignedTo?.name || '' },
+]
 
 const STATUS_BADGE = {
   NEW: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
@@ -60,9 +70,12 @@ export default function LeadsListPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-bold text-[var(--foreground)]">Leads</h1>
-        <Link href="/admin/leads/new" className="flex items-center gap-2 btn btn-primary">
-          <Plus size={16} /> Create Lead
-        </Link>
+        <div className="flex items-center gap-2">
+          <ExportButton columns={EXPORT_COLUMNS} rows={leads} filename="leads" title="Leads Report" />
+          <Link href="/admin/leads/new" className="flex items-center gap-2 btn btn-primary">
+            <Plus size={16} /> Create Lead
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

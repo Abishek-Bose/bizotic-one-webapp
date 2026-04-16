@@ -9,12 +9,16 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 // Per-filing-type behavior. dueDay is the day-of-month the return is due in the
 // month AFTER the filing period (monthly) or AFTER the quarter ends (quarterly).
+// Annual returns (GSTR9 / GSTR9C) are due 31 December of the FY-end calendar year.
 const FILING_CONFIG = {
   GSTR1:           { mode: 'monthly',   dueDay: 11 },
   GSTR1_QRMP:      { mode: 'monthly',   dueDay: 13 },
   GSTR3B:          { mode: 'monthly',   dueDay: 20 },
   GSTR3B_QRMP:     { mode: 'quarterly', dueDay: 23 },
   GST_COMPOSITION: { mode: 'quarterly', dueDay: 20 },
+  GSTR9:           { mode: 'annual',    dueDay: 31, dueMonth: 12 },
+  GSTR9C:          { mode: 'annual',    dueDay: 31, dueMonth: 12 },
+  TDS_GST:         { mode: 'monthly',   dueDay: 10 },
 }
 
 function toMonthInput(d) {
@@ -82,14 +86,36 @@ function generateQuarterOptions(currentValue) {
   return options
 }
 
+// Build annual (financial year) options spanning FY 2017-18 through FY 2049-50.
+// The stored value is the YYYY-04 of the FY's start month (April), so it
+// serialises into the existing `month` field.
+function generateAnnualOptions(currentValue) {
+  const options = []
+  for (let fy = 2017; fy <= 2049; fy++) {
+    const value = `${fy}-04`
+    const label = `FY ${fy}-${String(fy + 1).slice(-2)} (Apr ${fy} – Mar ${fy + 1})`
+    options.push({ value, label })
+  }
+  if (currentValue && !options.find(o => o.value === currentValue)) {
+    options.unshift({ value: currentValue, label: currentValue })
+  }
+  return options
+}
+
 // Compute the fixed due date from the selected month + filing type.
 // Monthly types are due in the month AFTER the filing month.
 // Quarterly types are due in the month AFTER the quarter ends (start month + 3).
+// Annual types (GSTR9 / GSTR9C) are due 31 Dec of the FY-end calendar year.
 function computeDueDate(monthValue, filingType) {
   if (!monthValue) return ''
   const config = FILING_CONFIG[filingType]
   if (!config) return ''
   const [yyyy, mm] = monthValue.split('-').map(Number)
+  if (config.mode === 'annual') {
+    // FY runs Apr-Mar; due Dec 31 of FY-end year. e.g. FY 2025-26 (Apr 2025) → 31 Dec 2026.
+    const fyEndYear = mm <= 3 ? yyyy : yyyy + 1
+    return `${fyEndYear}-${String(config.dueMonth).padStart(2, '0')}-${String(config.dueDay).padStart(2, '0')}`
+  }
   const offset = config.mode === 'quarterly' ? 3 : 1
   let dueMonth = mm + offset
   let dueYear = yyyy
@@ -100,9 +126,13 @@ function computeDueDate(monthValue, filingType) {
   return `${dueYear}-${String(dueMonth).padStart(2, '0')}-${String(config.dueDay).padStart(2, '0')}`
 }
 
+// Note: all accounting sections (GST Filings, GST Suspend, GST Notice, TDS-GST,
+// etc.) source their client dropdown from the Accounting Client list.
 export default function GstFilingFormModal({ open, onClose, filingType, editing, onSaved }) {
   const config = FILING_CONFIG[filingType]
-  const isQuarterly = config?.mode === 'quarterly'
+  const mode = config?.mode || 'monthly'
+  const isQuarterly = mode === 'quarterly'
+  const isAnnual = mode === 'annual'
 
   const [clients, setClients] = useState([])
   const [form, setForm] = useState({
@@ -122,9 +152,10 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
 
   // Compute the period dropdown options from the filing type + the existing month value (if editing)
   const periodOptions = useMemo(() => {
-    return isQuarterly ? generateQuarterOptions(form.month) : generateMonthOptions(form.month)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isQuarterly, form.month])
+    if (isAnnual) return generateAnnualOptions(form.month)
+    if (isQuarterly) return generateQuarterOptions(form.month)
+    return generateMonthOptions(form.month)
+  }, [isAnnual, isQuarterly, form.month])
 
   // Whenever month or filingType changes, re-derive the due date so it stays "fixed".
   useEffect(() => {
@@ -138,14 +169,14 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
 
   useEffect(() => {
     if (!open) return
-    fetch('/api/clients?limit=500').then(r => r.json()).then(d => setClients(d.clients || []))
+    fetch('/api/accounting-clients?limit=500').then(r => r.json()).then(d => setClients(d.clients || []))
   }, [open])
 
   useEffect(() => {
     if (!open) return
     if (editing) {
       setForm({
-        clientId: editing.clientId || '',
+        clientId: editing.accountingClientId || editing.clientId || '',
         clientName: editing.clientName || '',
         firmName: editing.firmName || '',
         gstNo: editing.gstNo || '',
@@ -173,7 +204,7 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
     setError('')
   }, [open, editing])
 
-  // Auto-fill from selected client
+  // Auto-fill from the selected accounting client (including gstDetail for firmName).
   function handleClientPick(clientId) {
     if (!clientId) {
       setForm(f => ({ ...f, clientId: '' }))
@@ -185,6 +216,7 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
       ...f,
       clientId,
       clientName: f.clientName || client.clientName || '',
+      firmName: f.firmName || client.gstDetail?.firmName || '',
       gstNo: f.gstNo || client.gstin || '',
       mobileNo: f.mobileNo || client.phone || '',
     }))
@@ -202,6 +234,11 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
       const url = editing ? `/api/gst-filings/${editing.id}` : '/api/gst-filings'
       const method = editing ? 'PUT' : 'POST'
       const payload = { ...form, filingType }
+      // clientId here refers to an AccountingClient — map it to the correct field.
+      if (form.clientId) {
+        payload.accountingClientId = form.clientId
+        delete payload.clientId
+      }
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
@@ -292,7 +329,7 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">
-                {isQuarterly ? 'Quarter *' : 'Month *'}
+                {isAnnual ? 'Financial Year *' : isQuarterly ? 'Quarter *' : 'Month *'}
               </label>
               <select
                 required
@@ -300,7 +337,7 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
                 onChange={e => setForm({ ...form, month: e.target.value })}
                 className="form-input w-full"
               >
-                <option value="">{isQuarterly ? 'Select quarter' : 'Select month'}</option>
+                <option value="">{isAnnual ? 'Select FY' : isQuarterly ? 'Select quarter' : 'Select month'}</option>
                 {periodOptions.map(o => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
@@ -308,7 +345,13 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">
-                Due Date <span className="text-[10px] font-normal opacity-70">(auto, {config?.dueDay ? `${config.dueDay}${nth(config.dueDay)} of ${isQuarterly ? 'month after quarter' : 'next month'}` : 'fixed'})</span>
+                Due Date <span className="text-[10px] font-normal opacity-70">(auto, {
+                  isAnnual
+                    ? '31st Dec of FY-end year'
+                    : config?.dueDay
+                      ? `${config.dueDay}${nth(config.dueDay)} of ${isQuarterly ? 'month after quarter' : 'next month'}`
+                      : 'fixed'
+                })</span>
               </label>
               <input
                 type="date"
