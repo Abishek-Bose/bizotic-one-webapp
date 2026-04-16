@@ -131,6 +131,13 @@ enum LoginAttemptResult {
   INACTIVE
 }
 
+enum HolidayType {
+  GAZETTED
+  RESTRICTED
+  COMPANY
+  OPTIONAL
+}
+
 model User {
   id              String           @id @default(cuid())
   name            String
@@ -689,6 +696,23 @@ model WfhRequest {
 
   @@index([userId, status])
   @@index([status, startDate, endDate])
+}
+
+model Holiday {
+  id          String      @id @default(cuid())
+  name        String
+  date        DateTime
+  endDate     DateTime?
+  type        HolidayType @default(GAZETTED)
+  locations   String[]
+  isActive    Boolean     @default(true)
+  notes       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([name, date])
+  @@index([date])
+  @@index([type, isActive])
 }
 
 // Audit row for every login attempt — populated by the gate in /api/auth/login.

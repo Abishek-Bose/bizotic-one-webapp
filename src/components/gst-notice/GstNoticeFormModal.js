@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { X } from 'lucide-react'
+import Alert from '@/components/Alert'
 
 const ACTIONS = [
   { value: 'SUBMITTED', label: 'Submitted' },
@@ -160,11 +161,7 @@ export default function GstNoticeFormModal({ open, onClose, editing, onSaved }) 
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
-          {error && (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
-              {error}
-            </p>
-          )}
+          {error && <Alert variant="danger">{error}</Alert>}
 
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Link Existing Client (optional — auto-fills fields)</label>

@@ -62,6 +62,7 @@ const adminSections = [
       { href: '/admin/time-logs', label: 'Time Logs', icon: Clock },
       { href: '/admin/leave-requests', label: 'Leave Requests', icon: CalendarOff },
       { href: '/admin/wfh-requests', label: 'WFH Requests', icon: Home },
+      { href: '/admin/holidays', label: 'Holidays', icon: Calendar },
       { href: '/admin/profile-requests', label: 'Profile Requests', icon: ClipboardCheck },
     ],
   },

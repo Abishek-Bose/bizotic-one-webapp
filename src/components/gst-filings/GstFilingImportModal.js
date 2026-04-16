@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { X, Upload, FileSpreadsheet, AlertCircle, CheckCircle } from 'lucide-react'
+import Alert from '@/components/Alert'
 
 export default function GstFilingImportModal({ open, onClose, filingType, onImported }) {
   const [file, setFile] = useState(null)
@@ -89,11 +90,7 @@ export default function GstFilingImportModal({ open, onClose, filingType, onImpo
             </p>
           </div>
 
-          {error && (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
-              {error}
-            </p>
-          )}
+          {error && <Alert variant="danger">{error}</Alert>}
 
           {result && result.imported > 0 && (
             <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400">
@@ -123,10 +120,10 @@ export default function GstFilingImportModal({ open, onClose, filingType, onImpo
           )}
 
           {result && result.unsupportedTypes && result.unsupportedTypes.length > 0 && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
+            <Alert variant="warning" className="text-xs">
               <strong>Skipped unsupported return types:</strong> {result.unsupportedTypes.join(', ')}.
               <span className="opacity-80"> Add these as new GST sections if you want to track them.</span>
-            </div>
+            </Alert>
           )}
 
           {result && result.errors && result.errors.length > 0 && (

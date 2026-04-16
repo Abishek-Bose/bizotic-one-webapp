@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { SkeletonTable } from '@/components/Skeleton'
+import { SkeletonTableCard } from '@/components/Skeleton'
 
 const STATUS_BADGE = {
   ASSIGNED: { label: 'Assigned', cls: 'badge-info' },
@@ -35,7 +35,7 @@ export default function RecentTasks() {
       </div>
 
       {loading ? (
-        <SkeletonTable rows={5} cols={6} />
+        <SkeletonTableCard rows={5} cols={6} />
       ) : tasks.length === 0 ? (
         <p className="text-sm text-center py-6" style={{ color: 'var(--gray-500)' }}>No tasks yet</p>
       ) : (

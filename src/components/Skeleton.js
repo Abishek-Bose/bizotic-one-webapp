@@ -13,21 +13,44 @@ export function SkeletonCard() {
   )
 }
 
+// Emits a fragment of <tr> rows — the only valid children of <tbody> per HTML
+// spec. Callers must place this inside a <tbody>. For a standalone (no parent
+// table) skeleton, use <SkeletonTableCard /> instead.
 export function SkeletonTable({ rows = 5, cols = 4 }) {
   return (
-    <div className="animate-pulse table-container">
-      <div className="table-header px-4 py-3 flex gap-8">
-        {Array.from({ length: cols }).map((_, i) => (
-          <div key={i} className="h-3 w-24 rounded" style={{ background: 'var(--gray-100)' }} />
-        ))}
-      </div>
+    <>
       {Array.from({ length: rows }).map((_, r) => (
-        <div key={r} className="px-4 py-3.5 flex gap-8" style={{ borderBottom: '1px solid var(--table-border)' }}>
+        <tr key={r} className="animate-pulse" style={{ borderBottom: '1px solid var(--table-border)' }}>
           {Array.from({ length: cols }).map((_, c) => (
-            <div key={c} className="h-3 w-24 rounded" style={{ background: 'var(--gray-100)', opacity: 0.6 }} />
+            <td key={c} className="px-4 py-3.5">
+              <div className="h-3 w-24 rounded" style={{ background: 'var(--gray-100)', opacity: 0.6 }} />
+            </td>
           ))}
-        </div>
+        </tr>
       ))}
+    </>
+  )
+}
+
+// Standalone skeleton that includes its own <table>/<thead>/<tbody> — for use
+// as a loading placeholder before any real table has been rendered.
+export function SkeletonTableCard({ rows = 5, cols = 4 }) {
+  return (
+    <div className="card overflow-hidden">
+      <table className="w-full">
+        <thead>
+          <tr className="table-header">
+            {Array.from({ length: cols }).map((_, i) => (
+              <th key={i} className="px-4 py-3 text-left">
+                <div className="h-3 w-24 rounded" style={{ background: 'var(--gray-100)' }} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <SkeletonTable rows={rows} cols={cols} />
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -52,7 +75,7 @@ export function SkeletonPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
       </div>
-      <SkeletonTable />
+      <SkeletonTableCard />
     </div>
   )
 }

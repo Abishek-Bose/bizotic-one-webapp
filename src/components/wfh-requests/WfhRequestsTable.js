@@ -145,14 +145,14 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                {isAdmin && <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Employee</th>}
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">From</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">To</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Days</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Reason</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Status</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Reviewed By</th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Actions</th>
+                {isAdmin && <th className="px-4 py-3 text-left">Employee</th>}
+                <th className="px-4 py-3 text-left">From</th>
+                <th className="px-4 py-3 text-left">To</th>
+                <th className="px-4 py-3 text-left">Days</th>
+                <th className="px-4 py-3 text-left">Reason</th>
+                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-left">Reviewed By</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>

@@ -46,7 +46,7 @@ export default function DataTableCard({
               {columns.map(col => (
                 <th
                   key={col.key}
-                  className={`px-5 py-3 text-xs font-medium uppercase tracking-wider text-[var(--gray-500)] ${col.align === 'right' ? 'text-right' : 'text-left'}`}
+                  className={`px-5 py-3 ${col.align === 'right' ? 'text-right' : 'text-left'}`}
                 >
                   {col.label}
                 </th>

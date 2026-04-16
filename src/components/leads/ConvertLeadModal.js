@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { X } from 'lucide-react'
+import Alert from '@/components/Alert'
 
 export default function ConvertLeadModal({ open, onClose, leadId, onConverted }) {
   const [bdms, setBdms] = useState([])
@@ -70,11 +71,7 @@ export default function ConvertLeadModal({ open, onClose, leadId, onConverted })
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
-          {error && (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
-              {error}
-            </p>
-          )}
+          {error && <Alert variant="danger">{error}</Alert>}
 
           <div>
             <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client Short Code *</label>

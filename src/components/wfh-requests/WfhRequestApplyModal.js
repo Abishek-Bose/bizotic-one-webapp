@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
+import Alert from '@/components/Alert'
 
 export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
   const [form, setForm] = useState({ startDate: '', endDate: '', reason: '' })
@@ -59,11 +60,7 @@ export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
-          {error && (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
-              {error}
-            </p>
-          )}
+          {error && <Alert variant="danger">{error}</Alert>}
 
           <div className="grid grid-cols-2 gap-4">
             <div>

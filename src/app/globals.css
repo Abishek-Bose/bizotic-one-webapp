@@ -79,10 +79,10 @@
   --menu-text-hover: #1F2020;
   --menu-active-bg: #fce9e6;
 
-  /* — Table — */
-  --table-header-bg: #F7F8F9;
-  --table-row-hover: #fce9e6;
-  --table-border: #E8E8E8;
+  /* — Table (matched to reference CRM tables-basic.html) — */
+  --table-header-bg: #F8F9FA;
+  --table-row-hover: #F9FAFB;
+  --table-border: #E2E8F0;
 
   /* — Gradients — */
   --linear-gradient: linear-gradient(180deg, #E41F07 0%, #FFA201 100%);
@@ -539,10 +539,12 @@ h1, h2, h3, h4, h5, h6 {
 .table-header th,
 .table-header td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--gray-500);
+  color: var(--foreground);
   text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
@@ -561,37 +563,87 @@ h1, h2, h3, h4, h5, h6 {
 
 .table-row td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--foreground);
   vertical-align: middle;
+}
+
+/* Bootstrap-style .table-responsive — any table inside an .overflow-x-auto
+   wrapper (whether the wrapper is the .card itself or nested inside one)
+   takes its natural content width so the wrapper scrolls horizontally on
+   narrow viewports instead of collapsing columns. */
+.overflow-x-auto > table {
+  min-width: max-content;
+  width: 100%;
+}
+
+/* Keep row cells single-line so the table grows wider than the viewport
+   instead of wrapping text. Opt out on specific cells with `whitespace-normal`
+   or a max-width + truncate pattern. */
+.overflow-x-auto > table th,
+.overflow-x-auto > table td {
+  white-space: nowrap;
 }
 
 /* ═══════════════════════════════════════════════
    Dropdown / Popover
    ═══════════════════════════════════════════════ */
 
+/* Dropdown styling matched to CRMS by DreamsTechnologies reference
+   (ui-dropdowns.html). Menu panel is inset padded so items sit inside
+   with rounded hover surfaces; dividers and headers supported. */
 .dropdown-menu {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: var(--card-radius);
-  box-shadow: var(--card-shadow-lg);
-  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: 0 4px 4px 0 rgba(0, 0, 0, 0.05);
+  padding: 4px;
+  min-width: 10rem;
+  font-size: 14px;
 }
 
 .dropdown-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 6px 14px;
+  border-radius: 6px;
   font-size: 14px;
-  color: var(--foreground);
-  transition: all 0.1s ease;
+  font-weight: 400;
+  color: var(--gray-500);
+  transition: background 0.15s ease, color 0.15s ease;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.dropdown-item:hover {
-  background: var(--primary-light);
-  color: var(--primary);
+.dropdown-item:hover,
+.dropdown-item:focus,
+.dropdown-item.active,
+.dropdown-item[aria-current='true'] {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dropdown-item:disabled,
+.dropdown-item[disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.dropdown-divider {
+  height: 0;
+  margin: 4px -4px;
+  border-top: 1px solid var(--card-border);
+}
+
+.dropdown-header {
+  display: block;
+  padding: 8px 14px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 /* ═══════════════════════════════════════════════

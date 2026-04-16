@@ -127,17 +127,17 @@ export default function GstNoticeTable({ title = 'GST Notice' }) {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Client Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Firm Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">GST No.</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Mobile No.</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Year</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Month</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Notice Date</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Notice Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Last Date of Reply</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Action</th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Edit</th>
+                <th className="px-4 py-3 text-left">Client Name</th>
+                <th className="px-4 py-3 text-left">Firm Name</th>
+                <th className="px-4 py-3 text-left">GST No.</th>
+                <th className="px-4 py-3 text-left">Mobile No.</th>
+                <th className="px-4 py-3 text-left">Year</th>
+                <th className="px-4 py-3 text-left">Month</th>
+                <th className="px-4 py-3 text-left">Notice Date</th>
+                <th className="px-4 py-3 text-left">Notice Type</th>
+                <th className="px-4 py-3 text-left">Last Date of Reply</th>
+                <th className="px-4 py-3 text-left">Action</th>
+                <th className="px-4 py-3 text-right">Edit</th>
               </tr>
             </thead>
             <tbody>

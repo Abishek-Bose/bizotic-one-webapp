@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, CheckCircle2, XCircle, Ban } from 'lucide-react'
+import { Plus, CheckCircle2, XCircle, Ban, CalendarCheck, Clock, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import LeaveRequestApplyModal from './LeaveRequestApplyModal'
@@ -43,9 +43,23 @@ export default function LeaveRequestsTable({ mode = 'employee', title = 'Leave R
   const [showApply, setShowApply] = useState(false)
   const [decisionFor, setDecisionFor] = useState(null) // { request, action: 'APPROVED'|'REJECTED' }
   const [decisionNote, setDecisionNote] = useState('')
+  const [summary, setSummary] = useState(null)
+  const [summaryWindow, setSummaryWindow] = useState('last15') // 'last15' | 'last30'
   const toast = useToast()
 
   const isAdmin = mode === 'admin'
+
+  const fetchSummary = useCallback(async () => {
+    if (!isAdmin) return
+    try {
+      const res = await fetch('/api/leave-requests/summary')
+      if (!res.ok) return
+      const data = await res.json()
+      setSummary(data)
+    } catch { /* silent */ }
+  }, [isAdmin])
+
+  useEffect(() => { fetchSummary() }, [fetchSummary])
 
   const fetchRequests = useCallback(async () => {
     setLoading(true)
@@ -97,6 +111,7 @@ export default function LeaveRequestsTable({ mode = 'employee', title = 'Leave R
       setDecisionFor(null)
       setDecisionNote('')
       fetchRequests()
+      fetchSummary()
     } else {
       const d = await res.json().catch(() => ({}))
       toast.error(d.error || 'Failed to update')
@@ -114,6 +129,98 @@ export default function LeaveRequestsTable({ mode = 'employee', title = 'Leave R
         )}
       </div>
 
+      {isAdmin && summary && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="card p-4">
+              <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mb-1">
+                <CheckCircle2 size={16} />
+                <span className="text-xs font-medium uppercase tracking-wide">Approved</span>
+              </div>
+              <p className="text-2xl font-bold text-[var(--foreground)]">{summary.totals.approved}</p>
+              <p className="text-xs text-[var(--gray-500)] mt-0.5">{summary.approvalRate}% approval rate</p>
+            </div>
+            <div className="card p-4">
+              <div className="flex items-center gap-2 text-red-500 dark:text-red-400 mb-1">
+                <XCircle size={16} />
+                <span className="text-xs font-medium uppercase tracking-wide">Rejected</span>
+              </div>
+              <p className="text-2xl font-bold text-[var(--foreground)]">{summary.totals.rejected}</p>
+              <p className="text-xs text-[var(--gray-500)] mt-0.5">{summary.rejectionRate}% rejection rate</p>
+            </div>
+            <div className="card p-4">
+              <div className="flex items-center gap-2 text-[var(--primary)] mb-1">
+                <CalendarCheck size={16} />
+                <span className="text-xs font-medium uppercase tracking-wide">Total Requests</span>
+              </div>
+              <p className="text-2xl font-bold text-[var(--foreground)]">{summary.totals.total}</p>
+              <p className="text-xs text-[var(--gray-500)] mt-0.5 flex items-center gap-1">
+                {summary.trendPct >= 0 ? (
+                  <TrendingUp size={12} className="text-green-600 dark:text-green-400" />
+                ) : (
+                  <TrendingDown size={12} className="text-red-500 dark:text-red-400" />
+                )}
+                {summary.trendPct > 0 ? '+' : ''}{summary.trendPct}% this month
+              </p>
+            </div>
+            <div className="card p-4">
+              <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400 mb-1">
+                <Clock size={16} />
+                <span className="text-xs font-medium uppercase tracking-wide">Pending</span>
+              </div>
+              <p className="text-2xl font-bold text-[var(--foreground)]">{summary.totals.pending}</p>
+              <p className="text-xs text-amber-600 dark:text-amber-300 mt-0.5 flex items-center gap-1">
+                {summary.totals.pending > 0 && <AlertTriangle size={12} />}
+                {summary.totals.pending > 0 ? 'Action required' : 'All caught up'}
+              </p>
+            </div>
+          </div>
+
+          <div className="card p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold text-[var(--foreground)]">Pipeline</h2>
+              <div className="flex items-center gap-1 rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-0.5 text-xs">
+                <button
+                  onClick={() => setSummaryWindow('last15')}
+                  className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                    summaryWindow === 'last15'
+                      ? 'bg-[var(--card-bg)] text-[var(--foreground)] shadow-sm'
+                      : 'text-[var(--gray-500)] hover:text-[var(--foreground)]'
+                  }`}
+                >
+                  Last 15 days
+                </button>
+                <button
+                  onClick={() => setSummaryWindow('last30')}
+                  className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                    summaryWindow === 'last30'
+                      ? 'bg-[var(--card-bg)] text-[var(--foreground)] shadow-sm'
+                      : 'text-[var(--gray-500)] hover:text-[var(--foreground)]'
+                  }`}
+                >
+                  Last 30 days
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { label: 'Approved', key: 'approved', color: 'text-green-600 dark:text-green-400' },
+                { label: 'Pending', key: 'pending', color: 'text-amber-500 dark:text-amber-400' },
+                { label: 'Rejected', key: 'rejected', color: 'text-red-500 dark:text-red-400' },
+                { label: 'Total', key: 'total', color: 'text-[var(--primary)]' },
+              ].map(item => (
+                <div key={item.key} className="rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2.5">
+                  <div className={`text-[10px] font-medium uppercase tracking-wide ${item.color}`}>{item.label}</div>
+                  <div className="text-xl font-bold text-[var(--foreground)] mt-0.5">
+                    {summary.windows[summaryWindow][item.key]}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="form-input">
           {STATUSES.map(s => <option key={s} value={s}>{s || 'All Statuses'}</option>)}
@@ -125,15 +232,15 @@ export default function LeaveRequestsTable({ mode = 'employee', title = 'Leave R
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                {isAdmin && <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Employee</th>}
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">From</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">To</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Days</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Reason</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Status</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Reviewed By</th>
-                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">Actions</th>
+                {isAdmin && <th className="px-4 py-3 text-left">Employee</th>}
+                <th className="px-4 py-3 text-left">Type</th>
+                <th className="px-4 py-3 text-left">From</th>
+                <th className="px-4 py-3 text-left">To</th>
+                <th className="px-4 py-3 text-left">Days</th>
+                <th className="px-4 py-3 text-left">Reason</th>
+                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-left">Reviewed By</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>

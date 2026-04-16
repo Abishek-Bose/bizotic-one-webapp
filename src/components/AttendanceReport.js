@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, UserCheck, UserX, Clock, CalendarDays, Timer, Hourglass, AlarmClock, Pencil, X, Check } from 'lucide-react'
+import { ChevronLeft, ChevronRight, UserCheck, UserX, Clock, CalendarDays, Timer, Hourglass, AlarmClock, Pencil, X, Check, Users, Plane } from 'lucide-react'
 import { useToast } from '@/components/Toast'
-import { SkeletonTable } from '@/components/Skeleton'
+import { SkeletonTable, SkeletonTableCard } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 
@@ -45,6 +45,73 @@ function formatHours(h) {
   return `${hrs}h ${mins}m`
 }
 
+// Reference design — pastel tile bg, solid icon box in the corner, bold value,
+// pill chip for the rate. Decorative circle bleeds out via overflow-hidden.
+const TILE_TONES = {
+  green:  { bg: 'bg-[#e8f9e8] dark:bg-green-950/40',  icon: 'bg-[#1ABE17]', chipBg: 'bg-[#1ABE17]/10',  chipText: 'text-[#1ABE17]',  deco: 'bg-[#1ABE17]/15' },
+  blue:   { bg: 'bg-[#eaf2fd] dark:bg-blue-950/40',   icon: 'bg-[#2F80ED]', chipBg: 'bg-[#2F80ED]/10',  chipText: 'text-[#2F80ED]',  deco: 'bg-[#2F80ED]/15' },
+  red:    { bg: 'bg-[#fde9e9] dark:bg-red-950/40',    icon: 'bg-[#EF1E1E]', chipBg: 'bg-[#EF1E1E]/10',  chipText: 'text-[#EF1E1E]',  deco: 'bg-[#EF1E1E]/15' },
+  orange: { bg: 'bg-[#FFF0EB] dark:bg-orange-950/40', icon: 'bg-[#EF5E25]', chipBg: 'bg-[#EF5E25]/10',  chipText: 'text-[#EF5E25]',  deco: 'bg-[#EF5E25]/15' },
+}
+
+// 32px circular avatar matching the reference — image if available, otherwise
+// a coloured initials bubble derived from the name so the column never shows a
+// broken image icon.
+function UserAvatar({ name, src, size = 32 }) {
+  const initials = (name || '?')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(w => w[0]?.toUpperCase())
+    .join('') || '?'
+  // Stable pastel from the name — keeps the same colour across renders.
+  const hue = Array.from(name || '?').reduce((a, c) => (a + c.charCodeAt(0)) % 360, 0)
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={name || ''}
+        width={size}
+        height={size}
+        className="rounded-full border border-[var(--card-border)] object-cover shrink-0"
+        style={{ width: size, height: size }}
+      />
+    )
+  }
+  return (
+    <span
+      className="inline-flex items-center justify-center rounded-full border border-[var(--card-border)] text-xs font-semibold shrink-0"
+      style={{
+        width: size,
+        height: size,
+        background: `hsl(${hue}, 70%, 90%)`,
+        color: `hsl(${hue}, 55%, 30%)`,
+      }}
+      aria-hidden="true"
+    >
+      {initials}
+    </span>
+  )
+}
+
+function SnapshotTile({ label, value, chip, Icon, tone }) {
+  const t = TILE_TONES[tone] || TILE_TONES.blue
+  return (
+    <div className={`relative overflow-hidden rounded-xl ${t.bg} p-5 min-h-[130px]`}>
+      <span className={`absolute -top-6 -right-6 h-24 w-24 rounded-full ${t.deco} pointer-events-none`} aria-hidden="true" />
+      <div className={`relative inline-flex h-10 w-10 items-center justify-center rounded-lg ${t.icon} text-white shadow-sm`}>
+        <Icon size={18} />
+      </div>
+      <p className="relative mt-4 text-3xl font-bold text-slate-900 dark:text-slate-50">{value}</p>
+      <div className="relative mt-1 flex items-center justify-between">
+        <span className="text-xs text-slate-600 dark:text-slate-300">{label}</span>
+        <span className={`rounded-full ${t.chipBg} ${t.chipText} px-2 py-0.5 text-[10px] font-semibold`}>{chip}</span>
+      </div>
+    </div>
+  )
+}
+
 const EXPORT_COLUMNS = [
   { label: 'Date', accessor: r => formatDate(r.date) },
   { label: 'Day', accessor: r => formatDayName(r.date) },
@@ -72,6 +139,7 @@ export default function AttendanceReport() {
   const [editRecord, setEditRecord] = useState(null)
   const [editForm, setEditForm] = useState({ checkIn: '', checkOut: '', status: '', notes: '' })
   const [editSaving, setEditSaving] = useState(false)
+  const [todaySnapshot, setTodaySnapshot] = useState(null)
   const toast = useToast()
 
   useEffect(() => {
@@ -84,6 +152,10 @@ export default function AttendanceReport() {
           fetch('/api/users?limit=200')
             .then(r => r.json())
             .then(d => setUsers(d.users || []))
+            .catch(() => {})
+          fetch('/api/attendance/today-summary')
+            .then(r => r.ok ? r.json() : null)
+            .then(d => { if (d) setTodaySnapshot(d) })
             .catch(() => {})
         }
       })
@@ -178,12 +250,12 @@ export default function AttendanceReport() {
             <div key={i} className="h-20 flex-1 rounded-xl bg-[var(--background)] animate-pulse" />
           ))}
         </div>
-        <SkeletonTable rows={10} cols={8} />
+        <SkeletonTableCard rows={10} cols={8} />
       </div>
     )
   }
 
-  const colCount = isAdmin ? 11 : 9
+  const colCount = isAdmin ? 12 : 10
 
   return (
     <div className="space-y-6">
@@ -221,6 +293,40 @@ export default function AttendanceReport() {
           )}
         </div>
       </div>
+
+      {/* Today Snapshot (admin only) */}
+      {isAdmin && todaySnapshot && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <SnapshotTile
+            label="Total Employees"
+            value={todaySnapshot.totalEmployees}
+            chip="Active"
+            Icon={Users}
+            tone="green"
+          />
+          <SnapshotTile
+            label="Present Today"
+            value={todaySnapshot.presentToday}
+            chip={`${todaySnapshot.rates.present}%`}
+            Icon={UserCheck}
+            tone="blue"
+          />
+          <SnapshotTile
+            label="Absent Today"
+            value={todaySnapshot.absentToday}
+            chip={`${todaySnapshot.rates.absent}%`}
+            Icon={UserX}
+            tone="red"
+          />
+          <SnapshotTile
+            label="On Leave Today"
+            value={todaySnapshot.onLeaveToday}
+            chip={`${todaySnapshot.rates.onLeave}%`}
+            Icon={Plane}
+            tone="orange"
+          />
+        </div>
+      )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
@@ -278,19 +384,20 @@ export default function AttendanceReport() {
 
       {/* Table */}
       <div className="overflow-x-auto card">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-max text-sm whitespace-nowrap">
           <thead>
             <tr className="border-b border-[var(--card-border)] bg-[var(--background)]/50">
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Date</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Day</th>
-              {isAdmin && <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">User</th>}
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Check In</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Check Out</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Working Hours</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Overtime</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Late</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)]">Status</th>
-              {isAdmin && <th className="px-4 py-3 text-right font-medium text-[var(--gray-500)]">Actions</th>}
+              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Date</th>
+              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Day</th>
+              {isAdmin && <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">User</th>}
+              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Check In</th>
+              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Check Out</th>
+              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Working Hours</th>
+              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Overtime</th>
+              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Late</th>
+              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Status</th>
+              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Remarks</th>
+              {isAdmin && <th className="px-4 py-3 text-right font-medium text-[var(--gray-500)] whitespace-nowrap">Actions</th>}
             </tr>
           </thead>
           <tbody>
@@ -300,7 +407,14 @@ export default function AttendanceReport() {
                 <tr key={r.id} className="border-b border-[var(--table-border)] last:border-0">
                   <td className="px-4 py-3 font-medium text-[var(--foreground)]">{formatDate(r.date)}</td>
                   <td className="px-4 py-3 text-[var(--gray-500)]">{formatDayName(r.date)}</td>
-                  {isAdmin && <td className="px-4 py-3 text-[var(--foreground)]">{r.user?.name}</td>}
+                  {isAdmin && (
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <UserAvatar name={r.user?.name} src={r.user?.profilePicture} />
+                        <span className="font-medium text-[var(--foreground)]">{r.user?.name || '—'}</span>
+                      </div>
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-[var(--gray-500)] tabular-nums">{formatTime(r.checkIn)}</td>
                   <td className="px-4 py-3 text-[var(--gray-500)] tabular-nums">{formatTime(r.checkOut)}</td>
                   <td className="px-4 py-3 tabular-nums">
@@ -325,14 +439,12 @@ export default function AttendanceReport() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[r.status] || 'bg-[var(--background)] text-[var(--gray-500)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)]'}`}>
-                        {r.status === 'HALF_DAY' ? 'Half Day' : r.status.charAt(0) + r.status.slice(1).toLowerCase()}
-                      </span>
-                      {r.notes && (
-                        <span className="text-[10px] text-[var(--gray-500)] italic truncate max-w-[80px]" title={r.notes}>{r.notes}</span>
-                      )}
-                    </div>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[r.status] || 'bg-[var(--background)] text-[var(--gray-500)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)]'}`}>
+                      {r.status === 'HALF_DAY' ? 'Half Day' : r.status.charAt(0) + r.status.slice(1).toLowerCase()}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-[var(--gray-500)] max-w-[200px] truncate" title={r.notes || ''}>
+                    {r.notes || '—'}
                   </td>
                   {isAdmin && (
                     <td className="px-4 py-3 text-right">
