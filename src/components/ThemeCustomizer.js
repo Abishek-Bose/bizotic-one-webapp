@@ -87,8 +87,8 @@ function applyCustomizations(settings) {
     root.style.removeProperty('--primary-rgb')
   }
 
-  // Sidebar — clear inline bg so CSS variable cascade takes effect (respects dark mode)
-  document.querySelectorAll('[data-sidebar]').forEach(el => { el.style.background = '' })
+  // Sidebar — restore to CSS variable (not empty string, which strips React's inline style)
+  document.querySelectorAll('[data-sidebar]').forEach(el => { el.style.background = 'var(--sidebar-bg)' })
   if (settings.sidebarGradient) {
     document.querySelectorAll('[data-sidebar]').forEach(el => {
       el.style.background = settings.sidebarGradient
@@ -113,8 +113,8 @@ function applyCustomizations(settings) {
     root.style.removeProperty('--sidebar-text-dim')
   }
 
-  // Topbar — clear inline bg so CSS variable cascade takes effect (respects dark mode)
-  document.querySelectorAll('[data-topbar]').forEach(el => { el.style.background = '' })
+  // Topbar — restore to CSS variable (not empty string, which strips React's inline style)
+  document.querySelectorAll('[data-topbar]').forEach(el => { el.style.background = 'var(--topbar-bg, var(--card-bg))' })
   if (settings.topbarGradient) {
     document.querySelectorAll('[data-topbar]').forEach(el => {
       el.style.background = settings.topbarGradient
@@ -138,8 +138,8 @@ function clearAllOverrides() {
   ;['--primary', '--primary-hover', '--primary-light', '--primary-rgb',
     '--sidebar-bg', '--topbar-bg', '--sidebar-text', '--sidebar-text-dim'
   ].forEach(p => root.style.removeProperty(p))
-  document.querySelectorAll('[data-sidebar]').forEach(el => { el.style.background = '' })
-  document.querySelectorAll('[data-topbar]').forEach(el => { el.style.background = '' })
+  document.querySelectorAll('[data-sidebar]').forEach(el => { el.style.background = 'var(--sidebar-bg)' })
+  document.querySelectorAll('[data-topbar]').forEach(el => { el.style.background = 'var(--topbar-bg, var(--card-bg))' })
 }
 
 // ── UI Sub-components ──
