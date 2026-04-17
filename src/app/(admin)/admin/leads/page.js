@@ -10,6 +10,8 @@ import PageHeader from '@/components/PageHeader'
 import AvatarCell from '@/components/AvatarCell'
 import RowActions from '@/components/RowActions'
 import FilterPills from '@/components/FilterPills'
+import SortableHeader from '@/components/SortableHeader'
+import InlineStatusSelect from '@/components/InlineStatusSelect'
 
 const EXPORT_COLUMNS = [
   { label: 'Name', accessor: l => l.name || '' },
@@ -39,6 +41,7 @@ export default function LeadsListPage() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [sort, setSort] = useState({ field: '', dir: '' })
   const toast = useToast()
 
   async function fetchLeads() {
@@ -47,6 +50,7 @@ export default function LeadsListPage() {
       const params = new URLSearchParams({ page: String(page), limit: '15' })
       if (status) params.set('status', status)
       if (search) params.set('search', search)
+      if (sort.field) { params.set('sortBy', sort.field); params.set('sortDir', sort.dir || 'asc') }
       const res = await fetch(`/api/leads?${params}`)
       const data = await res.json()
       setLeads(data.leads || [])
@@ -56,7 +60,7 @@ export default function LeadsListPage() {
     }
   }
 
-  useEffect(() => { fetchLeads() }, [page, status, search])
+  useEffect(() => { fetchLeads() }, [page, status, search, sort])
   useEffect(() => { setPage(1) }, [status, search])
 
   async function handleDelete(id) {
@@ -101,8 +105,8 @@ export default function LeadsListPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left">Name</th>
-                <th className="px-4 py-3 text-left">Company</th>
+                <SortableHeader label="Name" field="name" sort={sort} onSort={setSort} />
+                <SortableHeader label="Company" field="company" sort={sort} onSort={setSort} />
                 <th className="px-4 py-3 text-left">Phone</th>
                 <th className="px-4 py-3 text-left">Email</th>
                 <th className="px-4 py-3 text-left">Status</th>
@@ -135,9 +139,23 @@ export default function LeadsListPage() {
                     <td className="px-4 py-3 text-[var(--gray-500)]">{l.phone || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{l.email || '—'}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[l.status] || ''}`}>
-                        {l.status}
-                      </span>
+                      <InlineStatusSelect
+                        value={l.status}
+                        options={STATUSES.filter(Boolean).map(s => ({
+                          value: s,
+                          label: s,
+                          className: STATUS_BADGE[s] || '',
+                        }))}
+                        onChange={async (newStatus) => {
+                          const res = await fetch(`/api/leads/${l.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ status: newStatus }),
+                          })
+                          if (res.ok) { toast.success('Status updated'); fetchLeads() }
+                          else toast.error('Failed to update')
+                        }}
+                      />
                     </td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{l.assignedTo?.name || '—'}</td>
                     <td className="px-4 py-3 text-right">

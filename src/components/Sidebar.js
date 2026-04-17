@@ -286,7 +286,7 @@ function SubSectionLink({ child, pathname, cActive, subChildActive }) {
 
 // ── Sidebar Link (supports children for expandable sub-menus) ──
 
-function SidebarLink({ link, pathname }) {
+function SidebarLink({ link, pathname, badgeCount = 0 }) {
   const active = pathname === link.href || pathname.startsWith(link.href + '/')
   const hasChildren = link.children && link.children.length > 0
   const childActive = hasChildren && link.children.some(c => pathname === c.href || pathname.startsWith(c.href + '/'))
@@ -430,14 +430,30 @@ function SidebarLink({ link, pathname }) {
       >
         <link.icon size={16} />
       </span>
-      {link.label}
+      <span className="flex-1">{link.label}</span>
+      {badgeCount > 0 && (
+        <span
+          className="inline-flex items-center justify-center rounded-full text-[10px] font-bold text-white"
+          style={{ background: 'var(--primary)', minWidth: 20, height: 20, padding: '0 5px' }}
+        >
+          {badgeCount > 99 ? '99+' : badgeCount}
+        </span>
+      )}
     </Link>
   )
 }
 
 // ── Sidebar Section ──
 
-function SidebarSection({ section, isCollapsed, pathname }) {
+function getBadgeCount(href, counts) {
+  if (!counts || !href) return 0
+  for (const [key, pattern] of Object.entries(COUNT_KEY_MAP)) {
+    if (pattern.test(href) && counts[key] > 0) return counts[key]
+  }
+  return 0
+}
+
+function SidebarSection({ section, isCollapsed, pathname, badgeCounts }) {
   const [open, setOpen] = useState(true)
 
   // Collapsed mode — icon only
@@ -506,7 +522,7 @@ function SidebarSection({ section, isCollapsed, pathname }) {
       {open && (
         <div>
           {section.links.map(link => (
-            <SidebarLink key={link.href} link={link} pathname={pathname} />
+            <SidebarLink key={link.href} link={link} pathname={pathname} badgeCount={getBadgeCount(link.href, badgeCounts)} />
           ))}
         </div>
       )}
@@ -516,14 +532,31 @@ function SidebarSection({ section, isCollapsed, pathname }) {
 
 // ── Main Sidebar ──
 
+// Map sidebar hrefs to count keys from /api/sidebar-counts
+const COUNT_KEY_MAP = {
+  tasks: /\/tasks$/,
+  leaveRequests: /\/leave-requests$/,
+  wfhRequests: /\/wfh-requests$/,
+  profileRequests: /\/profile-requests$/,
+}
+
 export default function Sidebar({ role }) {
   const pathname = usePathname()
   const sections = sectionsByRole[role] || []
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isHovering, setIsHovering] = useState(false)
+  const [badgeCounts, setBadgeCounts] = useState({})
   const { collapsed, toggleCollapsed } = useSidebar()
 
   useEffect(() => { setMobileOpen(false) }, [pathname])
+
+  // Fetch sidebar badge counts once on mount
+  useEffect(() => {
+    fetch('/api/sidebar-counts')
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d?.counts) setBadgeCounts(d.counts) })
+      .catch(() => {})
+  }, [])
 
   async function handleLogout() {
     await fetch('/api/attendance/check-out', { method: 'POST' }).catch(() => {})
@@ -634,6 +667,7 @@ export default function Sidebar({ role }) {
               section={section}
               isCollapsed={displayedCollapsed}
               pathname={pathname}
+              badgeCounts={badgeCounts}
             />
           ))}
         </nav>

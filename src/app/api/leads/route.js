@@ -41,6 +41,11 @@ export async function GET(req) {
       ]
     }
 
+    const sortBy = searchParams.get('sortBy')
+    const sortDir = searchParams.get('sortDir') === 'desc' ? 'desc' : 'asc'
+    const SORTABLE = ['name', 'company', 'status', 'createdAt']
+    const orderBy = sortBy && SORTABLE.includes(sortBy) ? { [sortBy]: sortDir } : { createdAt: 'desc' }
+
     const [leads, total] = await Promise.all([
       prisma.lead.findMany({
         where,
@@ -48,7 +53,7 @@ export async function GET(req) {
           assignedTo: { select: { id: true, name: true } },
           convertedToClient: { select: { id: true, clientName: true, clientShortCode: true } },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
       }),

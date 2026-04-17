@@ -43,6 +43,12 @@ export async function GET(req) {
       ]
     }
 
+    // Sortable columns
+    const sortBy = searchParams.get('sortBy')
+    const sortDir = searchParams.get('sortDir') === 'desc' ? 'desc' : 'asc'
+    const SORTABLE = ['name', 'value', 'expectedCloseDate', 'createdAt', 'stage']
+    const orderBy = sortBy && SORTABLE.includes(sortBy) ? { [sortBy]: sortDir } : { createdAt: 'desc' }
+
     const [deals, total] = await Promise.all([
       prisma.deal.findMany({
         where,
@@ -50,7 +56,7 @@ export async function GET(req) {
           owner: { select: { id: true, name: true, email: true } },
           client: { select: { id: true, clientName: true, clientShortCode: true } },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
       }),

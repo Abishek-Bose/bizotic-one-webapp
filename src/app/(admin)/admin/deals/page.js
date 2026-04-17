@@ -10,6 +10,8 @@ import PageHeader from '@/components/PageHeader'
 import AvatarCell from '@/components/AvatarCell'
 import RowActions from '@/components/RowActions'
 import FilterPills from '@/components/FilterPills'
+import SortableHeader from '@/components/SortableHeader'
+import InlineStatusSelect from '@/components/InlineStatusSelect'
 
 const EXPORT_COLUMNS = [
   { label: 'Name', accessor: d => d.name || '' },
@@ -46,12 +48,14 @@ export default function DealsListPage() {
   const [pipeline, setPipeline] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [sort, setSort] = useState({ field: '', dir: '' })
   const toast = useToast()
 
   async function fetchDeals() {
     setLoading(true)
     try {
       const params = new URLSearchParams({ page: String(page), limit: '15' })
+      if (sort.field) { params.set('sortBy', sort.field); params.set('sortDir', sort.dir || 'asc') }
       if (stage) params.set('stage', stage)
       if (pipeline) params.set('pipeline', pipeline)
       if (search) params.set('search', search)
@@ -64,7 +68,7 @@ export default function DealsListPage() {
     }
   }
 
-  useEffect(() => { fetchDeals() }, [page, stage, pipeline, search])
+  useEffect(() => { fetchDeals() }, [page, stage, pipeline, search, sort])
   useEffect(() => { setPage(1) }, [stage, pipeline, search])
 
   async function handleDelete(id) {
@@ -112,13 +116,13 @@ export default function DealsListPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left">Name</th>
+                <SortableHeader label="Name" field="name" sort={sort} onSort={setSort} />
                 <th className="px-4 py-3 text-left">Stage</th>
                 <th className="px-4 py-3 text-left">Pipeline</th>
-                <th className="px-4 py-3 text-right">Value</th>
+                <SortableHeader label="Value" field="value" sort={sort} onSort={setSort} align="right" />
                 <th className="px-4 py-3 text-left">Owner</th>
                 <th className="px-4 py-3 text-left">Client</th>
-                <th className="px-4 py-3 text-left">Close Date</th>
+                <SortableHeader label="Close Date" field="expectedCloseDate" sort={sort} onSort={setSort} />
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -144,9 +148,23 @@ export default function DealsListPage() {
                   <tr key={d.id} className="table-row">
                     <td className="px-4 py-3 font-medium text-[var(--foreground)]">{d.name}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STAGE_BADGE[d.stage] || ''}`}>
-                        {d.stage}
-                      </span>
+                      <InlineStatusSelect
+                        value={d.stage}
+                        options={STAGES.filter(Boolean).map(s => ({
+                          value: s,
+                          label: s,
+                          className: STAGE_BADGE[s] || '',
+                        }))}
+                        onChange={async (newStage) => {
+                          const res = await fetch(`/api/deals/${d.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ stage: newStage }),
+                          })
+                          if (res.ok) { toast.success('Stage updated'); fetchDeals() }
+                          else toast.error('Failed to update')
+                        }}
+                      />
                     </td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{d.pipeline}</td>
                     <td className="px-4 py-3 text-right text-[var(--foreground)]">{formatINR(d.value)}</td>
