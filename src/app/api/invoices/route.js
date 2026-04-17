@@ -43,7 +43,10 @@ export async function GET(req) {
       ]
     }
 
-    // All roles see all invoices
+    // BDM sees only invoices they created; admin sees all
+    if (user.role === 'bdm') {
+      where.createdById = user.id
+    }
 
     const [invoices, total] = await Promise.all([
       prisma.invoice.findMany({
