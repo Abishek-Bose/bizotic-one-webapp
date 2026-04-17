@@ -5,6 +5,7 @@ import { Search, Users, Phone, Mail, MapPin, FileText, ArrowDownUp } from 'lucid
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import PageHeader from '@/components/PageHeader'
 
 const EXPORT_COLUMNS = [
   { label: 'Client Name', accessor: c => c.clientName },
@@ -117,10 +118,9 @@ export default function BdmClientsPage() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>My Parties</h1>
+      <PageHeader breadcrumb={['Home', 'CRM', 'Clients']} title="My Parties" count={clients.length}>
         <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="my-clients" title="My Clients Report" />
-      </div>
+      </PageHeader>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

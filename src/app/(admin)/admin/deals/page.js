@@ -2,10 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Plus, Search, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import { useToast } from '@/components/Toast'
+import PageHeader from '@/components/PageHeader'
+import AvatarCell from '@/components/AvatarCell'
+import RowActions from '@/components/RowActions'
+import FilterPills from '@/components/FilterPills'
 
 const EXPORT_COLUMNS = [
   { label: 'Name', accessor: d => d.name || '' },
@@ -76,15 +80,12 @@ export default function DealsListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-[var(--foreground)]">Deals</h1>
-        <div className="flex items-center gap-2">
-          <ExportButton columns={EXPORT_COLUMNS} rows={deals} filename="deals" title="Deals Report" />
-          <Link href="/admin/deals/new" className="flex items-center gap-2 btn btn-primary">
-            <Plus size={16} /> Create Deal
-          </Link>
-        </div>
-      </div>
+      <PageHeader breadcrumb={['Home', 'CRM', 'Deals']} title="Deals" count={deals.length}>
+        <ExportButton columns={EXPORT_COLUMNS} rows={deals} filename="deals" title="Deals Report" />
+        <Link href="/admin/deals/new" className="flex items-center gap-2 btn btn-primary">
+          <Plus size={16} /> Create Deal
+        </Link>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -96,9 +97,11 @@ export default function DealsListPage() {
             className="form-input w-full pl-9"
           />
         </div>
-        <select value={stage} onChange={e => setStage(e.target.value)} className="form-input">
-          {STAGES.map(s => <option key={s} value={s}>{s || 'All Stages'}</option>)}
-        </select>
+        <FilterPills
+          value={stage}
+          onChange={setStage}
+          options={STAGES.map(s => ({ value: s, label: s || 'All Stages' }))}
+        />
         <select value={pipeline} onChange={e => setPipeline(e.target.value)} className="form-input">
           {PIPELINES.map(p => <option key={p} value={p}>{p || 'All Pipelines'}</option>)}
         </select>
@@ -147,20 +150,16 @@ export default function DealsListPage() {
                     </td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{d.pipeline}</td>
                     <td className="px-4 py-3 text-right text-[var(--foreground)]">{formatINR(d.value)}</td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{d.owner?.name || '—'}</td>
+                    <td className="px-4 py-3"><AvatarCell name={d.owner?.name} subtext={d.owner?.email} /></td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{d.client?.clientName || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">
                       {d.expectedCloseDate ? new Date(d.expectedCloseDate).toLocaleDateString('en-GB') : '—'}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Link href={`/admin/deals/${d.id}`} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
-                          <Pencil size={14} />
-                        </Link>
-                        <button onClick={() => handleDelete(d.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                      <RowActions
+                        onView={() => { window.location.href = `/admin/deals/${d.id}` }}
+                        onDelete={() => handleDelete(d.id)}
+                      />
                     </td>
                   </tr>
                 ))

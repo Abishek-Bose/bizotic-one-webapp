@@ -5,6 +5,7 @@ import { Plus, Search, Pencil, Trash2 } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import GstNoticeFormModal from './GstNoticeFormModal'
+import PageHeader from '@/components/PageHeader'
 
 const ACTION_LABEL = {
   SUBMITTED: 'Submitted',
@@ -96,12 +97,11 @@ export default function GstNoticeTable({ title = 'GST Notice' }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-[var(--foreground)]">{title}</h1>
+      <PageHeader breadcrumb={['Home', 'Accounting', 'GST Notice']} title={title}>
         <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
           <Plus size={16} /> Add Entry
         </button>
-      </div>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px] max-w-sm">

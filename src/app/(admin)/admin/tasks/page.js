@@ -11,6 +11,7 @@ import GstDetailModal from '@/components/GstDetailModal'
 import GstFilingsTable from '@/components/gst-filings/GstFilingsTable'
 import GstSuspendTable from '@/components/gst-suspend/GstSuspendTable'
 import GstNoticeTable from '@/components/gst-notice/GstNoticeTable'
+import PageHeader from '@/components/PageHeader'
 
 // These GST sub-categories use the dedicated GST Filings model + UI
 // instead of the generic Tasks table.
@@ -191,9 +192,7 @@ function AdminTasksPageBody({ categoryParam }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>{categoryParam ? `${categoryParam} Tasks` : 'All Tasks'}</h1>
-        <div className="flex flex-wrap items-center gap-3">
+      <PageHeader breadcrumb={['Home', 'CRM', 'Tasks']} title={categoryParam ? `${categoryParam} Tasks` : 'All Tasks'}>
         <ExportButton columns={EXPORT_COLUMNS} rows={tasks} filename="tasks" title="Tasks Report" />
         <div className="relative w-full sm:w-auto">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
@@ -218,8 +217,7 @@ function AdminTasksPageBody({ categoryParam }) {
         >
           <Plus size={16} /> Create Task
         </button>
-        </div>
-      </div>
+      </PageHeader>
 
       <GstDetailModal
         open={showGstModal}

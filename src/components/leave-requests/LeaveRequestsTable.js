@@ -5,6 +5,7 @@ import { Plus, CheckCircle2, XCircle, Ban, CalendarCheck, Clock, AlertTriangle, 
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import LeaveRequestApplyModal from './LeaveRequestApplyModal'
+import PageHeader from '@/components/PageHeader'
 
 const LEAVE_TYPE_LABEL = {
   CASUAL: 'Casual',
@@ -120,14 +121,13 @@ export default function LeaveRequestsTable({ mode = 'employee', title = 'Leave R
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-[var(--foreground)]">{title}</h1>
+      <PageHeader breadcrumb={['Home', 'HR', 'Leave Requests']} title={title}>
         {!isAdmin && (
           <button onClick={() => setShowApply(true)} className="flex items-center gap-2 btn btn-primary">
             <Plus size={16} /> Apply for Leave
           </button>
         )}
-      </div>
+      </PageHeader>
 
       {isAdmin && summary && (
         <>

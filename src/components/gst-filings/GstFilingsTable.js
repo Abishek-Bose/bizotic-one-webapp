@@ -6,6 +6,7 @@ import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import GstFilingFormModal from './GstFilingFormModal'
 import GstFilingImportModal from './GstFilingImportModal'
+import PageHeader from '@/components/PageHeader'
 
 const STATUS_BADGE = {
   PENDING: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
@@ -107,20 +108,17 @@ export default function GstFilingsTable({ filingType, title }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-[var(--foreground)]">{title}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setShowImport(true)}
-            className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
-          >
-            <Upload size={15} /> Import Excel
-          </button>
-          <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
-            <Plus size={16} /> Add Entry
-          </button>
-        </div>
-      </div>
+      <PageHeader breadcrumb={['Home', 'Accounting', 'GST Filings']} title={title}>
+        <button
+          onClick={() => setShowImport(true)}
+          className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+        >
+          <Upload size={15} /> Import Excel
+        </button>
+        <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
+          <Plus size={16} /> Add Entry
+        </button>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px] max-w-sm">

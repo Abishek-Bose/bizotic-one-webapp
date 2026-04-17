@@ -2,8 +2,10 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
-export default function Pagination({ page, totalPages, onPageChange }) {
-  if (totalPages <= 1) return null
+const LIMIT_OPTIONS = [10, 25, 50, 100]
+
+export default function Pagination({ page, totalPages, onPageChange, total, limit, onLimitChange }) {
+  if (totalPages <= 1 && !total) return null
 
   const pages = []
   const maxVisible = 5
@@ -17,11 +19,27 @@ export default function Pagination({ page, totalPages, onPageChange }) {
     pages.push(i)
   }
 
+  const from = total ? (page - 1) * (limit || 10) + 1 : null
+  const to = total ? Math.min(page * (limit || 10), total) : null
+
   return (
-    <div className="flex items-center justify-between">
-      <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
-        Page {page} of {totalPages}
-      </p>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
+          {total ? `Showing ${from} to ${to} of ${total} entries` : `Page ${page} of ${totalPages}`}
+        </p>
+        {onLimitChange && (
+          <select
+            value={limit || 10}
+            onChange={e => onLimitChange(Number(e.target.value))}
+            className="rounded border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-0.5 text-xs text-[var(--foreground)] outline-none"
+          >
+            {LIMIT_OPTIONS.map(n => (
+              <option key={n} value={n}>{n} / page</option>
+            ))}
+          </select>
+        )}
+      </div>
       <div className="flex items-center gap-1">
         <button
           onClick={() => onPageChange(page - 1)}

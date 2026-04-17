@@ -6,6 +6,7 @@ import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import PageHeader from '@/components/PageHeader'
 import AddClientForm from '@/components/billing/AddClientForm'
 
 const EXPORT_COLUMNS = [
@@ -176,18 +177,15 @@ export default function AdminClientsPage() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Parties</h1>
-        <div className="flex items-center gap-3">
-          <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="clients" title="Clients Report" />
-          <button
-            onClick={handleAddParty}
-            className="flex items-center gap-2 btn btn-primary"
-          >
-            <Plus size={16} /> Add Party
-          </button>
-        </div>
-      </div>
+      <PageHeader breadcrumb={['Home', 'CRM', 'Clients']} title="Parties" count={clients.length}>
+        <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="clients" title="Clients Report" />
+        <button
+          onClick={handleAddParty}
+          className="flex items-center gap-2 btn btn-primary"
+        >
+          <Plus size={16} /> Add Party
+        </button>
+      </PageHeader>
 
       {/* Master-Detail Layout */}
       <div className="flex flex-col lg:flex-row gap-4">

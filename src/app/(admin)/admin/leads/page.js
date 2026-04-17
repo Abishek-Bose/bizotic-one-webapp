@@ -2,10 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Plus, Search, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import { useToast } from '@/components/Toast'
+import PageHeader from '@/components/PageHeader'
+import AvatarCell from '@/components/AvatarCell'
+import RowActions from '@/components/RowActions'
+import FilterPills from '@/components/FilterPills'
 
 const EXPORT_COLUMNS = [
   { label: 'Name', accessor: l => l.name || '' },
@@ -68,15 +72,12 @@ export default function LeadsListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-[var(--foreground)]">Leads</h1>
-        <div className="flex items-center gap-2">
-          <ExportButton columns={EXPORT_COLUMNS} rows={leads} filename="leads" title="Leads Report" />
-          <Link href="/admin/leads/new" className="flex items-center gap-2 btn btn-primary">
-            <Plus size={16} /> Create Lead
-          </Link>
-        </div>
-      </div>
+      <PageHeader breadcrumb={['Home', 'CRM', 'Leads']} title="Leads" count={leads.length}>
+        <ExportButton columns={EXPORT_COLUMNS} rows={leads} filename="leads" title="Leads Report" />
+        <Link href="/admin/leads/new" className="flex items-center gap-2 btn btn-primary">
+          <Plus size={16} /> Create Lead
+        </Link>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -88,9 +89,11 @@ export default function LeadsListPage() {
             className="form-input w-full pl-9"
           />
         </div>
-        <select value={status} onChange={e => setStatus(e.target.value)} className="form-input">
-          {STATUSES.map(s => <option key={s} value={s}>{s || 'All Statuses'}</option>)}
-        </select>
+        <FilterPills
+          value={status}
+          onChange={setStatus}
+          options={STATUSES.map(s => ({ value: s, label: s || 'All' }))}
+        />
       </div>
 
       <div className="card overflow-hidden">
@@ -127,7 +130,7 @@ export default function LeadsListPage() {
               ) : (
                 leads.map(l => (
                   <tr key={l.id} className="table-row">
-                    <td className="px-4 py-3 font-medium text-[var(--foreground)]">{l.name}</td>
+                    <td className="px-4 py-3"><AvatarCell name={l.name} subtext={l.email} /></td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{l.company || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{l.phone || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{l.email || '—'}</td>
@@ -138,14 +141,10 @@ export default function LeadsListPage() {
                     </td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{l.assignedTo?.name || '—'}</td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Link href={`/admin/leads/${l.id}`} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
-                          <Pencil size={14} />
-                        </Link>
-                        <button onClick={() => handleDelete(l.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                      <RowActions
+                        onView={() => { window.location.href = `/admin/leads/${l.id}` }}
+                        onDelete={() => handleDelete(l.id)}
+                      />
                     </td>
                   </tr>
                 ))

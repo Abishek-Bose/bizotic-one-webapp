@@ -9,6 +9,7 @@ import Alert from '@/components/Alert'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import PageHeader from '@/components/PageHeader'
 
 const STATUS_COLORS = {
   ASSIGNED: 'badge-info',
@@ -163,12 +164,11 @@ function LeaderTasksPageInner() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>{categoryParam ? `${categoryParam} Tasks` : 'My Tasks'}</h1>
+      <PageHeader breadcrumb={['Home', 'CRM', 'Tasks']} title={categoryParam ? `${categoryParam} Tasks` : 'My Tasks'}>
         <button onClick={() => setShowForm(true)} className="flex items-center gap-2 btn btn-primary">
           <Plus size={16} /> Create Task
         </button>
-      </div>
+      </PageHeader>
 
       {showForm && (
         <div className="card p-5 space-y-4">

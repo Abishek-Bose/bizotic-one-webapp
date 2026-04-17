@@ -6,6 +6,7 @@ import DeadlineAlerts from '@/components/DeadlineAlerts'
 import RecentActivity from '@/components/RecentActivity'
 import { SkeletonCard, SkeletonChart } from '@/components/Skeleton'
 import { ListTodo, Clock, CheckCircle2, AlertTriangle, Pause, RotateCcw, FileUp } from 'lucide-react'
+import PageHeader from '@/components/PageHeader'
 
 const STATUS_COLORS = {
   ASSIGNED: 'badge-info',
@@ -115,7 +116,7 @@ export default function MemberDashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>My Dashboard</h1>
+      <PageHeader breadcrumb={['Home', 'Dashboard']} title="My Dashboard" />
 
       {/* Key Metric Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">

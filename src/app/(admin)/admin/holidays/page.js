@@ -8,6 +8,7 @@ import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import HolidayFormModal from '@/components/holidays/HolidayFormModal'
+import PageHeader from '@/components/PageHeader'
 
 const TYPE_LABEL = {
   GAZETTED: 'Gazetted',
@@ -126,10 +127,7 @@ export default function HolidaysPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs text-[var(--gray-500)]">Home &gt; HR &gt; Holidays</p>
-        <h1 className="mt-1 text-xl font-bold text-[var(--foreground)]">Holidays</h1>
-      </div>
+      <PageHeader breadcrumb={['Home', 'HR', 'Holidays']} title="Holidays" count={summary?.total} />
 
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4">

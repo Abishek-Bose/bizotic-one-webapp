@@ -6,6 +6,7 @@ import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import WfhRequestApplyModal from './WfhRequestApplyModal'
 import WfhTodayList from './WfhTodayList'
+import PageHeader from '@/components/PageHeader'
 
 const STATUS_BADGE = {
   PENDING: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
@@ -98,14 +99,13 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-[var(--foreground)]">{title}</h1>
+      <PageHeader breadcrumb={['Home', 'HR', 'WFH Requests']} title={title}>
         {!isAdmin && (
           <button onClick={() => setShowApply(true)} className="flex items-center gap-2 btn btn-primary">
             <Plus size={16} /> Request WFH
           </button>
         )}
-      </div>
+      </PageHeader>
 
       <div className="flex border-b border-[var(--card-border)]">
         <button

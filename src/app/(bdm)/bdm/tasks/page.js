@@ -8,6 +8,7 @@ import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import PageHeader from '@/components/PageHeader'
 
 const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
@@ -153,9 +154,7 @@ function BdmTasksPageInner() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>{categoryParam ? `${categoryParam} Tasks` : 'My Tasks'}</h1>
-        <div className="flex flex-wrap items-center gap-3">
+      <PageHeader breadcrumb={['Home', 'CRM', 'Tasks']} title={categoryParam ? `${categoryParam} Tasks` : 'My Tasks'}>
         <ExportButton columns={EXPORT_COLUMNS} rows={tasks} filename="my-tasks" title="My Tasks Report" />
         <button
           onClick={() => { resetForm(); setShowForm(true) }}
@@ -163,8 +162,7 @@ function BdmTasksPageInner() {
         >
           <Plus size={16} /> Assign Task
         </button>
-        </div>
-      </div>
+      </PageHeader>
 
       <DeadlineAlerts tasks={tasks} />
 
