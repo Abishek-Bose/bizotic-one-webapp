@@ -8,6 +8,7 @@ import AttendanceCheckIn from './AttendanceCheckIn'
 import { ToastProvider } from './Toast'
 import { SidebarProvider, useSidebar } from './SidebarContext'
 import ThemeCustomizer from './ThemeCustomizer'
+import GlobalSearch from './GlobalSearch'
 
 function ShellInner({ role, children }) {
   const [user, setUser] = useState(null)
@@ -47,6 +48,7 @@ function ShellInner({ role, children }) {
         </main>
       </div>
       <ThemeCustomizer />
+      <GlobalSearch />
     </div>
   )
 }

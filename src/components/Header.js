@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
-import { Maximize, Minimize, Command } from 'lucide-react'
+import { Maximize, Minimize, Command, LogOut, UserCircle, Settings } from 'lucide-react'
 import { useTheme } from '@/components/ThemeProvider'
 import NotificationBell from '@/components/NotificationBell'
 import HeaderClock from '@/components/HeaderClock'
@@ -57,17 +57,26 @@ export default function Header({ user }) {
   const { theme, toggleTheme } = useTheme()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [gridOpen, setGridOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const gridDropdownRef = useRef(null)
+  const profileDropdownRef = useRef(null)
 
   useEffect(() => {
     function handleClickOutside(e) {
-      if (gridDropdownRef.current && !gridDropdownRef.current.contains(e.target)) {
-        setGridOpen(false)
-      }
+      if (gridDropdownRef.current && !gridDropdownRef.current.contains(e.target)) setGridOpen(false)
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target)) setProfileOpen(false)
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  async function handleLogout() {
+    await fetch('/api/attendance/check-out', { method: 'POST' }).catch(() => {})
+    await fetch('/api/auth/logout', { method: 'POST' })
+    window.location.href = '/login?logout=1'
+  }
+
+  const settingsHref = user?.role === 'admin' ? '/admin/company-settings' : profileHref
 
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
@@ -94,24 +103,28 @@ export default function Header({ user }) {
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <HeaderClock />
 
-        {/* Search bar — matches reference: 38px height, border, shadow, keyboard shortcut icon */}
-        <div className="hidden md:flex items-center relative" style={{ width: 200 }}>
-          <input
-            type="text"
-            placeholder="Search Keyword"
-            className="w-full pr-9"
+        {/* Search bar — opens global search modal on click/focus */}
+        <button
+          onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
+          className="hidden md:flex items-center relative cursor-text"
+          style={{ width: 200 }}
+        >
+          <div
+            className="w-full pr-9 text-left"
             style={{
               height: 38,
               fontSize: 14,
               padding: '0 36px 0 12px',
+              lineHeight: '38px',
               background: 'transparent',
-              color: 'var(--foreground)',
+              color: 'var(--gray-500)',
               border: '1px solid var(--border-color)',
               borderRadius: 6,
               boxShadow: '0px 4px 4px 0px rgba(219,219,219,0.25)',
-              outline: 'none',
             }}
-          />
+          >
+            Search Keyword
+          </div>
           <div
             className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center"
             style={{
@@ -124,7 +137,7 @@ export default function Header({ user }) {
           >
             <Command size={12} />
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Right: Icon buttons + separator + user avatar */}
@@ -311,42 +324,82 @@ export default function Header({ user }) {
           }}
         />
 
-        {/* User avatar — SQUARE like reference */}
-        <Link
-          href={profileHref}
-          className="relative flex items-center gap-2.5 transition-opacity hover:opacity-80 min-w-0"
-        >
-          <div className="relative">
-            {user?.profilePicture ? (
-              <img
-                src={user.profilePicture}
-                alt={user?.name}
-                className="object-cover"
-                style={{ width: 38, height: 38, borderRadius: 6, border: '2px solid var(--border-color)' }}
+        {/* User avatar + dropdown */}
+        <div className="relative" ref={profileDropdownRef}>
+          <button
+            onClick={() => setProfileOpen(v => !v)}
+            className="relative flex items-center gap-2.5 transition-opacity hover:opacity-80 min-w-0 cursor-pointer"
+          >
+            <div className="relative">
+              {user?.profilePicture ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.profilePicture}
+                  alt={user?.name}
+                  className="object-cover"
+                  style={{ width: 38, height: 38, borderRadius: 6, border: '2px solid var(--border-color)' }}
+                />
+              ) : (
+                <div
+                  className="flex items-center justify-center text-sm font-semibold text-white"
+                  style={{ width: 38, height: 38, borderRadius: 6, background: 'var(--primary)' }}
+                >
+                  {user?.name?.charAt(0)?.toUpperCase()}
+                </div>
+              )}
+              <span
+                className="absolute"
+                style={{
+                  width: 8, height: 8, borderRadius: '50%',
+                  background: 'var(--success)',
+                  border: '2px solid var(--card-bg)',
+                  bottom: 0, right: 0,
+                }}
               />
-            ) : (
-              <div
-                className="flex items-center justify-center text-sm font-semibold text-white"
-                style={{ width: 38, height: 38, borderRadius: 6, background: 'var(--primary)' }}
-              >
-                {user?.name?.charAt(0)?.toUpperCase()}
+            </div>
+          </button>
+
+          {profileOpen && (
+            <div
+              className="absolute right-0 top-full mt-2 z-50 dropdown-menu"
+              style={{ width: 220 }}
+            >
+              {/* User info header */}
+              <div className="px-4 py-3 border-b border-[var(--card-border)]">
+                <p className="text-sm font-semibold text-[var(--foreground)] truncate">{user?.name || '—'}</p>
+                <p className="text-xs text-[var(--gray-500)] truncate">{user?.email}</p>
+                <span className="mt-1 inline-block rounded-full bg-[var(--primary-light)] px-2 py-0.5 text-[10px] font-semibold text-[var(--primary)]">
+                  {roleLabels[user?.role] || user?.role}
+                </span>
               </div>
-            )}
-            {/* Online dot */}
-            <span
-              className="absolute"
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                background: 'var(--success)',
-                border: '2px solid var(--topbar-bg)',
-                bottom: 0,
-                right: 0,
-              }}
-            />
-          </div>
-        </Link>
+              {/* Links */}
+              <div className="py-1">
+                <Link
+                  href={profileHref}
+                  onClick={() => setProfileOpen(false)}
+                  className="dropdown-item w-full text-left"
+                >
+                  <UserCircle size={14} /> My Profile
+                </Link>
+                <Link
+                  href={settingsHref}
+                  onClick={() => setProfileOpen(false)}
+                  className="dropdown-item w-full text-left"
+                >
+                  <Settings size={14} /> Settings
+                </Link>
+              </div>
+              <div className="border-t border-[var(--card-border)] py-1">
+                <button
+                  onClick={handleLogout}
+                  className="dropdown-item w-full text-left text-red-600 hover:!bg-red-50 dark:hover:!bg-red-950"
+                >
+                  <LogOut size={14} /> Sign Out
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   )

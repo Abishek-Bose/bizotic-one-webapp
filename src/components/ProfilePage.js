@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { User, Mail, Shield, Calendar, KeyRound, Phone, Hash, Clock, X, Upload, Eye, Briefcase } from 'lucide-react'
+import { User, Mail, Shield, Calendar, KeyRound, Phone, Hash, Clock, X, Upload, Eye, Briefcase, Camera } from 'lucide-react'
 import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import ImageCropper from '@/components/ImageCropper'
@@ -26,6 +26,7 @@ export default function ProfilePage() {
   const [requestHistory, setRequestHistory] = useState([])
   const [showHistory, setShowHistory] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [activeTab, setActiveTab] = useState('overview')
   const [uploadingPicture, setUploadingPicture] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [cropSrc, setCropSrc] = useState(null)
@@ -188,14 +189,81 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-[var(--foreground)]">My Profile</h1>
+      {/* Cover banner + avatar overlay */}
+      <div className="card overflow-hidden">
+        <div
+          className="relative h-32 sm:h-40"
+          style={{
+            background: 'linear-gradient(135deg, var(--primary) 0%, #3b82f6 50%, #6366f1 100%)',
+          }}
+        >
+          <div className="absolute -bottom-10 left-6 z-10">
+            <div className="relative">
+              {user?.profilePicture ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.profilePicture}
+                  alt={user.name}
+                  className="h-20 w-20 rounded-full object-cover border-4 border-[var(--card-bg)]"
+                />
+              ) : (
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--primary)] text-2xl font-bold text-white border-4 border-[var(--card-bg)]">
+                  {user?.name?.charAt(0)?.toUpperCase()}
+                </div>
+              )}
+              <label className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--gray-500)] hover:text-[var(--primary)] cursor-pointer transition-colors">
+                <Camera size={13} />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleFileSelect} disabled={uploadingPicture} className="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+        <div className="pt-12 pb-4 px-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h1 className="text-xl font-bold text-[var(--foreground)]">{user?.name}</h1>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className="rounded-full bg-[var(--primary-light)] px-3 py-0.5 text-xs font-semibold text-[var(--primary)]">
+                  {ROLE_LABELS[user?.role] || user?.role}
+                </span>
+                {user?.designation && (
+                  <span className="rounded-full bg-blue-50 dark:bg-blue-950 px-3 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-300">
+                    {user.designation}
+                  </span>
+                )}
+                {user?.employeeId && (
+                  <span className="text-xs text-[var(--gray-500)]">{user.employeeId}</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+        {/* Tabs */}
+        <div className="flex border-t border-[var(--card-border)] px-6">
+          {['overview', 'settings'].map(tab => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors capitalize ${
+                activeTab === tab
+                  ? 'border-[var(--primary)] text-[var(--primary)]'
+                  : 'border-transparent text-[var(--gray-500)] hover:text-[var(--foreground)]'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+      </div>
 
+      {activeTab === 'overview' && (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Profile Info Card */}
         <div className="card p-6">
           <div className="flex flex-col items-center text-center">
             {/* Profile Picture */}
             {user?.profilePicture ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={user.profilePicture}
                 alt={user.name}
@@ -470,63 +538,59 @@ export default function ProfilePage() {
             </div>
           )}
 
-          {/* Change Password Section */}
-          <div className="mt-6 border-t border-[var(--card-border)] pt-6">
-            <button
-              onClick={() => setShowPassword(!showPassword)}
-              className="flex items-center gap-2 text-sm font-medium text-[var(--foreground)] hover:text-[var(--foreground)]"
-            >
-              <KeyRound size={16} />
-              {showPassword ? 'Cancel Password Change' : 'Change Password'}
-            </button>
-
-            {showPassword && (
-              <form onSubmit={handlePasswordChange} className="mt-4 space-y-4">
-                {passwordError && <p className="rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{passwordError}</p>}
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Current Password</label>
-                  <input
-                    type="password"
-                    required
-                    value={passwordForm.currentPassword}
-                    onChange={e => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">New Password</label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={passwordForm.newPassword}
-                    onChange={e => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Confirm New Password</label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={passwordForm.confirmPassword}
-                    onChange={e => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
-                >
-                  {saving ? 'Updating...' : 'Update Password'}
-                </button>
-              </form>
-            )}
-          </div>
         </div>
       </div>
+      )}
+
+      {activeTab === 'settings' && (
+      <div className="card p-6 max-w-xl">
+        <h2 className="text-base font-bold text-[var(--foreground)] mb-4 flex items-center gap-2">
+          <KeyRound size={18} /> Change Password
+        </h2>
+        <form onSubmit={handlePasswordChange} className="space-y-4">
+          {passwordError && <p className="rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{passwordError}</p>}
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Current Password</label>
+            <input
+              type="password"
+              required
+              value={passwordForm.currentPassword}
+              onChange={e => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+              className="form-input w-full"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">New Password</label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={passwordForm.newPassword}
+              onChange={e => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+              className="form-input w-full"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Confirm New Password</label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={passwordForm.confirmPassword}
+              onChange={e => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+              className="form-input w-full"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn btn-primary disabled:opacity-50"
+          >
+            {saving ? 'Updating...' : 'Update Password'}
+          </button>
+        </form>
+      </div>
+      )}
     </div>
   )
 }
