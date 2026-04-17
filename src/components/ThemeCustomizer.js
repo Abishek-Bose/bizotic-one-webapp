@@ -87,8 +87,8 @@ function applyCustomizations(settings) {
     root.style.removeProperty('--primary-rgb')
   }
 
-  // Sidebar
-  document.querySelectorAll('[data-sidebar]').forEach(el => { el.style.background = '#ffffff' })
+  // Sidebar — clear inline bg so CSS variable cascade takes effect (respects dark mode)
+  document.querySelectorAll('[data-sidebar]').forEach(el => { el.style.background = '' })
   if (settings.sidebarGradient) {
     document.querySelectorAll('[data-sidebar]').forEach(el => {
       el.style.background = settings.sidebarGradient
@@ -113,8 +113,8 @@ function applyCustomizations(settings) {
     root.style.removeProperty('--sidebar-text-dim')
   }
 
-  // Topbar
-  document.querySelectorAll('[data-topbar]').forEach(el => { el.style.background = '#ffffff' })
+  // Topbar — clear inline bg so CSS variable cascade takes effect (respects dark mode)
+  document.querySelectorAll('[data-topbar]').forEach(el => { el.style.background = '' })
   if (settings.topbarGradient) {
     document.querySelectorAll('[data-topbar]').forEach(el => {
       el.style.background = settings.topbarGradient
@@ -138,8 +138,8 @@ function clearAllOverrides() {
   ;['--primary', '--primary-hover', '--primary-light', '--primary-rgb',
     '--sidebar-bg', '--topbar-bg', '--sidebar-text', '--sidebar-text-dim'
   ].forEach(p => root.style.removeProperty(p))
-  document.querySelectorAll('[data-sidebar]').forEach(el => { el.style.background = '#ffffff' })
-  document.querySelectorAll('[data-topbar]').forEach(el => { el.style.background = '#ffffff' })
+  document.querySelectorAll('[data-sidebar]').forEach(el => { el.style.background = '' })
+  document.querySelectorAll('[data-topbar]').forEach(el => { el.style.background = '' })
 }
 
 // ── UI Sub-components ──

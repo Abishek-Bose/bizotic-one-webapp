@@ -24,9 +24,16 @@ export async function GET(req) {
     const limit = parseInt(searchParams.get('limit') || '15', 10)
 
     const where = {}
+
+    // BDM sees only their own deals; admin sees all
+    if (user.role === 'bdm') {
+      where.ownerId = user.id
+    } else if (ownerId) {
+      where.ownerId = ownerId
+    }
+
     if (stage) where.stage = stage
     if (pipeline) where.pipeline = pipeline
-    if (ownerId) where.ownerId = ownerId
     if (clientId) where.clientId = clientId
     if (search) {
       where.OR = [

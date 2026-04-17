@@ -6,6 +6,7 @@ import RevenueChart from '@/components/RevenueChart'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import RecentActivity from '@/components/RecentActivity'
 import { SkeletonCard, SkeletonChart } from '@/components/Skeleton'
+import { Users, IndianRupee, Clock, ListTodo, CheckCircle2, Receipt, FileText, Wallet, AlertCircle, TrendingDown } from 'lucide-react'
 
 const STATUS_COLORS = {
   ASSIGNED: 'badge-info',
@@ -141,31 +142,22 @@ export default function BdmDashboard() {
     <div className="space-y-6">
       <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>BDM Dashboard</h1>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatsCard label="My Clients" value={stats?.totalClients || 0} />
-        <StatsCard
-          label="Total Revenue"
-          value={`₹${(stats?.totalRevenue || 0).toLocaleString()}`}
-        />
-        <StatsCard
-          label="Pending Amount"
-          value={`₹${(stats?.pendingAmount || 0).toLocaleString()}`}
-          subtitle={`${stats?.pendingBills || 0} unpaid invoices`}
-        />
-        <StatsCard label="Total Tasks" value={stats?.totalTasks || 0} />
-        <StatsCard label="Assigned" value={stats?.assignedTasks || 0} subtitle="Waiting to start" />
-        <StatsCard label="In Progress" value={stats?.runningTasks || 0} subtitle="Being worked on" />
-        <StatsCard label="Completed" value={stats?.completedTasks || 0} />
-        <StatsCard label="Pending Bills" value={stats?.pendingBills || 0} />
+      {/* Key Metric Cards */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+        <StatsCard label="My Clients" value={stats?.totalClients || 0} icon={Users} iconBg="#2F80ED" subtitle="All time" />
+        <StatsCard label="Total Revenue" value={`₹${(stats?.totalRevenue || 0).toLocaleString()}`} icon={IndianRupee} iconBg="#1ABE17" subtitle="All time" />
+        <StatsCard label="Total Tasks" value={stats?.totalTasks || 0} icon={ListTodo} iconBg="#FFA201" subtitle="All time" />
+        <StatsCard label="Running Tasks" value={stats?.runningTasks || 0} icon={Clock} iconBg="#E41F07" subtitle="In progress" />
+        <StatsCard label="Completed" value={stats?.completedTasks || 0} icon={CheckCircle2} iconBg="#1ABE17" subtitle="Done" />
+        <StatsCard label="Pending Bills" value={stats?.pendingBills || 0} icon={Receipt} iconBg="#f9b801" subtitle="Unpaid" />
       </div>
 
       {/* Billing Stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatsCard label="Total Invoiced" value={`₹${billingStats.invoiced.toLocaleString()}`} />
-        <StatsCard label="Collected" value={`₹${billingStats.collected.toLocaleString()}`} />
-        <StatsCard label="Outstanding" value={`₹${billingStats.outstanding.toLocaleString()}`} />
-        <StatsCard label="Overdue" value={`₹${billingStats.overdue.toLocaleString()}`} />
+        <StatsCard label="Total Invoiced" value={`₹${billingStats.invoiced.toLocaleString()}`} icon={FileText} iconBg="#2F80ED" subtitle="This period" />
+        <StatsCard label="Collected" value={`₹${billingStats.collected.toLocaleString()}`} icon={Wallet} iconBg="#1ABE17" subtitle="Payments received" />
+        <StatsCard label="Outstanding" value={`₹${billingStats.outstanding.toLocaleString()}`} icon={AlertCircle} iconBg="#FFA201" subtitle="Pending collection" />
+        <StatsCard label="Overdue" value={`₹${billingStats.overdue.toLocaleString()}`} icon={TrendingDown} iconBg="#EF1E1E" subtitle="Past due date" />
       </div>
 
       {/* Task Progress Overview */}

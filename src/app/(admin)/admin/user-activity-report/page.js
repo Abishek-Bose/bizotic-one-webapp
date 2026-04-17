@@ -117,12 +117,12 @@ export default function UserActivityReportPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">User</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Tasks Completed</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Attendance Days</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Avg Time Logged (hrs)</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">On-Time Rate (%)</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Productivity Score</th>
+                <th className="px-4 py-3 text-left tracking-wider">User</th>
+                <th className="px-4 py-3 text-left tracking-wider">Tasks Completed</th>
+                <th className="px-4 py-3 text-left tracking-wider">Attendance Days</th>
+                <th className="px-4 py-3 text-left tracking-wider">Avg Time Logged (hrs)</th>
+                <th className="px-4 py-3 text-left tracking-wider">On-Time Rate (%)</th>
+                <th className="px-4 py-3 text-left tracking-wider">Productivity Score</th>
               </tr>
             </thead>
             <tbody>

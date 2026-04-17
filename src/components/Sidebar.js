@@ -106,6 +106,7 @@ const bdmSections = [
       { href: '/bdm/attendance', label: 'Attendance', icon: CalendarCheck },
       { href: '/bdm/leave-requests', label: 'Leave Request', icon: CalendarOff },
       { href: '/bdm/wfh-requests', label: 'WFH Request', icon: Home },
+      { href: '/bdm/holidays', label: 'Holidays', icon: Calendar },
     ],
   },
   {
@@ -136,6 +137,7 @@ const leaderSections = [
       { href: '/leader/attendance', label: 'Attendance', icon: CalendarCheck },
       { href: '/leader/leave-requests', label: 'Leave Request', icon: CalendarOff },
       { href: '/leader/wfh-requests', label: 'WFH Request', icon: Home },
+      { href: '/leader/holidays', label: 'Holidays', icon: Calendar },
     ],
   },
   {
@@ -166,6 +168,7 @@ const memberSections = [
       { href: '/member/attendance', label: 'Attendance', icon: CalendarCheck },
       { href: '/member/leave-requests', label: 'Leave Request', icon: CalendarOff },
       { href: '/member/wfh-requests', label: 'WFH Request', icon: Home },
+      { href: '/member/holidays', label: 'Holidays', icon: Calendar },
     ],
   },
   {
@@ -517,6 +520,7 @@ export default function Sidebar({ role }) {
   const pathname = usePathname()
   const sections = sectionsByRole[role] || []
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [isHovering, setIsHovering] = useState(false)
   const { collapsed, toggleCollapsed } = useSidebar()
 
   useEffect(() => { setMobileOpen(false) }, [pathname])
@@ -527,7 +531,13 @@ export default function Sidebar({ role }) {
     window.location.href = '/login?logout=1'
   }
 
+  // Physical collapsed state — whether the sidebar slot in the layout holds a
+  // rail or the full panel. `displayedCollapsed` is what we actually render:
+  // when the user is hovering the rail we temporarily show it fully expanded
+  // over the content without shifting the page (matches the reference "Mini"
+  // and "Hover View" layouts).
   const isCollapsed = collapsed && !mobileOpen
+  const displayedCollapsed = isCollapsed && !isHovering
 
   return (
     <>
@@ -548,11 +558,14 @@ export default function Sidebar({ role }) {
       {/* Sidebar */}
       <aside
         data-sidebar
-        className={`fixed left-0 top-0 z-50 flex h-screen flex-col transition-all duration-200 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
+        onMouseEnter={() => { if (isCollapsed) setIsHovering(true) }}
+        onMouseLeave={() => { if (isCollapsed) setIsHovering(false) }}
+        className={`fixed left-0 top-0 z-50 flex h-screen flex-col transition-[width] duration-200 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
         style={{
-          width: isCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)',
-          background: '#ffffff',
+          width: displayedCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)',
+          background: 'var(--sidebar-bg)',
           borderRight: '1px solid var(--sidebar-border)',
+          boxShadow: isHovering && isCollapsed ? '0 10px 30px rgba(0,0,0,0.08)' : undefined,
         }}
       >
         {/* Logo + Collapse toggle */}
@@ -560,11 +573,11 @@ export default function Sidebar({ role }) {
           className="flex items-center justify-between flex-shrink-0 relative"
           style={{
             minHeight: 'var(--topbar-height)',
-            padding: isCollapsed ? '0 10px' : '0 15px',
+            padding: displayedCollapsed ? '0 10px' : '0 15px',
             borderBottom: '1px solid var(--sidebar-border)',
           }}
         >
-          {!isCollapsed ? (
+          {!displayedCollapsed ? (
             <img
               src="/logo.png"
               alt="Bizotic"
@@ -614,12 +627,12 @@ export default function Sidebar({ role }) {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 min-h-0 overflow-y-auto" style={{ padding: isCollapsed ? '8px 6px' : '0 8px 8px' }}>
+        <nav className="flex-1 min-h-0 overflow-y-auto" style={{ padding: displayedCollapsed ? '8px 6px' : '0 8px 8px' }}>
           {sections.map((section, idx) => (
             <SidebarSection
               key={section.label + idx}
               section={section}
-              isCollapsed={isCollapsed}
+              isCollapsed={displayedCollapsed}
               pathname={pathname}
             />
           ))}
@@ -629,9 +642,9 @@ export default function Sidebar({ role }) {
         <div className="flex-shrink-0" style={{ borderTop: '1px solid var(--sidebar-border)' }}>
           <button
             onClick={handleLogout}
-            className={`flex w-full items-center gap-3 transition-colors ${isCollapsed ? 'justify-center' : ''}`}
+            className={`flex w-full items-center gap-3 transition-colors ${displayedCollapsed ? 'justify-center' : ''}`}
             style={{
-              padding: isCollapsed ? '12px 0' : '12px 15px',
+              padding: displayedCollapsed ? '12px 0' : '12px 15px',
               fontSize: 15,
               fontWeight: 500,
               color: 'var(--menu-text)',
@@ -646,7 +659,7 @@ export default function Sidebar({ role }) {
             >
               <LogOut size={16} />
             </span>
-            {!isCollapsed && <span>Sign out</span>}
+            {!displayedCollapsed && <span>Sign out</span>}
           </button>
         </div>
       </aside>

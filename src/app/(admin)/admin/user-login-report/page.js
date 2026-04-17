@@ -199,13 +199,13 @@ export default function UserLoginReportPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">User</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Login Time</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Logout Time</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Session Duration</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">IP Address</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Device</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Status</th>
+                <th className="px-4 py-3 text-left tracking-wider">User</th>
+                <th className="px-4 py-3 text-left tracking-wider">Login Time</th>
+                <th className="px-4 py-3 text-left tracking-wider">Logout Time</th>
+                <th className="px-4 py-3 text-left tracking-wider">Session Duration</th>
+                <th className="px-4 py-3 text-left tracking-wider">IP Address</th>
+                <th className="px-4 py-3 text-left tracking-wider">Device</th>
+                <th className="px-4 py-3 text-left tracking-wider">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -276,13 +276,13 @@ export default function UserLoginReportPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">When</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">User</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Email</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">IP</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Coords</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Result</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Reason</th>
+                <th className="px-4 py-3 text-left tracking-wider">When</th>
+                <th className="px-4 py-3 text-left tracking-wider">User</th>
+                <th className="px-4 py-3 text-left tracking-wider">Email</th>
+                <th className="px-4 py-3 text-left tracking-wider">IP</th>
+                <th className="px-4 py-3 text-left tracking-wider">Coords</th>
+                <th className="px-4 py-3 text-left tracking-wider">Result</th>
+                <th className="px-4 py-3 text-left tracking-wider">Reason</th>
               </tr>
             </thead>
             <tbody>

@@ -71,7 +71,7 @@ export default function RevenueAnalytics() {
             <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#707070' }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fontSize: 11, fill: '#707070' }} axisLine={false} tickLine={false} />
             <Tooltip
-              contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid #E8E8E8', background: '#fff', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
+              contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--card-border)', background: 'var(--card-bg)', color: 'var(--foreground)', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
               formatter={(v) => [`₹${v.toLocaleString()}`, 'Revenue']}
             />
             <Area type="monotone" dataKey="revenue" stroke="#E41F07" strokeWidth={2} fill="url(#revGrad)" dot={{ r: 3, fill: '#E41F07', stroke: '#fff', strokeWidth: 2 }} activeDot={{ r: 5, fill: '#E41F07', stroke: '#fff', strokeWidth: 2 }} />

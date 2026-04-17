@@ -3,7 +3,9 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 
-// GET /api/users — List all users (Admin only)
+// GET /api/users — List users. Admin sees all; BDM and team leaders can
+// fetch the list when filtered by role (needed to populate the team-leader
+// dropdown when assigning tasks).
 export async function GET(req) {
   try {
     const user = await getAuthUser()
@@ -11,15 +13,18 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
-
+    const isAdmin = user.role === 'admin'
     const { searchParams } = new URL(req.url)
     const role = searchParams.get('role')
     const active = searchParams.get('active')
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '10', 10)
+
+    // Non-admin users may only fetch when filtering by a specific role
+    // (e.g. BDM fetching team_leader list for task assignment).
+    if (!isAdmin && !role) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     const where = { isDeleted: false }
 

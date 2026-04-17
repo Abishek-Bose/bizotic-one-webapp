@@ -84,7 +84,7 @@ export default function Header({ user }) {
       data-topbar
       className="sticky top-0 z-30 flex items-center justify-between pl-12 pr-3 md:pl-5 md:pr-5"
       style={{
-        background: '#ffffff',
+        background: 'var(--topbar-bg, var(--card-bg))',
         borderBottom: '1px solid var(--border-color)',
         minHeight: 'var(--topbar-height)',
         transition: 'all 0.5s ease',
@@ -166,7 +166,7 @@ export default function Header({ user }) {
               className="absolute right-0 mt-1 z-50"
               style={{
                 width: 280,
-                background: '#ffffff',
+                background: 'var(--card-bg)',
                 border: '1px solid var(--border-color)',
                 borderRadius: 8,
                 boxShadow: '0 4px 16px rgba(0,0,0,0.12)',

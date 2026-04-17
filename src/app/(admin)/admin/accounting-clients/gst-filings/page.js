@@ -172,15 +172,15 @@ export default function AccountingGstFilingsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">Client</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">Firm</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">GST No</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">Month</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">Due Date</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">Status</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">Filed Date</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-[var(--gray-500)] uppercase">Actions</th>
+                <th className="px-4 py-3 text-left">Client</th>
+                <th className="px-4 py-3 text-left">Firm</th>
+                <th className="px-4 py-3 text-left">Type</th>
+                <th className="px-4 py-3 text-left">GST No</th>
+                <th className="px-4 py-3 text-left">Month</th>
+                <th className="px-4 py-3 text-left">Due Date</th>
+                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-left">Filed Date</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>

@@ -2,9 +2,10 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Upload, Download, ChevronDown, ChevronUp, Search } from 'lucide-react'
+import { Upload, Download, ChevronDown, ChevronUp, Search, Plus } from 'lucide-react'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import ActivityLog from '@/components/ActivityLog'
+import Alert from '@/components/Alert'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
@@ -29,6 +30,7 @@ function LeaderTasksPageInner() {
   const searchParams = useSearchParams()
   const categoryParam = searchParams.get('category') || ''
   const [tasks, setTasks] = useState([])
+  const [clients, setClients] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('')
   const [search, setSearch] = useState('')
@@ -36,6 +38,9 @@ function LeaderTasksPageInner() {
   const [totalPages, setTotalPages] = useState(1)
   const [expandedTask, setExpandedTask] = useState(null)
   const [updating, setUpdating] = useState(null)
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '' })
+  const [formError, setFormError] = useState('')
   const toast = useToast()
 
   // File upload state
@@ -53,15 +58,36 @@ function LeaderTasksPageInner() {
     if (categoryParam) params.set('category', categoryParam)
     params.set('page', String(page))
     params.set('limit', '10')
-    const res = await fetch(`/api/tasks?${params}`)
-    const data = await res.json()
-    setTasks(data.tasks || [])
-    setTotalPages(data.totalPages || 1)
+    const [tasksRes, clientsRes] = await Promise.all([
+      fetch(`/api/tasks?${params}`),
+      fetch('/api/clients?limit=200'),
+    ])
+    const tasksData = await tasksRes.json()
+    const clientsData = await clientsRes.json()
+    setTasks(tasksData.tasks || [])
+    setTotalPages(tasksData.totalPages || 1)
+    setClients(clientsData.clients || [])
     setLoading(false)
   }
 
   useEffect(() => { fetchTasks() }, [filter, search, page, categoryParam])
   useEffect(() => { setPage(1) }, [filter, search, categoryParam])
+
+  async function handleCreateTask(e) {
+    e.preventDefault()
+    setFormError('')
+    const res = await fetch('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form),
+    })
+    const data = await res.json()
+    if (!res.ok) { setFormError(data.error || 'Failed to create'); return }
+    toast.success('Task created')
+    setForm({ clientId: '', category: '', description: '', deadline: '' })
+    setShowForm(false)
+    fetchTasks()
+  }
 
   async function handleStatusChange(taskId, newStatus) {
     setUpdating(taskId)
@@ -137,7 +163,44 @@ function LeaderTasksPageInner() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>{categoryParam ? `${categoryParam} Tasks` : 'My Tasks'}</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>{categoryParam ? `${categoryParam} Tasks` : 'My Tasks'}</h1>
+        <button onClick={() => setShowForm(true)} className="flex items-center gap-2 btn btn-primary">
+          <Plus size={16} /> Create Task
+        </button>
+      </div>
+
+      {showForm && (
+        <div className="card p-5 space-y-4">
+          <h3 className="text-sm font-bold text-[var(--foreground)]">Create Task for Team</h3>
+          {formError && <Alert variant="danger">{formError}</Alert>}
+          <form onSubmit={handleCreateTask} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client *</label>
+              <select required value={form.clientId} onChange={e => setForm({ ...form, clientId: e.target.value })} className="form-input w-full">
+                <option value="">Select client</option>
+                {clients.map(c => <option key={c.id} value={c.id}>{c.clientName} ({c.clientShortCode})</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Category *</label>
+              <input required value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="form-input w-full" placeholder="e.g. GST Filing" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Description *</label>
+              <textarea required rows={2} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="form-input w-full" />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Deadline *</label>
+              <input type="date" required value={form.deadline} onChange={e => setForm({ ...form, deadline: e.target.value })} className="form-input w-full" />
+            </div>
+            <div className="flex items-end gap-2">
+              <button type="submit" className="btn btn-primary">Create</button>
+              <button type="button" onClick={() => { setShowForm(false); setFormError('') }} className="btn btn-outline btn-sm">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

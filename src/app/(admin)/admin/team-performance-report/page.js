@@ -79,12 +79,12 @@ export default function TeamPerformanceReportPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Team Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Leader</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Members Count</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Tasks Completed</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Avg Completion Time (days)</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Performance Score</th>
+                <th className="px-4 py-3 text-left tracking-wider">Team Name</th>
+                <th className="px-4 py-3 text-left tracking-wider">Leader</th>
+                <th className="px-4 py-3 text-left tracking-wider">Members Count</th>
+                <th className="px-4 py-3 text-left tracking-wider">Tasks Completed</th>
+                <th className="px-4 py-3 text-left tracking-wider">Avg Completion Time (days)</th>
+                <th className="px-4 py-3 text-left tracking-wider">Performance Score</th>
               </tr>
             </thead>
             <tbody>

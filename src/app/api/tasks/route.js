@@ -134,7 +134,7 @@ export async function POST(req) {
         description,
         deadline: new Date(deadline),
         assignedById,
-        teamLeaderId,
+        teamLeaderId: teamLeaderIdFinal,
         status: 'ASSIGNED'
       },
       include: {
@@ -154,14 +154,16 @@ export async function POST(req) {
       }
     })
 
-    // In-app notification to team leader
-    createNotification({
-      userId: teamLeaderId,
-      type: 'TASK_ASSIGNED',
-      title: 'New Task Assigned',
-      message: `${user.name} assigned you a task: ${category} for ${client.clientName}`,
-      link: '/leader/tasks',
-    })
+    // In-app notification to team leader (skip if the creator IS the leader)
+    if (teamLeaderIdFinal !== user.id) {
+      createNotification({
+        userId: teamLeaderIdFinal,
+        type: 'TASK_ASSIGNED',
+        title: 'New Task Assigned',
+        message: `${user.name} assigned you a task: ${category} for ${client.clientName}`,
+        link: '/leader/tasks',
+      })
+    }
 
     // Notify BDM if admin created the task
     if (user.role === 'admin') {

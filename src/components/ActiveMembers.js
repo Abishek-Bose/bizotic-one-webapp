@@ -78,7 +78,7 @@ export default function ActiveMembers() {
         )}
         <aside
           className={`fixed right-0 top-0 z-50 h-screen transition-transform duration-200 w-56 lg:z-30 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'} hidden lg:block`}
-          style={{ background: '#ffffff', borderLeft: '1px solid var(--sidebar-border)' }}
+          style={{ background: 'var(--card-bg)', borderLeft: '1px solid var(--sidebar-border)' }}
         >
           <div className="flex h-14 items-center justify-between px-3" style={{ borderBottom: '1px solid var(--sidebar-border)' }}>
             <div className="h-4 w-20 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
@@ -103,7 +103,7 @@ export default function ActiveMembers() {
       )}
       <aside
         className={`fixed right-0 top-0 z-50 h-screen transition-all duration-200 lg:z-30 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'} ${collapsed ? 'w-12' : 'w-56'}`}
-        style={{ background: '#ffffff', borderLeft: '1px solid var(--sidebar-border)' }}
+        style={{ background: 'var(--card-bg)', borderLeft: '1px solid var(--sidebar-border)' }}
       >
         {/* Header */}
         <div
@@ -154,7 +154,7 @@ export default function ActiveMembers() {
                     {u.name?.charAt(0)?.toUpperCase()}
                   </div>
                 )}
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full" style={{ background: 'var(--success)', border: '2px solid #ffffff' }} />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full" style={{ background: 'var(--success)', border: '2px solid var(--card-bg)' }} />
               </div>
             ))}
             {users.filter(u => !u.isOnline).slice(0, 5).map(u => (
@@ -169,7 +169,7 @@ export default function ActiveMembers() {
                     {u.name?.charAt(0)?.toUpperCase()}
                   </div>
                 )}
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full" style={{ background: 'var(--gray-300)', border: '2px solid #ffffff' }} />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full" style={{ background: 'var(--gray-300)', border: '2px solid var(--card-bg)' }} />
               </div>
             ))}
           </div>
@@ -236,7 +236,7 @@ function UserRow({ user, isOnline }) {
         )}
         <span
           className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full"
-          style={{ background: isOnline ? 'var(--success)' : 'var(--gray-300)', border: '2px solid #ffffff' }}
+          style={{ background: isOnline ? 'var(--success)' : 'var(--gray-300)', border: '2px solid var(--card-bg)' }}
         />
       </div>
       <div className="min-w-0 flex-1">

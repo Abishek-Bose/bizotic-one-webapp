@@ -198,14 +198,14 @@ export default function InvoiceDetailPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="table-header">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">#</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">Item</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">HSN</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-[var(--gray-500)] uppercase">Qty</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase">Unit</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-[var(--gray-500)] uppercase">Rate</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-[var(--gray-500)] uppercase">Tax</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-[var(--gray-500)] uppercase">Total</th>
+                  <th className="px-4 py-3 text-left">#</th>
+                  <th className="px-4 py-3 text-left">Item</th>
+                  <th className="px-4 py-3 text-left">HSN</th>
+                  <th className="px-4 py-3 text-right">Qty</th>
+                  <th className="px-4 py-3 text-left">Unit</th>
+                  <th className="px-4 py-3 text-right">Rate</th>
+                  <th className="px-4 py-3 text-right">Tax</th>
+                  <th className="px-4 py-3 text-right">Total</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">

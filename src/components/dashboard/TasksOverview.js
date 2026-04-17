@@ -48,7 +48,7 @@ export default function TasksOverview({ tasks = [] }) {
                 ))}
               </Pie>
               <Tooltip
-                contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid #E8E8E8', background: '#fff', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
+                contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--card-border)', background: 'var(--card-bg)', color: 'var(--foreground)', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
                 formatter={(v, n) => [v, n]}
               />
             </PieChart>

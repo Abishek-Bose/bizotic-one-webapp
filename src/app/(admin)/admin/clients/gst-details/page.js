@@ -83,13 +83,13 @@ export default function GstDetailsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Client</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Firm Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Email</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Mobile</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Authorised Person</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Actions</th>
+                <th className="px-4 py-3 text-left tracking-wider">Client</th>
+                <th className="px-4 py-3 text-left tracking-wider">Firm Name</th>
+                <th className="px-4 py-3 text-left tracking-wider">Type</th>
+                <th className="px-4 py-3 text-left tracking-wider">Email</th>
+                <th className="px-4 py-3 text-left tracking-wider">Mobile</th>
+                <th className="px-4 py-3 text-left tracking-wider">Authorised Person</th>
+                <th className="px-4 py-3 text-right tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody>

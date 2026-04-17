@@ -17,17 +17,19 @@ export function SidebarProvider({ children }) {
       const cs = localStorage.getItem('bizotic-customizer')
       if (cs) {
         const { layout } = JSON.parse(cs)
-        if (layout === 'mini') setCollapsed(true)
-        if (layout === 'hidden') setHidden(true)
+        if (layout === 'mini' || layout === 'hover') setCollapsed(true)
+        if (layout === 'hidden' || layout === 'fullwidth') setHidden(true)
       }
     } catch {}
 
     function handleLayout(e) {
       const ly = e.detail
+      // default → sidebar fully visible, content offset by sidebar width
+      // mini / hover → collapsed icon-rail, hover expands overlay (handled in Sidebar)
+      // hidden / fullwidth → sidebar hidden entirely, content takes full width
       if (ly === 'default') { setCollapsed(false); setHidden(false) }
       else if (ly === 'mini' || ly === 'hover') { setCollapsed(true); setHidden(false) }
-      else if (ly === 'hidden') { setHidden(true); setCollapsed(false) }
-      else if (ly === 'fullwidth') { setCollapsed(false); setHidden(false) }
+      else if (ly === 'hidden' || ly === 'fullwidth') { setHidden(true); setCollapsed(false) }
     }
     window.addEventListener('theme-layout', handleLayout)
     return () => window.removeEventListener('theme-layout', handleLayout)

@@ -211,11 +211,11 @@ export default function AuditLogPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[var(--table-border)] bg-[var(--background)]/50">
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Date & Time</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Action</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">User</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Client / Task</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">Details</th>
+                <th className="px-4 py-3 text-left tracking-wider">Date & Time</th>
+                <th className="px-4 py-3 text-left tracking-wider">Action</th>
+                <th className="px-4 py-3 text-left tracking-wider">User</th>
+                <th className="px-4 py-3 text-left tracking-wider">Client / Task</th>
+                <th className="px-4 py-3 text-left tracking-wider">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">

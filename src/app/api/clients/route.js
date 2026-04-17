@@ -10,14 +10,17 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    // All authenticated users can view clients
-
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search')
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '10', 10)
 
     const where = {}
+
+    // BDM sees only their own clients; admin sees all
+    if (user.role === 'bdm') {
+      where.bdmId = user.id
+    }
 
     // Search by client name or short code
     if (search) {

@@ -22,9 +22,16 @@ export async function GET(req) {
     const limit = parseInt(searchParams.get('limit') || '15', 10)
 
     const where = {}
+
+    // BDM sees only leads assigned to them; admin sees all
+    if (user.role === 'bdm') {
+      where.assignedToId = user.id
+    } else if (assignedToId) {
+      where.assignedToId = assignedToId
+    }
+
     if (status) where.status = status
     if (source) where.source = source
-    if (assignedToId) where.assignedToId = assignedToId
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
