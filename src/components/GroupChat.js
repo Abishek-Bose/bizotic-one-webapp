@@ -50,7 +50,7 @@ function Avatar({ src, name, size = 36, online }) {
         </div>
       )}
       {online !== undefined && (
-        <span className="absolute -bottom-0.5 -right-0.5 rounded-full" style={{ width: 10, height: 10, background: online ? '#1ABE17' : 'var(--gray-300)', border: '2px solid #fff' }} />
+        <span className="absolute -bottom-0.5 -right-0.5 rounded-full" style={{ width: 10, height: 10, background: online ? 'var(--success)' : 'var(--gray-300)', border: '2px solid var(--card-bg)' }} />
       )}
     </div>
   )

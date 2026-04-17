@@ -305,8 +305,8 @@ export default function Header({ user }) {
               width: 8,
               height: 8,
               borderRadius: '50%',
-              background: '#EF4444',
-              border: '2px solid var(--topbar-bg)',
+              background: 'var(--danger)',
+              border: '2px solid var(--card-bg)',
               top: 4,
               right: 4,
             }}

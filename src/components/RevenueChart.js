@@ -46,7 +46,7 @@ export default function RevenueChart({ data, dataKey, xKey, title }) {
               fontSize: 12,
               borderRadius: 6,
               border: `1px solid ${isDark ? '#1a1a35' : '#E8E8E8'}`,
-              background: isDark ? '#0d0d24' : '#fff',
+              background: isDark ? '#0C0C20' : '#fff',
               color: isDark ? '#e0e0e0' : '#1F2020',
               boxShadow: isDark ? '0px 4px 12px rgba(0,0,0,0.3)' : '0px 4px 12px rgba(219,219,219,0.4)',
             }}
@@ -57,8 +57,8 @@ export default function RevenueChart({ data, dataKey, xKey, title }) {
             stroke="#E41F07"
             strokeWidth={2}
             fill={`url(#grad-${title.replace(/\s/g, '')})`}
-            dot={{ r: 3, fill: '#E41F07', stroke: '#fff', strokeWidth: 2 }}
-            activeDot={{ r: 5, fill: '#E41F07', stroke: '#fff', strokeWidth: 2 }}
+            dot={{ r: 3, fill: '#E41F07', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: '#E41F07', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>

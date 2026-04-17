@@ -85,7 +85,7 @@ export default function LoginForm() {
     }
   }
 
-  const inputClass = 'w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20'
+  const inputClass = 'w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none transition-all focus:border-[var(--primary)] focus:bg-[var(--card-bg)] focus:ring-2 focus:ring-[var(--primary)]/20'
 
   return (
     <form onSubmit={handleSubmit} className="w-full space-y-5">

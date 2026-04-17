@@ -64,7 +64,7 @@ export default function DeadlineAlerts({ tasks }) {
         <div className="card p-4" style={{ borderColor: 'var(--warning)', borderLeftWidth: '3px' }}>
           <div className="flex items-center gap-2 mb-3">
             <Clock size={16} style={{ color: 'var(--warning)' }} />
-            <h3 className="text-sm font-bold" style={{ color: '#b78600' }}>
+            <h3 className="text-sm font-bold" style={{ color: 'var(--warning)' }}>
               {approaching.length} Task{approaching.length > 1 ? 's' : ''} Due Within 2 Days
             </h3>
           </div>

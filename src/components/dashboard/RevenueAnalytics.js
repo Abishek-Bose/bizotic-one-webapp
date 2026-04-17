@@ -2,10 +2,13 @@
 
 import { useState, useEffect } from 'react'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { useTheme } from '@/components/ThemeProvider'
 
 const TABS = ['Weekly', 'Monthly', 'Yearly']
 
 export default function RevenueAnalytics() {
+  const { theme } = useTheme()
+  const isDark = theme === 'dark'
   const [tab, setTab] = useState('Weekly')
   const [data, setData] = useState({ weekly: [], monthly: [], yearly: [] })
   const [loading, setLoading] = useState(true)
@@ -67,14 +70,14 @@ export default function RevenueAnalytics() {
                 <stop offset="95%" stopColor="#E41F07" stopOpacity={0.01} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E8E8E8" />
-            <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#707070' }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 11, fill: '#707070' }} axisLine={false} tickLine={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#161641' : '#E8E8E8'} />
+            <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: isDark ? '#828997' : '#707070' }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: isDark ? '#828997' : '#707070' }} axisLine={false} tickLine={false} />
             <Tooltip
               contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--card-border)', background: 'var(--card-bg)', color: 'var(--foreground)', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
               formatter={(v) => [`₹${v.toLocaleString()}`, 'Revenue']}
             />
-            <Area type="monotone" dataKey="revenue" stroke="#E41F07" strokeWidth={2} fill="url(#revGrad)" dot={{ r: 3, fill: '#E41F07', stroke: '#fff', strokeWidth: 2 }} activeDot={{ r: 5, fill: '#E41F07', stroke: '#fff', strokeWidth: 2 }} />
+            <Area type="monotone" dataKey="revenue" stroke="#E41F07" strokeWidth={2} fill="url(#revGrad)" dot={{ r: 3, fill: '#E41F07', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }} activeDot={{ r: 5, fill: '#E41F07', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }} />
           </AreaChart>
         </ResponsiveContainer>
       )}
