@@ -59,7 +59,7 @@ export default function PageHeader({ breadcrumb = [], title, count, children }) 
                   {href ? (
                     <Link
                       href={href}
-                      className="hover:text-[var(--foreground)] hover:underline transition-colors"
+                      className="cursor-pointer text-[var(--primary)] hover:underline transition-colors"
                     >
                       {label}
                     </Link>
