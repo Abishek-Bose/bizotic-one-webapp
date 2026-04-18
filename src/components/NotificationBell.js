@@ -4,29 +4,62 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Bell, Clock, X, Circle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useToast } from '@/components/Toast'
+import { playAlertSound, showBrowserNotification, requestNotificationPermission } from '@/lib/alertSound'
+
+const LAST_SEEN_KEY = 'bizotic-notif-last-seen-id'
 
 export default function NotificationBell() {
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
   const dropdownRef = useRef(null)
   const router = useRouter()
+  const toast = useToast()
+  const initialisedRef = useRef(false)
 
   const fetchNotifications = useCallback(async () => {
     try {
       const res = await fetch('/api/notifications?limit=10')
-      if (res.ok) {
-        const data = await res.json()
-        setNotifications(data.notifications)
-        setUnreadCount(data.unreadCount)
+      if (!res.ok) return
+      const data = await res.json()
+      const list = data.notifications || []
+      setNotifications(list)
+      setUnreadCount(data.unreadCount || 0)
+
+      // Alert on new notifications that arrived since last poll.
+      // Skip the first load (so we don't announce pre-existing notifications).
+      const lastSeenId = typeof window !== 'undefined' ? localStorage.getItem(LAST_SEEN_KEY) : null
+      const newest = list[0]
+      if (!initialisedRef.current) {
+        if (newest) localStorage.setItem(LAST_SEEN_KEY, newest.id)
+        initialisedRef.current = true
+        return
       }
+      if (!newest || newest.id === lastSeenId) return
+
+      // Find all notifications newer than lastSeenId
+      const lastSeenIdx = list.findIndex(n => n.id === lastSeenId)
+      const fresh = lastSeenIdx === -1 ? list : list.slice(0, lastSeenIdx)
+      if (fresh.length === 0) return
+
+      // Play sound + toast + browser popup for the newest one (avoid spam)
+      const headline = fresh[0]
+      const summary = fresh.length > 1
+        ? `${headline.title} (and ${fresh.length - 1} more)`
+        : headline.title
+      toast.info(summary)
+      showBrowserNotification(headline.title, headline.message, headline.id)
+      playAlertSound()
+
+      localStorage.setItem(LAST_SEEN_KEY, newest.id)
     } catch {
       // silently fail
     }
-  }, [])
+  }, [toast])
 
   useEffect(() => {
+    requestNotificationPermission()
     fetchNotifications()
     const interval = setInterval(fetchNotifications, 30000)
     return () => clearInterval(interval)
