@@ -382,7 +382,7 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
             >
               {saving ? 'Saving...' : isEdit ? 'Update Item' : 'Create Item'}
             </button>

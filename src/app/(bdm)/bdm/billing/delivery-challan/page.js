@@ -29,7 +29,7 @@ export default function BdmDeliveryChallanPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Delivery Challan</h1>
-        <Link href="/bdm/billing/new?type=DELIVERY_CHALLAN" className="flex items-center gap-2 rounded-lg bg-[var(--foreground)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--card-bg)] dark:bg-[var(--background)] dark:text-[var(--foreground)]"><Plus size={16} /> New Challan</Link>
+        <Link href="/bdm/billing/new?type=DELIVERY_CHALLAN" className="flex items-center gap-2 rounded-lg bg-[var(--foreground)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 dark:bg-[var(--background)] dark:text-[var(--foreground)]"><Plus size={16} /> New Challan</Link>
       </div>
       <div className="flex flex-col lg:flex-row gap-4">
         <SaleSubMenu basePrefix="/bdm" />

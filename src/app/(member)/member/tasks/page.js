@@ -205,7 +205,7 @@ function MemberTasksPageInner() {
                         <button
                           onClick={(e) => { e.stopPropagation(); handleFileUpload(t.id) }}
                           disabled={!uploadFile || uploadTaskId !== t.id || uploading}
-                          className="flex items-center gap-1 rounded-lg bg-[var(--foreground)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--card-bg)] dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
+                          className="flex items-center gap-1 rounded-lg bg-[var(--foreground)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
                         >
                           <Upload size={14} />
                           {uploading && uploadTaskId === t.id ? 'Uploading...' : 'Upload'}

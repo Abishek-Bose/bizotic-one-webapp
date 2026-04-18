@@ -219,7 +219,7 @@ export default function AccountingGstFilingsPage() {
                         <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)]" title="Edit">
                           <Pencil size={14} />
                         </button>
-                        <button onClick={() => handleDelete(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600" title="Delete">
+                        <button onClick={() => handleDelete(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400" title="Delete">
                           <Trash2 size={14} />
                         </button>
                       </div>

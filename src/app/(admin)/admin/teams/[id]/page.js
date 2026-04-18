@@ -147,7 +147,7 @@ export default function TeamDetailPage({ params }) {
         <h2 className="text-sm font-bold text-[var(--foreground)]">Members</h2>
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 rounded-lg bg-[var(--foreground)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--card-bg)] dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)]"
+          className="flex items-center gap-2 rounded-lg bg-[var(--foreground)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)]"
         >
           <UserPlus size={14} /> Add Members
         </button>

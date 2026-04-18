@@ -278,7 +278,7 @@ export default function ProfilePage() {
             {/* Upload & Preview Buttons */}
             <div className="mt-3 flex items-center gap-2">
               <label
-                className={`flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] dark:border-[var(--card-border)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:bg-[var(--card-bg)] transition-colors cursor-pointer ${uploadingPicture ? 'opacity-50 pointer-events-none' : ''}`}
+                className={`flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] dark:border-[var(--card-border)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:opacity-90 transition-colors cursor-pointer ${uploadingPicture ? 'opacity-50 pointer-events-none' : ''}`}
                 title="Upload profile picture (max 2MB)"
               >
                 <Upload size={14} />
@@ -295,7 +295,7 @@ export default function ProfilePage() {
               {user?.profilePicture && (
                 <button
                   onClick={() => setPreviewOpen(true)}
-                  className="flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] dark:border-[var(--card-border)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:bg-[var(--card-bg)] transition-colors"
+                  className="flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] dark:border-[var(--card-border)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:opacity-90 transition-colors"
                   title="Preview profile picture"
                 >
                   <Eye size={14} />
@@ -485,7 +485,7 @@ export default function ProfilePage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
+                className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
               >
                 {saving ? 'Saving...' : isAdmin ? 'Save Changes' : 'Submit for Approval'}
               </button>

@@ -72,7 +72,7 @@ export default function ImageCropper({ imageSrc, onCropDone, onCancel }) {
             <ZoomIn size={14} className="text-[var(--gray-500)]" />
             <button
               onClick={() => setRotation((r) => (r + 90) % 360)}
-              className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--background)] dark:hover:bg-[var(--card-bg)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
+              className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--background)] dark:hover:opacity-90 hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
               title="Rotate 90°"
             >
               <RotateCw size={14} />
@@ -90,7 +90,7 @@ export default function ImageCropper({ imageSrc, onCropDone, onCancel }) {
             <button
               onClick={handleDone}
               disabled={saving}
-              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
             >
               {saving ? 'Processing...' : 'Save'}
             </button>

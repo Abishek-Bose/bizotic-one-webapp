@@ -13,7 +13,7 @@ export default function UnauthorizedPage() {
         <p className="mt-2 text-sm text-[var(--gray-500)]">You don't have permission to view this page.</p>
         <Link
           href="/login"
-          className="mt-6 inline-block rounded-lg bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)]"
+          className="mt-6 inline-block rounded-lg bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-white hover:bg-[var(--primary-hover)]"
         >
           Back to Login
         </Link>

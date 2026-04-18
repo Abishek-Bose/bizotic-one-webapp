@@ -312,7 +312,7 @@ function BdmTasksPageInner() {
                         <button
                           onClick={() => handleFileUpload(t.id)}
                           disabled={!uploadFile || uploading}
-                          className="rounded bg-[var(--foreground)] px-2 py-1 text-xs text-white hover:bg-[var(--card-bg)] dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
+                          className="rounded bg-[var(--foreground)] px-2 py-1 text-xs text-white hover:opacity-90 dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
                         >
                           {uploading ? 'Uploading...' : 'Upload'}
                         </button>

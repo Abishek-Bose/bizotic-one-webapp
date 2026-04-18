@@ -153,7 +153,7 @@ export default function InvoiceDetailPage() {
               </button>
               <button
                 onClick={() => setShowPayment(true)}
-                className="flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)]"
+                className="flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--primary-hover)]"
               >
                 <CreditCard size={14} /> Record Payment
               </button>

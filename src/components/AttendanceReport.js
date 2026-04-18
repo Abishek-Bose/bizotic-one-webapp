@@ -423,7 +423,7 @@ export default function AttendanceReport() {
                   </td>
                   {isAdmin && (
                     <td className="px-4 py-3 text-right">
-                      <button onClick={() => openEdit(r)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--background)] dark:hover:bg-[var(--card-bg)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
+                      <button onClick={() => openEdit(r)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--background)] dark:hover:opacity-90 hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
                         <Pencil size={14} />
                       </button>
                     </td>
@@ -507,7 +507,7 @@ export default function AttendanceReport() {
               <button
                 onClick={handleEditSave}
                 disabled={editSaving}
-                className="flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white dark:text-[var(--foreground)] hover:bg-[var(--card-bg)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
+                className="flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
               >
                 <Check size={14} />
                 {editSaving ? 'Saving...' : 'Save'}
