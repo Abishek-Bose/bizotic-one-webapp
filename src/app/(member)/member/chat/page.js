@@ -1,4 +1,4 @@
-import GroupChat from '@/components/GroupChat'
+import ChatPage from '@/components/ChatPage'
 export default function MemberChatPage() {
-  return <GroupChat />
+  return <ChatPage />
 }

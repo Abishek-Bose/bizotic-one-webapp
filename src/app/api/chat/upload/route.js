@@ -34,9 +34,23 @@ export async function POST(req) {
     const formData = await req.formData()
     const file = formData.get('file')
     const content = formData.get('content') || ''
+    const recipientId = formData.get('recipientId') || null
 
     if (!file) {
       return NextResponse.json({ error: 'File is required' }, { status: 400 })
+    }
+
+    if (recipientId) {
+      if (recipientId === user.id) {
+        return NextResponse.json({ error: 'Cannot DM yourself' }, { status: 400 })
+      }
+      const recipient = await prisma.user.findUnique({
+        where: { id: recipientId },
+        select: { id: true, isDeleted: true, isActive: true },
+      })
+      if (!recipient || recipient.isDeleted || !recipient.isActive) {
+        return NextResponse.json({ error: 'Invalid recipient' }, { status: 400 })
+      }
     }
 
     if (!isAllowedType(file.type)) {
@@ -58,6 +72,7 @@ export async function POST(req) {
     const message = await prisma.chatMessage.create({
       data: {
         senderId: user.id,
+        recipientId,
         content: content.trim() || null,
         fileUrl,
         fileKey: key,
@@ -70,22 +85,37 @@ export async function POST(req) {
       },
     })
 
-    // Notify all other active users
     try {
-      const users = await prisma.user.findMany({
-        where: { id: { not: user.id }, isDeleted: false, isActive: true },
-        select: { id: true },
-      })
-      const preview = content.trim() ? (content.trim().length > 50 ? content.trim().slice(0, 50) + '...' : content.trim()) : `Shared ${file.type.startsWith('image/') ? 'a photo' : file.type.startsWith('video/') ? 'a video' : file.type.startsWith('audio/') ? 'an audio' : 'a file'}`
+      const preview = content.trim()
+        ? (content.trim().length > 50 ? content.trim().slice(0, 50) + '...' : content.trim())
+        : `Shared ${file.type.startsWith('image/') ? 'a photo' : file.type.startsWith('video/') ? 'a video' : file.type.startsWith('audio/') ? 'an audio' : 'a file'}`
       const rolePrefix = { admin: '/admin', bdm: '/bdm', team_leader: '/leader', team_member: '/member' }
-      for (const u of users) {
-        createNotification({
-          userId: u.id,
-          type: 'CHAT_MESSAGE',
-          title: `${user.name} in Company Chat`,
-          message: preview,
-          link: `${rolePrefix[user.role] || '/admin'}/chat`,
+      if (recipientId) {
+        const recipient = await prisma.user.findUnique({
+          where: { id: recipientId },
+          select: { role: true },
         })
+        createNotification({
+          userId: recipientId,
+          type: 'CHAT_DM',
+          title: `${user.name} sent you a message`,
+          message: preview,
+          link: `${rolePrefix[recipient?.role] || '/admin'}/chat?with=${user.id}`,
+        })
+      } else {
+        const users = await prisma.user.findMany({
+          where: { id: { not: user.id }, isDeleted: false, isActive: true },
+          select: { id: true },
+        })
+        for (const u of users) {
+          createNotification({
+            userId: u.id,
+            type: 'CHAT_MESSAGE',
+            title: `${user.name} in Company Chat`,
+            message: preview,
+            link: `${rolePrefix[user.role] || '/admin'}/chat`,
+          })
+        }
       }
     } catch { /* ignore */ }
 

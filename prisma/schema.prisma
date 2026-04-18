@@ -170,6 +170,7 @@ model User {
   expenses        Expense[]
   attendances     Attendance[]
   chatMessages    ChatMessage[]    @relation("ChatMessages")
+  chatReceived    ChatMessage[]    @relation("ChatRecipient")
   messagesSeen    MessageSeen[]
   loginHistory    LoginHistory[]
   deals           Deal[]           @relation("DealOwner")
@@ -540,18 +541,22 @@ model Attendance {
 }
 
 model ChatMessage {
-  id        String        @id @default(cuid())
-  senderId  String
-  content   String?
-  fileUrl   String?
-  fileKey   String?
-  fileName  String?
-  fileType  String?
-  createdAt DateTime      @default(now())
-  sender    User          @relation("ChatMessages", fields: [senderId], references: [id])
-  seenBy    MessageSeen[]
+  id          String        @id @default(cuid())
+  senderId    String
+  recipientId String?
+  content     String?
+  fileUrl     String?
+  fileKey     String?
+  fileName    String?
+  fileType    String?
+  createdAt   DateTime      @default(now())
+  sender      User          @relation("ChatMessages", fields: [senderId], references: [id])
+  recipient   User?         @relation("ChatRecipient", fields: [recipientId], references: [id])
+  seenBy      MessageSeen[]
 
   @@index([createdAt])
+  @@index([recipientId, createdAt])
+  @@index([senderId, recipientId, createdAt])
 }
 
 model MessageSeen {
@@ -837,4 +842,13 @@ model CalendarEvent {
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, startAt])
+}
+
+model ChatSettings {
+  id        String   @id @default(cuid())
+  name      String   @default("Company Chat")
+  logoUrl   String?
+  logoKey   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

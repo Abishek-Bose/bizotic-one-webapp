@@ -1,4 +1,4 @@
-import GroupChat from '@/components/GroupChat'
+import ChatPage from '@/components/ChatPage'
 export default function BdmChatPage() {
-  return <GroupChat />
+  return <ChatPage />
 }

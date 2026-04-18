@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { SendHorizontal, Plus, X, FileText, Download, Trash2, Image as ImageIcon, Smile, Eye, FileImage, Headphones, Search, Users, MoreVertical } from 'lucide-react'
+import { SendHorizontal, Plus, X, FileText, Download, Trash2, Image as ImageIcon, Smile, Eye, FileImage, Headphones, Search, Users, MoreVertical, Pencil } from 'lucide-react'
 import { useToast } from '@/components/Toast'
+import ChatSettingsModal from '@/components/chat/ChatSettingsModal'
 
 const ROLE_COLORS = {
   admin: 'text-purple-600',
@@ -56,7 +57,9 @@ function Avatar({ src, name, size = 36, online }) {
   )
 }
 
-export default function GroupChat() {
+export default function GroupChat({ recipientId = null, partner = null, hideSidebar = false } = {}) {
+  const threadQuery = recipientId ? `&with=${recipientId}` : ''
+  const initialQuery = recipientId ? `?with=${recipientId}&limit=50` : '?limit=50'
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
   const [file, setFile] = useState(null)
@@ -70,6 +73,8 @@ export default function GroupChat() {
   const [showEmoji, setShowEmoji] = useState(false)
   const [showAttachMenu, setShowAttachMenu] = useState(false)
   const [seenPopup, setSeenPopup] = useState(null)
+  const [chatSettings, setChatSettings] = useState(null)
+  const [showSettings, setShowSettings] = useState(false)
   const messagesEndRef = useRef(null)
   const containerRef = useRef(null)
   const latestIdRef = useRef(null)
@@ -83,10 +88,13 @@ export default function GroupChat() {
   useEffect(() => {
     fetch('/api/auth/me').then(r => r.json()).then(d => setUser(d.user)).catch(() => {})
     fetch('/api/users/online').then(r => r.json()).then(d => setMembers(d.users || [])).catch(() => {})
-  }, [])
+    if (!recipientId) {
+      fetch('/api/chat/settings').then(r => r.json()).then(d => setChatSettings(d.settings || null)).catch(() => {})
+    }
+  }, [recipientId])
 
   useEffect(() => {
-    fetch('/api/chat/messages?limit=50')
+    fetch(`/api/chat/messages${initialQuery}`)
       .then(r => r.json())
       .then(d => {
         const msgs = d.messages || []
@@ -103,7 +111,7 @@ export default function GroupChat() {
     const interval = setInterval(async () => {
       if (!latestIdRef.current) return
       try {
-        const res = await fetch(`/api/chat/messages?after=${latestIdRef.current}&limit=50`)
+        const res = await fetch(`/api/chat/messages?after=${latestIdRef.current}&limit=50${threadQuery}`)
         const data = await res.json()
         const newMsgs = data.messages || []
         if (newMsgs.length > 0) {
@@ -152,7 +160,7 @@ export default function GroupChat() {
     if (!hasOlder || loadingOlder || messages.length === 0) return
     setLoadingOlder(true)
     try {
-      const res = await fetch(`/api/chat/messages?before=${messages[0].id}&limit=50`)
+      const res = await fetch(`/api/chat/messages?before=${messages[0].id}&limit=50${threadQuery}`)
       const data = await res.json()
       const older = data.messages || []
       if (older.length < 50) setHasOlder(false)
@@ -170,9 +178,14 @@ export default function GroupChat() {
         const fd = new FormData()
         fd.append('file', file)
         if (text.trim()) fd.append('content', text.trim())
+        if (recipientId) fd.append('recipientId', recipientId)
         res = await fetch('/api/chat/upload', { method: 'POST', body: fd })
       } else {
-        res = await fetch('/api/chat/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.trim() }) })
+        res = await fetch('/api/chat/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: text.trim(), ...(recipientId ? { recipientId } : {}) }),
+        })
       }
       const data = await res.json()
       if (!res.ok) { toast.error(data.error || 'Failed to send') }
@@ -221,9 +234,12 @@ export default function GroupChat() {
     )
   }
 
+  const Outer = hideSidebar ? 'div' : 'div'
+  const outerClass = hideSidebar ? 'flex flex-1 h-full overflow-hidden' : 'flex h-[calc(100vh-7rem)] card overflow-hidden'
   return (
-    <div className="flex h-[calc(100vh-7rem)] card overflow-hidden">
+    <Outer className={outerClass}>
       {/* ═══ Left Panel — User + Members ═══ */}
+      {!hideSidebar && (
       <div className="w-[300px] shrink-0 flex flex-col border-r" style={{ borderColor: 'var(--border-color)' }}>
         {/* Current user */}
         <div className="flex items-center gap-3 px-4 py-3.5" style={{ borderBottom: '1px solid var(--border-color)' }}>
@@ -286,28 +302,59 @@ export default function GroupChat() {
           })}
         </div>
       </div>
+      )}
 
       {/* ═══ Right Panel — Chat ═══ */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Chat header */}
         <div className="flex items-center justify-between px-5 py-3" style={{ borderBottom: '1px solid var(--border-color)' }}>
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center rounded-full" style={{ width: 40, height: 40, background: 'var(--primary-light)' }}>
-              <Users size={18} style={{ color: 'var(--primary)' }} />
-            </div>
+            {partner ? (
+              <Avatar src={partner.profilePicture} name={partner.name} size={40} />
+            ) : chatSettings?.logoUrl ? (
+              <img src={chatSettings.logoUrl} alt="" className="rounded-full object-cover" style={{ width: 40, height: 40 }} />
+            ) : (
+              <div className="flex items-center justify-center rounded-full" style={{ width: 40, height: 40, background: 'var(--primary-light)' }}>
+                <Users size={18} style={{ color: 'var(--primary)' }} />
+              </div>
+            )}
             <div>
-              <p className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Company Chat</p>
+              <p className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
+                {partner ? partner.name : (chatSettings?.name || 'Company Chat')}
+              </p>
               <div className="flex items-center gap-1.5">
-                <span className="rounded-full" style={{ width: 6, height: 6, background: '#1ABE17' }} />
-                <span className="text-xs" style={{ color: 'var(--gray-500)' }}>{onlineCount} Online</span>
+                {partner ? (
+                  <span className="text-xs" style={{ color: 'var(--gray-500)' }}>
+                    {ROLE_LABELS[partner.role] || 'Member'}
+                  </span>
+                ) : (
+                  <>
+                    <span className="rounded-full" style={{ width: 6, height: 6, background: '#1ABE17' }} />
+                    <span className="text-xs" style={{ color: 'var(--gray-500)' }}>{onlineCount} Online</span>
+                  </>
+                )}
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-xs px-2 py-1 rounded-full" style={{ background: 'var(--background)', color: 'var(--gray-500)' }}>
-              {members.length} members
-            </span>
-          </div>
+          {!partner && (
+            <div className="flex items-center gap-2">
+              {user?.role === 'admin' && (
+                <button
+                  onClick={() => setShowSettings(true)}
+                  className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                  style={{ borderColor: 'var(--border-color)', color: 'var(--gray-500)' }}
+                  onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary-light)'; e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.borderColor = 'var(--primary)' }}
+                  onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--gray-500)'; e.currentTarget.style.borderColor = 'var(--border-color)' }}
+                  title="Edit group"
+                >
+                  <Pencil size={12} /> Edit
+                </button>
+              )}
+              <span className="text-xs px-2 py-1 rounded-full" style={{ background: 'var(--background)', color: 'var(--gray-500)' }}>
+                {members.length} members
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Messages area */}
@@ -543,6 +590,14 @@ export default function GroupChat() {
           </div>
         </div>
       </div>
-    </div>
+
+      {showSettings && (
+        <ChatSettingsModal
+          settings={chatSettings}
+          onClose={() => setShowSettings(false)}
+          onSaved={(updated) => { setChatSettings(updated); setShowSettings(false) }}
+        />
+      )}
+    </Outer>
   )
 }
