@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, Plus } from 'lucide-react'
 import { getHolidaysForMonth } from '@/lib/indianHolidays'
+import CalendarEventForm from '@/components/calendar/CalendarEventForm'
 
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -23,6 +24,17 @@ const STATUS_BG = {
   REVISION: 'var(--danger-light)',
 }
 
+const EVENT_COLORS = {
+  REMINDER: { bg: 'rgba(139, 92, 246, 0.15)', fg: '#7c3aed' },
+  MEETING: { bg: 'rgba(37, 99, 235, 0.15)', fg: '#2563eb' },
+  TASK: { bg: 'rgba(234, 88, 12, 0.15)', fg: '#ea580c' },
+  OTHER: { bg: 'rgba(107, 114, 128, 0.15)', fg: '#6b7280' },
+}
+
+function formatEventTime(d) {
+  return new Date(d).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+}
+
 function getDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate() }
 function getFirstDay(y, m) { return new Date(y, m, 1).getDay() }
 
@@ -36,7 +48,13 @@ export default function CalendarPage() {
   const [month, setMonth] = useState(now.getMonth())
   const [view, setView] = useState('month') // month | week | day
   const [tasks, setTasks] = useState([])
+  const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
+
+  // Event form modal
+  const [showForm, setShowForm] = useState(false)
+  const [editingEvent, setEditingEvent] = useState(null)
+  const [formDefaultDate, setFormDefaultDate] = useState(null)
 
   const fetchTasks = useCallback(async () => {
     try {
@@ -47,7 +65,37 @@ export default function CalendarPage() {
     finally { setLoading(false) }
   }, [])
 
-  useEffect(() => { fetchTasks() }, [fetchTasks])
+  const fetchEvents = useCallback(async () => {
+    try {
+      const res = await fetch('/api/calendar-events')
+      const data = await res.json()
+      setEvents(data.events || [])
+    } catch { /* ignore */ }
+  }, [])
+
+  useEffect(() => { fetchTasks(); fetchEvents() }, [fetchTasks, fetchEvents])
+
+  function openAdd(date) {
+    setEditingEvent(null)
+    setFormDefaultDate(date || null)
+    setShowForm(true)
+  }
+
+  function openEdit(event) {
+    setEditingEvent(event)
+    setFormDefaultDate(null)
+    setShowForm(true)
+  }
+
+  function handleSaved() {
+    setShowForm(false)
+    fetchEvents()
+  }
+
+  function handleDeleted() {
+    setShowForm(false)
+    fetchEvents()
+  }
 
   const holidays = getHolidaysForMonth(year, month)
 
@@ -60,6 +108,17 @@ export default function CalendarPage() {
       const day = d.getDate()
       if (!taskMap[day]) taskMap[day] = []
       taskMap[day].push(t)
+    }
+  })
+
+  // Build event map by day
+  const eventMap = {}
+  events.forEach(ev => {
+    const d = new Date(ev.startAt)
+    if (d.getFullYear() === year && d.getMonth() === month) {
+      const day = d.getDate()
+      if (!eventMap[day]) eventMap[day] = []
+      eventMap[day].push(ev)
     }
   })
 
@@ -117,6 +176,12 @@ export default function CalendarPage() {
         <div>
           <h1 className="text-xl font-bold" style={{ color: 'var(--heading-color)' }}>Calendar</h1>
         </div>
+        <button
+          onClick={() => openAdd(null)}
+          className="flex items-center gap-2 btn btn-primary"
+        >
+          <Plus size={16} /> Add Event
+        </button>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-5">
@@ -278,8 +343,22 @@ export default function CalendarPage() {
                         )}
                       </div>
 
-                      {/* Task events */}
+                      {/* User events + Task events */}
                       <div className="px-1.5 pb-1 space-y-0.5">
+                        {cell.current && (eventMap[cell.day] || []).slice(0, 3).map(ev => {
+                          const colors = EVENT_COLORS[ev.type] || EVENT_COLORS.OTHER
+                          return (
+                            <button
+                              key={ev.id}
+                              onClick={(e) => { e.stopPropagation(); openEdit(ev) }}
+                              className="w-full text-left rounded px-1.5 py-0.5 text-[10px] font-medium truncate cursor-pointer hover:opacity-80"
+                              style={{ background: colors.bg, color: colors.fg }}
+                              title={`${ev.title} at ${formatEventTime(ev.startAt)}`}
+                            >
+                              {formatEventTime(ev.startAt)} {ev.title}
+                            </button>
+                          )
+                        })}
                         {dayTasks.slice(0, 3).map(t => (
                           <div
                             key={t.id}
@@ -293,10 +372,21 @@ export default function CalendarPage() {
                             {t.client?.clientName?.split(' ')[0]} — {t.category}
                           </div>
                         ))}
-                        {dayTasks.length > 3 && (
+                        {(dayTasks.length + (eventMap[cell.day]?.length || 0)) > 3 && (
                           <div className="text-[10px] px-1.5" style={{ color: 'var(--gray-400)' }}>
-                            +{dayTasks.length - 3} more
+                            +{dayTasks.length + (eventMap[cell.day]?.length || 0) - 3} more
                           </div>
+                        )}
+                        {cell.current && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openAdd(new Date(year, month, cell.day))
+                            }}
+                            className="w-full text-left text-[10px] px-1.5 text-[var(--gray-400)] hover:text-[var(--primary)] opacity-0 hover:opacity-100 transition-opacity"
+                          >
+                            + Add
+                          </button>
                         )}
                       </div>
                     </div>
@@ -308,20 +398,30 @@ export default function CalendarPage() {
 
           {/* Week View */}
           {view === 'week' && (
-            <WeekView year={year} month={month} tasks={tasks} holidays={holidays} />
+            <WeekView year={year} month={month} tasks={tasks} events={events} holidays={holidays} onEventClick={openEdit} />
           )}
 
           {/* Day View */}
           {view === 'day' && (
-            <DayView year={year} month={month} day={today} tasks={tasks} holidays={holidays} />
+            <DayView year={year} month={month} day={today} tasks={tasks} events={events} holidays={holidays} onEventClick={openEdit} />
           )}
         </div>
       </div>
+
+      {showForm && (
+        <CalendarEventForm
+          event={editingEvent}
+          defaultDate={formDefaultDate}
+          onClose={() => setShowForm(false)}
+          onSaved={handleSaved}
+          onDeleted={handleDeleted}
+        />
+      )}
     </div>
   )
 }
 
-function WeekView({ year, month, tasks, holidays }) {
+function WeekView({ year, month, tasks, events = [], holidays, onEventClick }) {
   const now = new Date()
   const startOfWeek = new Date(now)
   startOfWeek.setDate(now.getDate() - now.getDay())
@@ -364,6 +464,10 @@ function WeekView({ year, month, tasks, holidays }) {
             const td = new Date(t.deadline)
             return td.getFullYear() === d.getFullYear() && td.getMonth() === d.getMonth() && td.getDate() === d.getDate()
           })
+          const dayEvents = events.filter(ev => {
+            const ed = new Date(ev.startAt)
+            return ed.getFullYear() === d.getFullYear() && ed.getMonth() === d.getMonth() && ed.getDate() === d.getDate()
+          })
           return (
             <div
               key={i}
@@ -373,6 +477,20 @@ function WeekView({ year, month, tasks, holidays }) {
                 borderRight: i < 6 ? '1px solid var(--border-color)' : 'none',
               }}
             >
+              {dayEvents.map(ev => {
+                const colors = EVENT_COLORS[ev.type] || EVENT_COLORS.OTHER
+                return (
+                  <button
+                    key={ev.id}
+                    onClick={() => onEventClick?.(ev)}
+                    className="w-full text-left rounded px-2 py-1.5 text-[11px] font-medium hover:opacity-80"
+                    style={{ background: colors.bg, color: colors.fg }}
+                  >
+                    <div className="truncate">{formatEventTime(ev.startAt)} {ev.title}</div>
+                    {ev.description && <div className="truncate opacity-80">{ev.description}</div>}
+                  </button>
+                )
+              })}
               {dayTasks.map(t => (
                 <div
                   key={t.id}
@@ -394,26 +512,57 @@ function WeekView({ year, month, tasks, holidays }) {
   )
 }
 
-function DayView({ year, month, day, tasks, holidays }) {
+function DayView({ year, month, day, tasks, events = [], holidays, onEventClick }) {
   const targetDate = new Date(year, month, day)
   const dayTasks = tasks.filter(t => {
     if (!t.deadline) return false
     const d = new Date(t.deadline)
     return d.getFullYear() === targetDate.getFullYear() && d.getMonth() === targetDate.getMonth() && d.getDate() === targetDate.getDate()
   })
+  const dayEvents = events.filter(ev => {
+    const d = new Date(ev.startAt)
+    return d.getFullYear() === targetDate.getFullYear() && d.getMonth() === targetDate.getMonth() && d.getDate() === targetDate.getDate()
+  })
+
+  const isEmpty = dayTasks.length === 0 && dayEvents.length === 0
 
   return (
     <div className="p-5">
       <h3 className="text-base font-semibold mb-4" style={{ color: 'var(--heading-color)' }}>
         {targetDate.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
       </h3>
-      {dayTasks.length === 0 ? (
+      {isEmpty ? (
         <div className="text-center py-16">
           <CalendarIcon size={40} style={{ color: 'var(--gray-100)', margin: '0 auto 12px' }} />
-          <p className="text-sm" style={{ color: 'var(--gray-500)' }}>No tasks scheduled for today</p>
+          <p className="text-sm" style={{ color: 'var(--gray-500)' }}>Nothing scheduled for today</p>
         </div>
       ) : (
         <div className="space-y-3">
+          {dayEvents.map(ev => {
+            const colors = EVENT_COLORS[ev.type] || EVENT_COLORS.OTHER
+            return (
+              <button
+                key={ev.id}
+                onClick={() => onEventClick?.(ev)}
+                className="w-full flex gap-3 p-3 rounded-md text-left hover:opacity-90"
+                style={{ background: 'var(--background)' }}
+              >
+                <div className="flex-shrink-0 mt-0.5" style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, background: colors.fg }} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold" style={{ color: 'var(--heading-color)' }}>{ev.title}</p>
+                  {ev.description && (
+                    <p className="text-xs mt-1" style={{ color: 'var(--body-color)' }}>{ev.description}</p>
+                  )}
+                  <div className="flex items-center gap-3 mt-2">
+                    <span className="badge" style={{ background: colors.bg, color: colors.fg }}>{ev.type}</span>
+                    <span className="text-xs" style={{ color: 'var(--gray-400)' }}>
+                      {formatEventTime(ev.startAt)}{ev.endAt ? ` - ${formatEventTime(ev.endAt)}` : ''}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            )
+          })}
           {dayTasks.map(t => (
             <div key={t.id} className="flex gap-3 p-3 rounded-md" style={{ background: 'var(--background)' }}>
               <div

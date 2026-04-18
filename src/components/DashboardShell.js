@@ -9,6 +9,7 @@ import { ToastProvider } from './Toast'
 import { SidebarProvider, useSidebar } from './SidebarContext'
 import ThemeCustomizer from './ThemeCustomizer'
 import GlobalSearch from './GlobalSearch'
+import ReminderWatcher from './calendar/ReminderWatcher'
 
 function ShellInner({ role, children }) {
   const [user, setUser] = useState(null)
@@ -49,6 +50,7 @@ function ShellInner({ role, children }) {
       </div>
       <ThemeCustomizer />
       <GlobalSearch />
+      <ReminderWatcher />
     </div>
   )
 }
