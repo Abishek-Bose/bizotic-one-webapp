@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
-import { SkeletonTable } from '@/components/Skeleton'
+import { SkeletonRows } from '@/components/Skeleton'
 import { Search } from 'lucide-react'
 
 const RESULT_BADGE = {
@@ -210,7 +210,7 @@ export default function UserLoginReportPage() {
             </thead>
             <tbody>
               {loading ? (
-                <SkeletonTable rows={10} cols={7} />
+                <SkeletonRows rows={10} cols={7} />
               ) : data.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center text-sm text-[var(--gray-500)]">
@@ -287,7 +287,7 @@ export default function UserLoginReportPage() {
             </thead>
             <tbody>
               {loading ? (
-                <SkeletonTable rows={10} cols={7} />
+                <SkeletonRows rows={10} cols={7} />
               ) : data.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center text-sm text-[var(--gray-500)]">

@@ -13,10 +13,20 @@ export function SkeletonCard() {
   )
 }
 
-// Emits a fragment of <tr> rows — the only valid children of <tbody> per HTML
-// spec. Callers must place this inside a <tbody>. For a standalone (no parent
-// table) skeleton, use <SkeletonTableCard /> instead.
+// Self-contained skeleton — wraps its own <table>/<tbody>. Safe to drop into
+// any parent (<div>, card, flex column, etc.).
 export function SkeletonTable({ rows = 5, cols = 4 }) {
+  return (
+    <table className="w-full">
+      <tbody>
+        <SkeletonRows rows={rows} cols={cols} />
+      </tbody>
+    </table>
+  )
+}
+
+// Emits raw <tr> rows — use only as a direct child of <tbody>.
+export function SkeletonRows({ rows = 5, cols = 4 }) {
   return (
     <>
       {Array.from({ length: rows }).map((_, r) => (
@@ -32,8 +42,8 @@ export function SkeletonTable({ rows = 5, cols = 4 }) {
   )
 }
 
-// Standalone skeleton that includes its own <table>/<thead>/<tbody> — for use
-// as a loading placeholder before any real table has been rendered.
+// Standalone skeleton with header row — for a loading placeholder before any
+// real table has been rendered.
 export function SkeletonTableCard({ rows = 5, cols = 4 }) {
   return (
     <div className="card overflow-hidden">
@@ -48,7 +58,15 @@ export function SkeletonTableCard({ rows = 5, cols = 4 }) {
           </tr>
         </thead>
         <tbody>
-          <SkeletonTable rows={rows} cols={cols} />
+          {Array.from({ length: rows }).map((_, r) => (
+            <tr key={r} className="animate-pulse" style={{ borderBottom: '1px solid var(--table-border)' }}>
+              {Array.from({ length: cols }).map((_, c) => (
+                <td key={c} className="px-4 py-3.5">
+                  <div className="h-3 w-24 rounded" style={{ background: 'var(--gray-100)', opacity: 0.6 }} />
+                </td>
+              ))}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

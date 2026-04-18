@@ -113,12 +113,12 @@ export default function LeaderDashboard() {
 
       {/* Key Metric Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-        <StatsCard label="Total Tasks" value={stats?.totalTasks || 0} icon={ListTodo} iconBg="#2F80ED" subtitle="All time" />
-        <StatsCard label="In Progress" value={stats?.runningTasks || 0} icon={Clock} iconBg="#FFA201" subtitle="Being worked on" />
-        <StatsCard label="Completed" value={stats?.completedTasks || 0} icon={CheckCircle2} iconBg="#1ABE17" subtitle="Done" />
-        <StatsCard label="Overdue" value={stats?.overdueTasks || 0} icon={AlertTriangle} iconBg="#EF1E1E" subtitle={stats?.overdueTasks > 0 ? 'Action needed' : 'On track'} />
-        <StatsCard label="On Hold" value={stats?.onHoldTasks || 0} icon={Pause} iconBg="#f9b801" subtitle="Paused" />
-        <StatsCard label="Team Members" value={teamMembers.length} icon={UsersRound} iconBg="#800080" subtitle="Active" />
+        <StatsCard label="Total Tasks" value={stats?.totalTasks || 0} icon={ListTodo} iconBg="#2F80ED" subtitle="All time" href="/leader/tasks" />
+        <StatsCard label="In Progress" value={stats?.runningTasks || 0} icon={Clock} iconBg="#FFA201" subtitle="Being worked on" href="/leader/tasks" />
+        <StatsCard label="Completed" value={stats?.completedTasks || 0} icon={CheckCircle2} iconBg="#1ABE17" subtitle="Done" href="/leader/tasks" />
+        <StatsCard label="Overdue" value={stats?.overdueTasks || 0} icon={AlertTriangle} iconBg="#EF1E1E" subtitle={stats?.overdueTasks > 0 ? 'Action needed' : 'On track'} href="/leader/tasks" />
+        <StatsCard label="On Hold" value={stats?.onHoldTasks || 0} icon={Pause} iconBg="#f9b801" subtitle="Paused" href="/leader/tasks" />
+        <StatsCard label="Team Members" value={teamMembers.length} icon={UsersRound} iconBg="#800080" subtitle="Active" href="/leader/team" />
       </div>
 
       {/* Task Progress Overview */}

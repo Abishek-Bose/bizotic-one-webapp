@@ -1,6 +1,10 @@
-export default function StatsCard({ label, value, subtitle, icon: Icon, iconBg, change, changeDirection }) {
-  return (
-    <div className="card card-body transition-shadow hover:shadow-md">
+import Link from 'next/link'
+
+export default function StatsCard({ label, value, subtitle, icon: Icon, iconBg, change, changeDirection, href }) {
+  const cardClass = `card card-body transition-shadow hover:shadow-md ${href ? 'cursor-pointer hover:-translate-y-0.5 transition-transform' : ''}`
+
+  const content = (
+    <>
       <div className="flex items-start justify-between">
         <div>
           <p className="text-[13px] font-medium" style={{ color: 'var(--gray-500)' }}>{label}</p>
@@ -30,6 +34,16 @@ export default function StatsCard({ label, value, subtitle, icon: Icon, iconBg, 
           )}
         </div>
       )}
-    </div>
+    </>
   )
+
+  if (href) {
+    return (
+      <Link href={href} className={cardClass} style={{ display: 'block' }}>
+        {content}
+      </Link>
+    )
+  }
+
+  return <div className={cardClass}>{content}</div>
 }

@@ -120,12 +120,12 @@ export default function MemberDashboard() {
 
       {/* Key Metric Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-        <StatsCard label="Total Tasks" value={stats?.totalTasks || 0} icon={ListTodo} iconBg="#2F80ED" subtitle="All time" />
-        <StatsCard label="In Progress" value={stats?.processingTasks || 0} icon={Clock} iconBg="#FFA201" subtitle="Being worked on" />
-        <StatsCard label="Completed" value={stats?.completedTasks || 0} icon={CheckCircle2} iconBg="#1ABE17" subtitle="Done" />
-        <StatsCard label="Overdue" value={stats?.overdueTasks || 0} icon={AlertTriangle} iconBg="#EF1E1E" subtitle={stats?.overdueTasks > 0 ? 'Action needed' : 'On track'} />
-        <StatsCard label="On Hold" value={stats?.onHoldTasks || 0} icon={Pause} iconBg="#f9b801" subtitle="Paused" />
-        <StatsCard label="Files Uploaded" value={stats?.totalFiles || 0} icon={FileUp} iconBg="#800080" subtitle="All time" />
+        <StatsCard label="Total Tasks" value={stats?.totalTasks || 0} icon={ListTodo} iconBg="#2F80ED" subtitle="All time" href="/member/tasks" />
+        <StatsCard label="In Progress" value={stats?.processingTasks || 0} icon={Clock} iconBg="#FFA201" subtitle="Being worked on" href="/member/tasks" />
+        <StatsCard label="Completed" value={stats?.completedTasks || 0} icon={CheckCircle2} iconBg="#1ABE17" subtitle="Done" href="/member/tasks" />
+        <StatsCard label="Overdue" value={stats?.overdueTasks || 0} icon={AlertTriangle} iconBg="#EF1E1E" subtitle={stats?.overdueTasks > 0 ? 'Action needed' : 'On track'} href="/member/tasks" />
+        <StatsCard label="On Hold" value={stats?.onHoldTasks || 0} icon={Pause} iconBg="#f9b801" subtitle="Paused" href="/member/tasks" />
+        <StatsCard label="Files Uploaded" value={stats?.totalFiles || 0} icon={FileUp} iconBg="#800080" subtitle="All time" href="/member/tasks" />
       </div>
 
       {/* Task Progress Overview */}
