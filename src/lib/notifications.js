@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { publish } from '@/lib/notificationEvents'
 
 /**
  * Create a notification for a user
@@ -11,9 +12,10 @@ import prisma from '@/lib/prisma'
  */
 export async function createNotification({ userId, type, title, message, link }) {
   try {
-    await prisma.notification.create({
+    const notif = await prisma.notification.create({
       data: { userId, type, title, message, link },
     })
+    publish(userId, { event: 'notification', notification: notif })
   } catch (err) {
     console.error('Failed to create notification:', err)
   }
@@ -25,9 +27,14 @@ export async function createNotification({ userId, type, title, message, link })
  */
 export async function createNotifications(notifications) {
   try {
-    await prisma.notification.createMany({
-      data: notifications,
-    })
+    // Use createMany + fetch back to get IDs for publishing
+    await prisma.notification.createMany({ data: notifications })
+    // Publish a lightweight signal per user so each connected client refreshes.
+    // We don't have the created rows here without another query, so just ping.
+    const userIds = [...new Set(notifications.map(n => n.userId))]
+    for (const userId of userIds) {
+      publish(userId, { event: 'refresh' })
+    }
   } catch (err) {
     console.error('Failed to create notifications:', err)
   }

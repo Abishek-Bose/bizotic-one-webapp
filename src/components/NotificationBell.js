@@ -61,8 +61,33 @@ export default function NotificationBell() {
   useEffect(() => {
     requestNotificationPermission()
     fetchNotifications()
-    const interval = setInterval(fetchNotifications, 30000)
+    // Poll as a fallback (in case SSE isn't available or disconnects)
+    const interval = setInterval(fetchNotifications, 60000)
     return () => clearInterval(interval)
+  }, [fetchNotifications])
+
+  // Real-time push via Server-Sent Events
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return
+    let source
+    let reconnectTimer
+    function connect() {
+      try {
+        source = new EventSource('/api/notifications/stream')
+        source.onmessage = () => { fetchNotifications() }
+        source.onerror = () => {
+          source?.close()
+          // Reconnect with small backoff; EventSource also auto-reconnects
+          // but closing explicitly lets us control retry timing
+          reconnectTimer = setTimeout(connect, 5000)
+        }
+      } catch { /* ignore */ }
+    }
+    connect()
+    return () => {
+      if (reconnectTimer) clearTimeout(reconnectTimer)
+      source?.close()
+    }
   }, [fetchNotifications])
 
   useEffect(() => {
