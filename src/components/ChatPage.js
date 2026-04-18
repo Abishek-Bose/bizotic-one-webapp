@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { Users, Search, Plus, X } from 'lucide-react'
 import GroupChat from '@/components/GroupChat'
@@ -46,6 +46,14 @@ function lastMessagePreview(msg) {
 }
 
 export default function ChatPage() {
+  return (
+    <Suspense fallback={<div className="flex h-[calc(100vh-7rem)] card overflow-hidden" />}>
+      <ChatPageInner />
+    </Suspense>
+  )
+}
+
+function ChatPageInner() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const withParam = searchParams.get('with')
