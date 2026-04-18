@@ -9,6 +9,7 @@ import DonutBreakdown from '@/components/dashboard/widgets/DonutBreakdown'
 import ExportDropdown from '@/components/dashboard/widgets/ExportDropdown'
 import DateRangePicker from '@/components/dashboard/widgets/DateRangePicker'
 import { exportDashboardPdf, exportDashboardExcel } from '@/lib/exportDashboard'
+import PageHeader from '@/components/PageHeader'
 
 function formatINR(n) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0)
@@ -165,19 +166,13 @@ export default function RevenueSummaryPage() {
   return (
     <DashboardGridLayout
       header={
-        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-xs text-[var(--gray-500)]">Home &gt; Dashboard &gt; Revenue Summary</p>
-            <h1 className="mt-1 text-xl font-bold text-[var(--foreground)]">Revenue Summary</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <DateRangePicker value={dateRange} onChange={setDateRange} />
-            <ExportDropdown
-              onExportPdf={() => exportDashboardPdf(buildExportConfig())}
-              onExportExcel={() => exportDashboardExcel(buildExportConfig())}
-            />
-          </div>
-        </div>
+        <PageHeader breadcrumb={['Home', 'Dashboard', 'Revenue Summary']} title="Revenue Summary">
+          <DateRangePicker value={dateRange} onChange={setDateRange} />
+          <ExportDropdown
+            onExportPdf={() => exportDashboardPdf(buildExportConfig())}
+            onExportExcel={() => exportDashboardExcel(buildExportConfig())}
+          />
+        </PageHeader>
       }
       kpis={
         <>

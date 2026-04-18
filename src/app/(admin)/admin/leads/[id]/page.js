@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { ArrowRightCircle, CheckCircle } from 'lucide-react'
 import LeadForm from '@/components/leads/LeadForm'
 import ConvertLeadModal from '@/components/leads/ConvertLeadModal'
+import PageHeader from '@/components/PageHeader'
 
 export default function EditLeadPage() {
   const { id } = useParams()
@@ -42,10 +43,10 @@ export default function EditLeadPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-xs text-[var(--gray-500)]">Home &gt; Leads &gt; {lead.name}</p>
-          <h1 className="mt-1 text-xl font-bold text-[var(--foreground)]">Edit Lead</h1>
-        </div>
+        <PageHeader
+          breadcrumb={['Home', { label: 'Leads', href: '/admin/leads' }, lead.name]}
+          title="Edit Lead"
+        />
         {lead.status === 'CONVERTED' && lead.convertedToClient ? (
           <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400">
             <CheckCircle size={14} />

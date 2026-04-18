@@ -1,6 +1,14 @@
+'use client'
+
 import { ChevronRight } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 // Combined breadcrumb + page title + optional record count badge.
+//
+// Breadcrumb items can be either a string or { label, href } object. Strings
+// render as plain text; objects render as clickable links. "Home" and
+// "Dashboard" strings auto-link to the current role's dashboard.
 //
 // Usage:
 //   <PageHeader
@@ -9,26 +17,60 @@ import { ChevronRight } from 'lucide-react'
 //     count={total}
 //   />
 //
-// Or with children (action buttons) on the right:
-//   <PageHeader breadcrumb={...} title="Tasks" count={50}>
-//     <ExportButton ... />
-//     <button className="btn btn-primary">+ Create</button>
-//   </PageHeader>
+//   <PageHeader
+//     breadcrumb={['Home', { label: 'Deals', href: '/admin/deals' }, 'New Deal']}
+//     title="New Deal"
+//   />
+
+const ROLE_DASHBOARDS = {
+  admin: '/admin/dashboard',
+  bdm: '/bdm/dashboard',
+  leader: '/leader/dashboard',
+  member: '/member/dashboard',
+}
+
+// String labels that auto-link to the role's dashboard when non-terminal.
+const AUTO_DASHBOARD_LABELS = new Set(['Home', 'Dashboard'])
+
+function getHomeHref(pathname) {
+  const segment = pathname?.split('/')[1]
+  return ROLE_DASHBOARDS[segment] || null
+}
 
 export default function PageHeader({ breadcrumb = [], title, count, children }) {
+  const pathname = usePathname()
+  const homeHref = getHomeHref(pathname)
+
   return (
     <div>
       {breadcrumb.length > 0 && (
         <nav aria-label="Breadcrumb" className="mb-1">
           <ol className="flex items-center gap-1 text-xs text-[var(--gray-500)]">
-            {breadcrumb.map((item, i) => (
-              <li key={i} className="flex items-center gap-1">
-                {i > 0 && <ChevronRight size={12} className="text-[var(--gray-400)]" />}
-                <span className={i === breadcrumb.length - 1 ? 'text-[var(--foreground)] font-medium' : ''}>
-                  {item}
-                </span>
-              </li>
-            ))}
+            {breadcrumb.map((item, i) => {
+              const isObject = typeof item === 'object' && item !== null
+              const label = isObject ? item.label : item
+              const isLast = i === breadcrumb.length - 1
+              const explicitHref = isObject ? item.href : null
+              const autoHref = homeHref && AUTO_DASHBOARD_LABELS.has(label) ? homeHref : null
+              const href = !isLast ? (explicitHref || autoHref) : null
+              return (
+                <li key={i} className="flex items-center gap-1">
+                  {i > 0 && <ChevronRight size={12} className="text-[var(--gray-400)]" />}
+                  {href ? (
+                    <Link
+                      href={href}
+                      className="hover:text-[var(--foreground)] hover:underline transition-colors"
+                    >
+                      {label}
+                    </Link>
+                  ) : (
+                    <span className={isLast ? 'text-[var(--foreground)] font-medium' : ''}>
+                      {label}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
           </ol>
         </nav>
       )}

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import DealForm from '@/components/deals/DealForm'
+import PageHeader from '@/components/PageHeader'
 
 export default function EditDealPage() {
   const { id } = useParams()
@@ -33,10 +34,10 @@ export default function EditDealPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs text-[var(--gray-500)]">Home &gt; Deals &gt; {deal.name}</p>
-        <h1 className="mt-1 text-xl font-bold text-[var(--foreground)]">Edit Deal</h1>
-      </div>
+      <PageHeader
+        breadcrumb={['Home', { label: 'Deals', href: '/admin/deals' }, deal.name]}
+        title="Edit Deal"
+      />
       <DealForm initial={{
         ...deal,
         expectedCloseDate: deal.expectedCloseDate ? new Date(deal.expectedCloseDate).toISOString() : '',

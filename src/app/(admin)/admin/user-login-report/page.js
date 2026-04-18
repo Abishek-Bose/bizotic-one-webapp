@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import { SkeletonRows } from '@/components/Skeleton'
+import PageHeader from '@/components/PageHeader'
 import { Search } from 'lucide-react'
 
 const RESULT_BADGE = {
@@ -122,28 +123,15 @@ export default function UserLoginReportPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
-            Home &gt; Reports &gt; Login History
-          </p>
-          <div className="flex items-center gap-2 mt-1">
-            <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>
-              Login History
-            </h1>
-            <span
-              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-              style={{ background: 'var(--success)', color: '#fff' }}
-            >
-              {total}
-            </span>
-          </div>
-        </div>
+      <PageHeader
+        breadcrumb={['Home', { label: 'Reports', href: '/admin/reports' }, 'Login History']}
+        title="Login History"
+        count={total}
+      >
         {tab === 'sessions' && (
           <ExportButton columns={EXPORT_COLUMNS} rows={data} filename="login-history" title="Login History Report" />
         )}
-      </div>
+      </PageHeader>
 
       {/* Tabs */}
       <div className="flex border-b border-[var(--card-border)]">

@@ -1,12 +1,13 @@
 import LeadForm from '@/components/leads/LeadForm'
+import PageHeader from '@/components/PageHeader'
 
 export default function NewLeadPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs text-[var(--gray-500)]">Home &gt; Leads &gt; New Lead</p>
-        <h1 className="mt-1 text-xl font-bold text-[var(--foreground)]">Create Lead</h1>
-      </div>
+      <PageHeader
+        breadcrumb={['Home', { label: 'Leads', href: '/admin/leads' }, 'New Lead']}
+        title="Create Lead"
+      />
       <LeadForm />
     </div>
   )

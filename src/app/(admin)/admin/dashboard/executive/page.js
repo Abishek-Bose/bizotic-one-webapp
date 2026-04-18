@@ -10,6 +10,7 @@ import DataTableCard from '@/components/dashboard/widgets/DataTableCard'
 import DateRangePicker from '@/components/dashboard/widgets/DateRangePicker'
 import ExportDropdown from '@/components/dashboard/widgets/ExportDropdown'
 import { exportDashboardPdf, exportDashboardExcel } from '@/lib/exportDashboard'
+import PageHeader from '@/components/PageHeader'
 
 const TARGET_REVENUE = 5000000 // ₹50 Lakh — mocked target
 
@@ -157,19 +158,13 @@ export default function ExecutiveDashboardPage() {
   return (
     <DashboardGridLayout
       header={
-        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-xs text-[var(--gray-500)]">Home &gt; Dashboard &gt; Executive Dashboard</p>
-            <h1 className="mt-1 text-xl font-bold text-[var(--foreground)]">Executive Dashboard</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <DateRangePicker value={dateRange} onChange={setDateRange} />
-            <ExportDropdown
-              onExportPdf={() => exportDashboardPdf(buildExportConfig())}
-              onExportExcel={() => exportDashboardExcel(buildExportConfig())}
-            />
-          </div>
-        </div>
+        <PageHeader breadcrumb={['Home', 'Dashboard', 'Executive Dashboard']} title="Executive Dashboard">
+          <DateRangePicker value={dateRange} onChange={setDateRange} />
+          <ExportDropdown
+            onExportPdf={() => exportDashboardPdf(buildExportConfig())}
+            onExportExcel={() => exportDashboardExcel(buildExportConfig())}
+          />
+        </PageHeader>
       }
       kpis={
         <>

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Plus, Search, Pencil, Trash2, X } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import PageHeader from '@/components/PageHeader'
 
 const FILING_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION', 'GSTR9', 'GSTR9C', 'TDS_GST']
 const STATUSES = ['PENDING', 'FILED', 'OVERDUE', 'SKIPPED']
@@ -133,14 +134,10 @@ export default function AccountingGstFilingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
-          Home &gt; Accounting Tasks &gt; Accounting Client &gt; GST Filings
-        </p>
-        <h1 className="text-xl font-bold mt-1" style={{ color: 'var(--foreground)' }}>
-          Accounting Client GST Filings
-        </h1>
-      </div>
+      <PageHeader
+        breadcrumb={['Home', 'Accounting Tasks', { label: 'Accounting Client', href: '/admin/accounting-clients' }, 'GST Filings']}
+        title="Accounting Client GST Filings"
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">

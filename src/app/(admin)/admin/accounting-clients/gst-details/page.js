@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Plus, Pencil, Search, X } from 'lucide-react'
 import { useToast } from '@/components/Toast'
+import PageHeader from '@/components/PageHeader'
 
 const FIRM_TYPE_LABELS = { INDIVIDUAL: 'Individual', PARTNERSHIP: 'Partnership', COMPANY: 'Company' }
 const DOC_FIELDS = [
@@ -104,14 +105,10 @@ export default function AccountingGstDetailsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
-          Home &gt; Accounting Tasks &gt; Accounting Client &gt; Client GST Details
-        </p>
-        <h1 className="text-xl font-bold mt-1" style={{ color: 'var(--foreground)' }}>
-          Accounting Client GST Details
-        </h1>
-      </div>
+      <PageHeader
+        breadcrumb={['Home', 'Accounting Tasks', { label: 'Accounting Client', href: '/admin/accounting-clients' }, 'Client GST Details']}
+        title="Accounting Client GST Details"
+      />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative w-full sm:max-w-md">

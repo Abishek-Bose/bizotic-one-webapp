@@ -5,6 +5,7 @@ import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import { SkeletonRows } from '@/components/Skeleton'
 import StatsCard from '@/components/StatsCard'
+import PageHeader from '@/components/PageHeader'
 import { Search, Users, ListTodo, CalendarCheck, Clock, Award } from 'lucide-react'
 
 const EXPORT_COLUMNS = [
@@ -52,15 +53,10 @@ export default function UserActivityReportPage() {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb */}
-      <div>
-        <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
-          Home &gt; Reports &gt; User Activity Report
-        </p>
-        <h1 className="text-xl font-bold mt-1" style={{ color: 'var(--foreground)' }}>
-          User Activity Report
-        </h1>
-      </div>
+      <PageHeader
+        breadcrumb={['Home', { label: 'Reports', href: '/admin/reports' }, 'User Activity Report']}
+        title="User Activity Report"
+      />
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">

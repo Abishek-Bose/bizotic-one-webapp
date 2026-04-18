@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import PageHeader from '@/components/PageHeader'
 import { Search } from 'lucide-react'
 
 const EXPORT_COLUMNS = [
@@ -48,15 +49,10 @@ export default function TeamPerformanceReportPage() {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb + Header */}
-      <div>
-        <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
-          Home &gt; Reports &gt; Team Performance Report
-        </p>
-        <h1 className="text-xl font-bold mt-1" style={{ color: 'var(--foreground)' }}>
-          Team Performance Report
-        </h1>
-      </div>
+      <PageHeader
+        breadcrumb={['Home', { label: 'Reports', href: '/admin/reports' }, 'Team Performance Report']}
+        title="Team Performance Report"
+      />
 
       {/* Search + Export */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">

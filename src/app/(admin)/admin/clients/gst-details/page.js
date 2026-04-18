@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Plus, Pencil, Search } from 'lucide-react'
 import GstDetailModal from '@/components/GstDetailModal'
 import { useToast } from '@/components/Toast'
+import PageHeader from '@/components/PageHeader'
 
 const FIRM_TYPE_LABELS = {
   INDIVIDUAL: 'Individual',
@@ -50,14 +51,10 @@ export default function GstDetailsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
-          Home &gt; Clients &gt; Client GST Details
-        </p>
-        <h1 className="text-xl font-bold mt-1" style={{ color: 'var(--foreground)' }}>
-          Client GST Details
-        </h1>
-      </div>
+      <PageHeader
+        breadcrumb={['Home', { label: 'Clients', href: '/admin/clients' }, 'Client GST Details']}
+        title="Client GST Details"
+      />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative w-full sm:max-w-md">

@@ -6,6 +6,7 @@ import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import GstFilingFormModal from '@/components/gst-filings/GstFilingFormModal'
 import GstFilingImportModal from '@/components/gst-filings/GstFilingImportModal'
+import PageHeader from '@/components/PageHeader'
 
 const STATUS_BADGE = {
   PENDING: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
@@ -90,26 +91,20 @@ export default function AccountingClientsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-xs" style={{ color: 'var(--gray-500)' }}>
-            Home &gt; Accounting Tasks &gt; Accounting Client
-          </p>
-          <h1 className="text-xl font-bold text-[var(--foreground)] mt-1">Accounting Clients</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setShowImport(true)}
-            className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
-          >
-            <Upload size={15} /> Import Excel
-          </button>
-          <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
-            <Plus size={16} /> Add Entry
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={['Home', 'Accounting Tasks', 'Accounting Client']}
+        title="Accounting Clients"
+      >
+        <button
+          onClick={() => setShowImport(true)}
+          className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+        >
+          <Upload size={15} /> Import Excel
+        </button>
+        <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
+          <Plus size={16} /> Add Entry
+        </button>
+      </PageHeader>
 
       {/* Filters */}
       <div className="flex flex-col gap-3">
