@@ -206,23 +206,21 @@ export default function Header({ user }) {
                   </svg>
                 </button>
               </div>
-              {/* Contacts link — clients for admin/bdm, team list for leader/member */}
-              <div className="px-4 py-2.5">
-                <Link
-                  href={(() => {
-                    const role = user?.role
-                    if (role === 'admin') return '/admin/clients'
-                    if (role === 'bdm') return '/bdm/clients'
-                    if (role === 'team_leader') return '/leader/team'
-                    return '/member/team'
-                  })()}
-                  onClick={() => setGridOpen(false)}
-                  className="text-sm transition-colors hover:underline"
-                  style={{ color: 'var(--gray-500)' }}
-                >
-                  View All the Contacts
-                </Link>
-              </div>
+              {/* Contacts link — unified contacts page per role */}
+              <Link
+                href={(() => {
+                  const role = user?.role
+                  const base = role === 'admin' ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
+                  return `${base}/contacts`
+                })()}
+                onClick={() => setGridOpen(false)}
+                className="block px-4 py-2.5 text-sm transition-colors"
+                style={{ color: 'var(--foreground)' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--background)'}
+                onMouseLeave={e => e.currentTarget.style.background = ''}
+              >
+                View All the Contacts
+              </Link>
 
               {/* Activities header */}
               <div
@@ -233,11 +231,8 @@ export default function Header({ user }) {
                 <button
                   onClick={() => {
                     const role = user?.role
-                    const href = role === 'admin' ? '/admin/audit-log'
-                      : role === 'bdm' ? '/bdm/notifications'
-                      : role === 'team_leader' ? '/leader/notifications'
-                      : '/member/notifications'
-                    window.location.href = href
+                    const base = role === 'admin' ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
+                    window.location.href = `${base}/activities`
                     setGridOpen(false)
                   }}
                   className="flex items-center justify-center transition-colors"
@@ -250,23 +245,21 @@ export default function Header({ user }) {
                   </svg>
                 </button>
               </div>
-              {/* Activities link — audit log for admin, notifications for others */}
-              <div className="px-4 py-2.5">
-                <Link
-                  href={(() => {
-                    const role = user?.role
-                    if (role === 'admin') return '/admin/audit-log'
-                    if (role === 'bdm') return '/bdm/notifications'
-                    if (role === 'team_leader') return '/leader/notifications'
-                    return '/member/notifications'
-                  })()}
-                  onClick={() => setGridOpen(false)}
-                  className="text-sm transition-colors hover:underline"
-                  style={{ color: 'var(--gray-500)' }}
-                >
-                  Activities
-                </Link>
-              </div>
+              {/* Activities link — unified activities page per role */}
+              <Link
+                href={(() => {
+                  const role = user?.role
+                  const base = role === 'admin' ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
+                  return `${base}/activities`
+                })()}
+                onClick={() => setGridOpen(false)}
+                className="block px-4 py-2.5 text-sm transition-colors"
+                style={{ color: 'var(--foreground)' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--background)'}
+                onMouseLeave={e => e.currentTarget.style.background = ''}
+              >
+                Activities
+              </Link>
             </div>
           )}
         </div>
