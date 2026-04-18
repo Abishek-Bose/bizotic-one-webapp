@@ -1,11 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Search, Users, Phone, Mail, MapPin, FileText, ArrowDownUp } from 'lucide-react'
+import { Plus, Search, Users, Phone, Mail, MapPin, FileText, ArrowDownUp } from 'lucide-react'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import PageHeader from '@/components/PageHeader'
+import AddClientForm from '@/components/billing/AddClientForm'
 
 const EXPORT_COLUMNS = [
   { label: 'Client Name', accessor: c => c.clientName },
@@ -27,6 +28,14 @@ export default function BdmClientsPage() {
   const [selectedClient, setSelectedClient] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [clientDetail, setClientDetail] = useState(null)
+
+  // Add form modal
+  const [showForm, setShowForm] = useState(false)
+
+  function handleFormSaved(_savedClient, stayOpen) {
+    if (!stayOpen) setShowForm(false)
+    fetchClients()
+  }
 
   async function fetchClients() {
     const params = new URLSearchParams()
@@ -120,6 +129,12 @@ export default function BdmClientsPage() {
       {/* Header */}
       <PageHeader breadcrumb={['Home', 'CRM', 'Clients']} title="My Parties" count={clients.length}>
         <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="my-clients" title="My Clients Report" />
+        <button
+          onClick={() => setShowForm(true)}
+          className="flex items-center gap-2 btn btn-primary"
+        >
+          <Plus size={16} /> Add Party
+        </button>
       </PageHeader>
 
       {/* Summary Cards */}
@@ -337,6 +352,14 @@ export default function BdmClientsPage() {
           ) : null}
         </div>
       </div>
+
+      {showForm && (
+        <AddClientForm
+          hideBdmField
+          onClose={() => setShowForm(false)}
+          onSaved={handleFormSaved}
+        />
+      )}
     </div>
   )
 }

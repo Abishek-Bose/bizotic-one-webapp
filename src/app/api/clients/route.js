@@ -51,7 +51,7 @@ export async function GET(req) {
   }
 }
 
-// POST /api/clients — Create client (Admin only)
+// POST /api/clients — Create client (Admin, BDM)
 export async function POST(req) {
   try {
     const user = await getAuthUser()
@@ -59,12 +59,14 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (user.role !== 'admin' && user.role !== 'bdm') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const body = await req.json()
-    const { clientName, bdmId } = body
+    const { clientName } = body
+    // BDMs can only create clients assigned to themselves; admins choose any BDM
+    const bdmId = user.role === 'bdm' ? user.id : body.bdmId
 
     if (!clientName || !bdmId) {
       return NextResponse.json({ error: 'clientName and bdmId are required' }, { status: 400 })

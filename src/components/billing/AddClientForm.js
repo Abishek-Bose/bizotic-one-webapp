@@ -31,7 +31,7 @@ const INITIAL_FORM = {
   openingBalance: '',
 }
 
-export default function AddClientForm({ client, bdms, onClose, onSaved }) {
+export default function AddClientForm({ client, bdms, onClose, onSaved, hideBdmField = false }) {
   const toast = useToast()
   const isEdit = !!client
 
@@ -68,7 +68,7 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
     try {
       const body = {
         clientName: form.clientName.trim(),
-        bdmId: form.bdmId,
+        ...(hideBdmField ? {} : { bdmId: form.bdmId }),
         gstin: form.gstin.trim() || null,
         gstRegistrationType: form.gstRegistrationType || null,
         state: form.state || null,
@@ -151,22 +151,24 @@ export default function AddClientForm({ client, bdms, onClose, onSaved }) {
                 className={inputClass}
               />
             </div>
-            <div>
-              <label className={labelClass}>
-                Assigned BDM <span className="text-red-500">*</span>
-              </label>
-              <select
-                required
-                value={form.bdmId}
-                onChange={e => set('bdmId', e.target.value)}
-                className={inputClass}
-              >
-                <option value="">Select BDM</option>
-                {bdms.map(b => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
-            </div>
+            {!hideBdmField && (
+              <div>
+                <label className={labelClass}>
+                  Assigned BDM <span className="text-red-500">*</span>
+                </label>
+                <select
+                  required
+                  value={form.bdmId}
+                  onChange={e => set('bdmId', e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Select BDM</option>
+                  {(bdms || []).map(b => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
