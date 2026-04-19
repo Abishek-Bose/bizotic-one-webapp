@@ -132,6 +132,8 @@ export async function POST(req) {
         ...(body.shippingAddress != null && { shippingAddress: body.shippingAddress }),
         ...(body.creditLimit != null && { creditLimit: parseFloat(body.creditLimit) }),
         ...(body.openingBalance != null && { openingBalance: parseFloat(body.openingBalance) }),
+        ...(body.paymentTerms != null && { paymentTerms: body.paymentTerms }),
+        ...(body.customFields != null && { customFields: body.customFields }),
       },
       include: {
         bdm: { select: { id: true, name: true, email: true } }

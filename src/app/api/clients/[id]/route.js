@@ -121,6 +121,8 @@ export async function PUT(req, { params }) {
         ...(body.shippingAddress !== undefined && { shippingAddress: body.shippingAddress || null }),
         ...(body.creditLimit !== undefined && { creditLimit: body.creditLimit != null ? parseFloat(body.creditLimit) : null }),
         ...(body.openingBalance !== undefined && { openingBalance: parseFloat(body.openingBalance) || 0 }),
+        ...(body.paymentTerms !== undefined && { paymentTerms: body.paymentTerms || null }),
+        ...(body.customFields !== undefined && { customFields: body.customFields ?? null }),
       },
       include: {
         bdm: { select: { id: true, name: true, email: true } }

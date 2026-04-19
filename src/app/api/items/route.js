@@ -131,6 +131,10 @@ export async function POST(req) {
         taxRate: taxRate || 0,
         stockQty: qty,
         stockValue,
+        openingStock: body.openingStock || 0,
+        openingStockDate: body.openingStockDate ? new Date(body.openingStockDate) : null,
+        reorderPoint: body.reorderPoint ?? null,
+        minStockQty: body.minStockQty ?? null,
       },
       include: { unit: true, category: true },
     })

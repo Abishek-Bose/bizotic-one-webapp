@@ -223,11 +223,14 @@ model Client {
   shippingAddress     String?
   creditLimit         Float?
   openingBalance      Float     @default(0)
+  paymentTerms        String?
+  customFields        Json?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
   invoices            Billing[]
   newInvoices         Invoice[]
   payments            Payment[]
+  addresses           PartyAddress[]
   bdm                 User             @relation("BdmClients", fields: [bdmId], references: [id])
   tasks               Task[]
   gstDetail           GstDetail?
@@ -236,6 +239,19 @@ model Client {
   gstFilings          GstFilingEntry[]
   gstSuspends         GstSuspendEntry[]
   gstNotices          GstNoticeEntry[]
+}
+
+model PartyAddress {
+  id        String   @id @default(cuid())
+  clientId  String
+  label     String
+  address   String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
 }
 
 model GstDetail {
@@ -426,6 +442,10 @@ model Item {
   taxRate              Float         @default(0)
   stockQty             Float         @default(0)
   stockValue           Float         @default(0)
+  openingStock         Float         @default(0)
+  openingStockDate     DateTime?
+  reorderPoint         Float?
+  minStockQty          Float?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
   unit                 ItemUnit?     @relation(fields: [unitId], references: [id])

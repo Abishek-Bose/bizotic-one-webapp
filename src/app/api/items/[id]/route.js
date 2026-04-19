@@ -102,7 +102,8 @@ export async function PUT(req, { params }) {
     const data = {}
     const fields = ['name', 'type', 'hsnCode', 'unitId', 'categoryId', 'itemCode',
                      'imageUrl', 'salePrice', 'salePriceWithTax', 'wholesalePrice',
-                     'purchasePrice', 'purchasePriceWithTax', 'taxRate', 'stockQty', 'stockValue']
+                     'purchasePrice', 'purchasePriceWithTax', 'taxRate', 'stockQty', 'stockValue',
+                     'openingStock', 'openingStockDate', 'reorderPoint', 'minStockQty']
 
     for (const field of fields) {
       if (body[field] !== undefined) {

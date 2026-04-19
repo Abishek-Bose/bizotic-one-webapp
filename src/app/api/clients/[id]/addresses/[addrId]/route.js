@@ -1,0 +1,37 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+
+// PATCH /api/clients/[id]/addresses/[addrId]
+export async function PATCH(req, { params }) {
+  const { id, addrId } = await params
+  const user = await getAuthUser()
+  if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  if (!['admin', 'bdm'].includes(user.role)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  const body = await req.json()
+  const data = {}
+  if (body.label !== undefined)   data.label = body.label.trim()
+  if (body.address !== undefined) data.address = body.address.trim()
+  if (body.isDefault === true) {
+    await prisma.partyAddress.updateMany({ where: { clientId: id, isDefault: true }, data: { isDefault: false } })
+    data.isDefault = true
+  }
+
+  const updated = await prisma.partyAddress.update({ where: { id: addrId }, data })
+  return NextResponse.json({ address: updated })
+}
+
+// DELETE /api/clients/[id]/addresses/[addrId]
+export async function DELETE(_req, { params }) {
+  const { addrId } = await params
+  const user = await getAuthUser()
+  if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  if (!['admin', 'bdm'].includes(user.role)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+  await prisma.partyAddress.delete({ where: { id: addrId } })
+  return NextResponse.json({ success: true })
+}

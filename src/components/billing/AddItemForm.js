@@ -26,6 +26,10 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
     taxRate: 0,
     stockQty: 0,
     stockValue: 0,
+    openingStock: 0,
+    openingStockDate: '',
+    reorderPoint: '',
+    minStockQty: '',
   })
   const [subTab, setSubTab] = useState('pricing')
   const [saving, setSaving] = useState(false)
@@ -49,6 +53,10 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
         taxRate: item.taxRate || 0,
         stockQty: item.stockQty || 0,
         stockValue: item.stockValue || 0,
+        openingStock: item.openingStock || 0,
+        openingStockDate: item.openingStockDate ? new Date(item.openingStockDate).toISOString().slice(0, 10) : '',
+        reorderPoint: item.reorderPoint != null ? item.reorderPoint : '',
+        minStockQty: item.minStockQty != null ? item.minStockQty : '',
       })
     }
   }, [item])
@@ -84,6 +92,10 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
         taxRate: parseFloat(form.taxRate) || 0,
         stockQty: parseFloat(form.stockQty) || 0,
         stockValue: parseFloat(form.stockValue) || 0,
+        openingStock: parseFloat(form.openingStock) || 0,
+        openingStockDate: form.openingStockDate ? new Date(form.openingStockDate).toISOString() : null,
+        reorderPoint: form.reorderPoint !== '' ? parseFloat(form.reorderPoint) : null,
+        minStockQty: form.minStockQty !== '' ? parseFloat(form.minStockQty) : null,
         unitId: form.unitId || null,
         categoryId: form.categoryId || null,
         itemCode: form.itemCode.trim() || null,
@@ -339,24 +351,30 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
             </div>
           )}
 
-          {subTab === 'stock' && (
+          {subTab === 'stock' && form.type === 'service' && (
+            <p className="text-sm py-4 text-center" style={{ color: 'var(--gray-500)' }}>
+              Services don&apos;t track stock. Switch to Product to manage inventory.
+            </p>
+          )}
+
+          {subTab === 'stock' && form.type !== 'service' && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Stock Qty */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Opening Stock Qty</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Current Stock Qty</label>
                 <input
                   type="number"
                   step="0.01"
-                  min="0"
                   value={form.stockQty}
                   onChange={e => set('stockQty', e.target.value)}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Use the Adjust button on detail page for manual changes after creation.</p>
               </div>
 
               {/* Stock Value */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Stock Value</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Stock Value (₹)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -365,7 +383,61 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                   onChange={e => set('stockValue', e.target.value)}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                 />
-                <p className="mt-1 text-xs text-[var(--gray-500)]">Auto-calculated from Qty x Purchase Price (editable)</p>
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Auto-calculated from Qty × Purchase Price.</p>
+              </div>
+
+              {/* Opening Stock */}
+              <div>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Opening Stock</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={form.openingStock}
+                  onChange={e => set('openingStock', e.target.value)}
+                  placeholder="0"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                />
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Stock you started with — for opening reports.</p>
+              </div>
+
+              {/* Opening Stock Date */}
+              <div>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">As of Date</label>
+                <input
+                  type="date"
+                  value={form.openingStockDate}
+                  onChange={e => set('openingStockDate', e.target.value)}
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                />
+              </div>
+
+              {/* Reorder Point */}
+              <div>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Reorder Point</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.reorderPoint}
+                  onChange={e => set('reorderPoint', e.target.value)}
+                  placeholder="When stock falls below this, alert"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                />
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Triggers a low-stock badge on the items list.</p>
+              </div>
+
+              {/* Min Stock Qty */}
+              <div>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Min Stock Qty</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.minStockQty}
+                  onChange={e => set('minStockQty', e.target.value)}
+                  placeholder="Absolute minimum"
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                />
               </div>
             </div>
           )}

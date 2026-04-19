@@ -36,6 +36,8 @@ export default function AdminItemsPage() {
   const [showItemForm, setShowItemForm] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
   const [showStockAdjust, setShowStockAdjust] = useState(false)
+  const [itemTimeline, setItemTimeline] = useState([])
+  const [timelineLoading, setTimelineLoading] = useState(false)
 
   // Categories state
   const [categories, setCategories] = useState([])
@@ -106,6 +108,19 @@ export default function AdminItemsPage() {
   // ─── Item Handlers ────────────────────────────────────────
   function handleSelectItem(item) {
     fetchItemDetail(item.id)
+    fetchItemTimeline(item.id)
+  }
+
+  async function fetchItemTimeline(id) {
+    setTimelineLoading(true)
+    try {
+      const res = await fetch(`/api/items/${id}/transactions`)
+      const data = await res.json()
+      setItemTimeline(data.events || [])
+    } catch {
+      setItemTimeline([])
+    }
+    setTimelineLoading(false)
   }
 
   function handleAddItem() {
@@ -288,22 +303,34 @@ export default function AdminItemsPage() {
                 </div>
               ) : (
                 <div className="divide-y divide-zinc-100 dark:divide-zinc-800 max-h-[60vh] overflow-y-auto">
-                  {items.map(item => (
-                    <button
-                      key={item.id}
-                      onClick={() => handleSelectItem(item)}
-                      className={`w-full text-left px-4 py-3 transition-colors ${
-                        selectedItem?.id === item.id
-                          ? 'bg-[var(--background)]'
-                          : 'hover:bg-[var(--table-row-hover)]'
-                      }`}
-                    >
-                      <p className="text-sm font-medium text-[var(--foreground)] truncate">{item.name}</p>
-                      <p className="text-xs text-[var(--gray-500)] mt-0.5">
-                        Stock: {item.stockQty} {item.unit?.shortName || ''} | ₹{item.salePrice}
-                      </p>
-                    </button>
-                  ))}
+                  {items.map(item => {
+                    const lowStock = item.reorderPoint != null && item.stockQty <= item.reorderPoint
+                    const negativeStock = item.stockQty < 0
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => handleSelectItem(item)}
+                        className={`w-full text-left px-4 py-3 transition-colors ${
+                          selectedItem?.id === item.id
+                            ? 'bg-[var(--background)]'
+                            : 'hover:bg-[var(--table-row-hover)]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-medium text-[var(--foreground)] truncate">{item.name}</p>
+                          {negativeStock && (
+                            <span className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold shrink-0" style={{ background: 'var(--danger-light)', color: 'var(--danger)' }}>NEG</span>
+                          )}
+                          {!negativeStock && lowStock && (
+                            <span className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold shrink-0" style={{ background: 'var(--warning-light)', color: 'var(--warning)' }}>LOW</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[var(--gray-500)] mt-0.5">
+                          Stock: <span className={negativeStock ? 'text-[var(--danger)] font-semibold' : ''}>{item.stockQty}</span> {item.unit?.shortName || ''} | ₹{item.salePrice}
+                        </p>
+                      </button>
+                    )
+                  })}
                 </div>
               )}
               <div className="border-t border-[var(--card-border)] p-2">
@@ -378,46 +405,54 @@ export default function AdminItemsPage() {
                     ))}
                   </div>
 
-                  {/* Transaction History */}
-                  {selectedItem.invoiceItems && selectedItem.invoiceItems.length > 0 && (
-                    <div>
-                      <h3 className="text-sm font-bold text-[var(--foreground)] mb-3">Recent Transactions</h3>
+                  {/* Stock Movement Timeline */}
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--foreground)] mb-3">Stock Movements</h3>
+                    {timelineLoading ? (
+                      <p className="text-sm text-[var(--gray-500)]">Loading...</p>
+                    ) : itemTimeline.length === 0 ? (
+                      <p className="text-sm text-[var(--gray-500)]">No stock movements yet.</p>
+                    ) : (
                       <div className="overflow-x-auto rounded-lg border border-[var(--card-border)]">
                         <table className="w-full text-sm">
                           <thead>
                             <tr className="table-header">
-                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Invoice</th>
-                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Client</th>
                               <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Date</th>
-                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Qty</th>
-                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Total</th>
-                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Status</th>
+                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Type</th>
+                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Reference</th>
+                              <th className="px-3 py-2 text-left font-semibold text-[var(--gray-500)]">Party / Note</th>
+                              <th className="px-3 py-2 text-right font-semibold text-[var(--gray-500)]">Qty Change</th>
+                              <th className="px-3 py-2 text-right font-semibold text-[var(--gray-500)]">Balance</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {selectedItem.invoiceItems.map(ii => (
-                              <tr key={ii.id} className="table-row">
-                                <td className="px-3 py-2 font-mono text-xs text-[var(--foreground)]">{ii.invoice?.invoiceNumber}</td>
-                                <td className="px-3 py-2 text-[var(--gray-500)]">{ii.invoice?.client?.clientName}</td>
-                                <td className="px-3 py-2 text-[var(--gray-500)]">{new Date(ii.invoice?.invoiceDate).toLocaleDateString()}</td>
-                                <td className="px-3 py-2 text-[var(--gray-500)]">{ii.qty}</td>
-                                <td className="px-3 py-2 font-medium text-[var(--foreground)]">₹{ii.total}</td>
+                            {itemTimeline.map(ev => (
+                              <tr key={ev.refId + ev.kind} className="table-row">
+                                <td className="px-3 py-2 text-[var(--gray-500)]">{new Date(ev.at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
                                 <td className="px-3 py-2">
-                                  <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-xs font-medium text-[var(--gray-500)]">
-                                    {ii.invoice?.status}
+                                  <span
+                                    className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                                    style={{
+                                      background: ev.kind === 'sale' ? 'var(--danger-light)' : ev.kind === 'credit_note' ? 'var(--success-light)' : 'var(--info-light)',
+                                      color:      ev.kind === 'sale' ? 'var(--danger)'       : ev.kind === 'credit_note' ? 'var(--success)'       : 'var(--info)',
+                                    }}
+                                  >
+                                    {ev.label}
                                   </span>
                                 </td>
+                                <td className="px-3 py-2 font-mono text-xs text-[var(--foreground)]">{ev.ref}</td>
+                                <td className="px-3 py-2 text-[var(--gray-500)] truncate max-w-[200px]">{ev.party}</td>
+                                <td className="px-3 py-2 text-right font-medium" style={{ color: ev.qty >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                                  {ev.qty >= 0 ? '+' : ''}{ev.qty}
+                                </td>
+                                <td className="px-3 py-2 text-right font-mono text-[var(--foreground)]">{ev.balanceAfter}</td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
-                    </div>
-                  )}
-
-                  {selectedItem.invoiceItems && selectedItem.invoiceItems.length === 0 && (
-                    <p className="text-sm text-[var(--gray-500)]">No transactions yet</p>
-                  )}
+                    )}
+                  </div>
                 </div>
               )}
             </div>
