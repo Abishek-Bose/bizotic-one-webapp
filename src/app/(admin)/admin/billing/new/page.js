@@ -185,14 +185,24 @@ function NewInvoiceForm() {
     }
   }
 
+  // Auto-detect IGST vs CGST_SGST by comparing place of supply with company state.
+  // Same state → CGST_SGST (intra-state), different → IGST (inter-state).
+  const detectGstType = (placeOfSupply, companyState) => {
+    if (!placeOfSupply || !companyState) return 'CGST_SGST'
+    return placeOfSupply.trim().toLowerCase() === companyState.trim().toLowerCase() ? 'CGST_SGST' : 'IGST'
+  }
+
   const selectClient = (client) => {
-    setForm(prev => ({
-      ...prev,
-      clientId: client.id,
-      clientSearch: client.clientName,
-      stateOfSupply: client.state || prev.stateOfSupply,
-      gstType: client.state ? 'CGST_SGST' : prev.gstType,
-    }))
+    setForm(prev => {
+      const stateOfSupply = client.state || prev.stateOfSupply
+      return {
+        ...prev,
+        clientId: client.id,
+        clientSearch: client.clientName,
+        stateOfSupply,
+        gstType: detectGstType(stateOfSupply, prev.companyState),
+      }
+    })
     setSelectedClient(client)
     setShowClients(false)
     setErrors(prev => ({ ...prev, client: '' }))
@@ -200,12 +210,14 @@ function NewInvoiceForm() {
 
   // Calculate totals from line items
   const totals = (() => {
-    if (calculatedItems.length === 0) return { subtotal: 0, totalGst: 0, grandTotal: 0, roundOff: 0 }
+    if (calculatedItems.length === 0) return { subtotal: 0, totalGst: 0, discountTotal: 0, grandTotal: 0, roundOff: 0 }
     const items = calculatedItems.map(i => ({
       rate: parseFloat(i.rate) || 0,
       qty: parseFloat(i.qty) || 0,
       taxPercent: parseFloat(i.taxPercent) || 0,
       priceWithTax: i.priceWithTax || false,
+      discountPercent: parseFloat(i.discountPercent) || 0,
+      discountAmount: parseFloat(i.discountAmount) || 0,
     }))
     return calcInvoiceTotals(items, form.gstType, form.roundOff)
   })()
@@ -474,7 +486,14 @@ function NewInvoiceForm() {
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State of Supply</label>
               <select
                 value={form.stateOfSupply}
-                onChange={e => setForm(prev => ({ ...prev, stateOfSupply: e.target.value }))}
+                onChange={e => {
+                  const stateOfSupply = e.target.value
+                  setForm(prev => ({
+                    ...prev,
+                    stateOfSupply,
+                    gstType: detectGstType(stateOfSupply, prev.companyState),
+                  }))
+                }}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
               >
                 <option value="">Select State</option>
@@ -482,6 +501,13 @@ function NewInvoiceForm() {
                   <option key={s} value={s}>{s}</option>
                 ))}
               </select>
+              {form.stateOfSupply && form.companyState && (
+                <p className="text-[10px] mt-1" style={{ color: 'var(--gray-500)' }}>
+                  {form.stateOfSupply.toLowerCase() === form.companyState.toLowerCase()
+                    ? `Intra-state → CGST + SGST auto-applied`
+                    : `Inter-state (company in ${form.companyState}) → IGST auto-applied`}
+                </p>
+              )}
             </div>
 
             {/* GST Type */}

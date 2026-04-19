@@ -55,6 +55,7 @@ export async function GET(req) {
           client: { select: { id: true, clientName: true, clientShortCode: true } },
           createdBy: { select: { id: true, name: true } },
           payments: { select: { amount: true } },
+          convertedTo: { select: { id: true, invoiceNumber: true, invoiceDate: true } },
           _count: { select: { items: true, payments: true } },
         },
         orderBy: { invoiceDate: 'desc' },

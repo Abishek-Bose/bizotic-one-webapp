@@ -52,8 +52,10 @@ export default function AdminEstimatesPage() {
   }
 
   const totalAmount = estimates.reduce((sum, e) => sum + (e.grandTotal || 0), 0)
-  const convertedAmount = estimates.filter(e => e.status === 'PAID' || e.status === 'SENT').reduce((sum, e) => sum + (e.grandTotal || 0), 0)
+  const convertedAmount = estimates.filter(e => e.convertedTo).reduce((sum, e) => sum + (e.grandTotal || 0), 0)
   const openAmount = totalAmount - convertedAmount
+  const convertedCount = estimates.filter(e => e.convertedTo).length
+  const conversionRate = estimates.length > 0 ? Math.round((convertedCount / estimates.length) * 100) : 0
 
   // Compare with last month (simple approximation)
   const now = new Date()
@@ -107,10 +109,12 @@ export default function AdminEstimatesPage() {
             <div className="card p-4">
               <p className="text-sm text-[var(--gray-500)]">Converted</p>
               <p className="text-lg font-bold text-green-700 dark:text-green-400">₹{convertedAmount.toLocaleString()}</p>
+              <p className="text-xs text-[var(--gray-500)] mt-1">{convertedCount} of {estimates.length} ({conversionRate}%)</p>
             </div>
             <div className="card p-4">
               <p className="text-sm text-[var(--gray-500)]">Open</p>
               <p className="text-lg font-bold text-orange-600 dark:text-orange-400">₹{openAmount.toLocaleString()}</p>
+              <p className="text-xs text-[var(--gray-500)] mt-1">Awaiting conversion</p>
             </div>
           </div>
 
@@ -169,7 +173,11 @@ export default function AdminEstimatesPage() {
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">₹{(est.grandTotal || 0).toLocaleString()}</td>
                       <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
-                        {est.status === 'DRAFT' || est.status === 'SENT' ? (
+                        {est.convertedTo ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-green-50 dark:bg-green-900/40 px-3 py-1.5 text-xs font-medium text-green-700 dark:text-green-300" title={`Converted on ${new Date(est.convertedTo.invoiceDate).toLocaleDateString('en-IN')}`}>
+                            ✓ {est.convertedTo.invoiceNumber}
+                          </span>
+                        ) : (est.status === 'DRAFT' || est.status === 'SENT') ? (
                           <button
                             onClick={() => convertToInvoice(est.id)}
                             className="inline-flex items-center gap-1 rounded-lg bg-blue-50 dark:bg-blue-900 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-800"

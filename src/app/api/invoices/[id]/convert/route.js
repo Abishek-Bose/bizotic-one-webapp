@@ -3,14 +3,13 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { generateInvoiceNumber } from '@/lib/invoiceNumber'
 
-// POST /api/invoices/[id]/convert — Convert estimate/proforma to sale invoice
-export async function POST(req, { params }) {
+// POST /api/invoices/[id]/convert — Convert estimate/proforma/SO to sale invoice
+// Sets convertedFromId on new invoice so source stays visible (not cancelled)
+// and the relation makes "open vs converted" queryable.
+export async function POST(_req, { params }) {
   try {
     const user = await getAuthUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
-
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!['admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -19,15 +18,14 @@ export async function POST(req, { params }) {
 
     const source = await prisma.invoice.findUnique({
       where: { id },
-      include: { items: true },
+      include: { items: true, convertedTo: true },
     })
-
-    if (!source) {
-      return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
-    }
-
+    if (!source) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
     if (source.documentType === 'SALE_INVOICE') {
       return NextResponse.json({ error: 'Already a sale invoice' }, { status: 400 })
+    }
+    if (source.convertedTo) {
+      return NextResponse.json({ error: 'Already converted to invoice ' + source.convertedTo.invoiceNumber }, { status: 400 })
     }
 
     const invoiceNumber = await generateInvoiceNumber('SALE_INVOICE')
@@ -35,6 +33,7 @@ export async function POST(req, { params }) {
     const invoice = await prisma.invoice.create({
       data: {
         invoiceNumber,
+        convertedFromId: source.id,
         clientId: source.clientId,
         createdById: user.id,
         documentType: 'SALE_INVOICE',
@@ -44,11 +43,28 @@ export async function POST(req, { params }) {
         stateOfSupply: source.stateOfSupply,
         subtotal: source.subtotal,
         totalGst: source.totalGst,
+        discountTotal: source.discountTotal,
         grandTotal: source.grandTotal,
         roundOff: source.roundOff,
         invoiceDate: new Date(),
         dueDate: source.dueDate,
         notes: source.notes,
+        // Snapshot company/bank fields from source so the new invoice prints identically
+        logoUrl: source.logoUrl,
+        signatureUrl: source.signatureUrl,
+        upiQrUrl: source.upiQrUrl,
+        companyName: source.companyName,
+        companyAddress: source.companyAddress,
+        companyGstin: source.companyGstin,
+        companyEmail: source.companyEmail,
+        companyPhone: source.companyPhone,
+        companyState: source.companyState,
+        companyPan: source.companyPan,
+        bankName: source.bankName,
+        bankAccountNo: source.bankAccountNo,
+        bankIfsc: source.bankIfsc,
+        bankBranch: source.bankBranch,
+        termsAndConditions: source.termsAndConditions,
         items: {
           create: source.items.map(item => ({
             itemId: item.itemId,
@@ -58,6 +74,8 @@ export async function POST(req, { params }) {
             unit: item.unit,
             rate: item.rate,
             priceWithTax: item.priceWithTax,
+            discountPercent: item.discountPercent,
+            discountAmount: item.discountAmount,
             taxPercent: item.taxPercent,
             cgst: item.cgst,
             sgst: item.sgst,
@@ -72,14 +90,25 @@ export async function POST(req, { params }) {
       },
     })
 
-    // Mark the source as cancelled (converted)
+    // Stock decrement now that goods are confirmed sold
+    for (const li of source.items) {
+      if (!li.itemId) continue
+      if (li.qty <= 0) continue
+      await prisma.item.update({
+        where: { id: li.itemId },
+        data: { stockQty: { decrement: li.qty } },
+      })
+    }
+
+    // Annotate source with conversion note (don't cancel — keep visible as a converted quote)
     await prisma.invoice.update({
       where: { id },
-      data: { status: 'CANCELLED', notes: `${source.notes || ''}\nConverted to ${invoiceNumber}`.trim() },
+      data: { notes: `${source.notes || ''}\nConverted to ${invoiceNumber}`.trim() },
     })
 
     return NextResponse.json({ invoice }, { status: 201 })
-  } catch {
+  } catch (err) {
+    console.error('Convert error:', err)
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

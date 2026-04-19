@@ -431,6 +431,20 @@ model Item {
   unit                 ItemUnit?     @relation(fields: [unitId], references: [id])
   category             ItemCategory? @relation(fields: [categoryId], references: [id])
   invoiceItems         InvoiceItem[]
+  stockAdjustments     StockAdjustment[]
+}
+
+model StockAdjustment {
+  id        String   @id @default(cuid())
+  itemId    String
+  qtyChange Float
+  reason    String
+  notes     String?
+  userId    String?
+  createdAt DateTime @default(now())
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, createdAt])
 }
 
 model Invoice {
@@ -439,6 +453,9 @@ model Invoice {
   clientId      String
   createdById   String
   taskId        String?       @unique
+  convertedFromId String?     @unique
+  convertedFrom Invoice?      @relation("InvoiceConversion", fields: [convertedFromId], references: [id])
+  convertedTo   Invoice?      @relation("InvoiceConversion")
   documentType  DocumentType  @default(SALE_INVOICE)
   status        InvoiceStatus @default(DRAFT)
   gstType       GstType       @default(CGST_SGST)

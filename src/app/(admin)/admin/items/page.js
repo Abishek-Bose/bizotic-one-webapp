@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Pencil, Trash2, Search, Package, Box } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, Package, Box, SlidersHorizontal } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import AddItemForm from '@/components/billing/AddItemForm'
+import StockAdjustModal from '@/components/billing/StockAdjustModal'
 
 const TABS = ['PRODUCTS', 'SERVICES', 'CATEGORIES', 'UNITS']
 
@@ -33,6 +34,7 @@ export default function AdminItemsPage() {
   const [itemsLoading, setItemsLoading] = useState(true)
   const [showItemForm, setShowItemForm] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
+  const [showStockAdjust, setShowStockAdjust] = useState(false)
 
   // Categories state
   const [categories, setCategories] = useState([])
@@ -328,6 +330,13 @@ export default function AdminItemsPage() {
                     </div>
                     <div className="flex gap-1">
                       <button
+                        onClick={() => setShowStockAdjust(true)}
+                        className="flex items-center gap-1 rounded-md border border-[var(--card-border)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)]"
+                        title="Adjust stock quantity"
+                      >
+                        <SlidersHorizontal size={13} /> Adjust
+                      </button>
+                      <button
                         onClick={handleEditItem}
                         className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
                       >
@@ -601,6 +610,19 @@ export default function AdminItemsPage() {
           units={units}
           onClose={() => { setShowItemForm(false); setEditingItem(null) }}
           onSaved={handleItemSaved}
+        />
+      )}
+
+      {showStockAdjust && selectedItem && (
+        <StockAdjustModal
+          item={selectedItem}
+          onClose={() => setShowStockAdjust(false)}
+          onSaved={(newQty) => {
+            setShowStockAdjust(false)
+            setSelectedItem(s => s ? { ...s, stockQty: newQty } : s)
+            setItems(arr => arr.map(i => i.id === selectedItem.id ? { ...i, stockQty: newQty } : i))
+            toast.success('Stock adjusted')
+          }}
         />
       )}
     </div>
