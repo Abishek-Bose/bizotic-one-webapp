@@ -215,6 +215,18 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    // Restore stock movement that was applied at creation
+    if (existing.documentType === 'SALE_INVOICE' || existing.documentType === 'CREDIT_NOTE') {
+      const sign = existing.documentType === 'CREDIT_NOTE' ? -1 : 1
+      const lineItems = await prisma.invoiceItem.findMany({ where: { invoiceId: id, itemId: { not: null } } })
+      for (const li of lineItems) {
+        await prisma.item.update({
+          where: { id: li.itemId },
+          data: { stockQty: { increment: sign * li.qty } },
+        })
+      }
+    }
+
     await prisma.invoice.update({
       where: { id },
       data: { status: 'CANCELLED' },

@@ -110,12 +110,14 @@ export async function POST(req) {
     }
 
     // Calculate totals
-    const { subtotal, totalGst, grandTotal, roundOff, itemDetails } = calcInvoiceTotals(
+    const { subtotal, totalGst, discountTotal, grandTotal, roundOff, itemDetails } = calcInvoiceTotals(
       items.map(item => ({
         rate: parseFloat(item.rate),
         qty: parseFloat(item.qty),
         taxPercent: parseFloat(item.taxPercent || 0),
         priceWithTax: item.priceWithTax || false,
+        discountPercent: parseFloat(item.discountPercent || 0),
+        discountAmount: parseFloat(item.discountAmount || 0),
       })),
       gstType,
       applyRoundOff
@@ -142,6 +144,7 @@ export async function POST(req) {
         stateOfSupply: stateOfSupply || null,
         subtotal,
         totalGst,
+        discountTotal,
         grandTotal,
         roundOff,
         invoiceDate: invoiceDate ? new Date(invoiceDate) : new Date(),
@@ -174,6 +177,8 @@ export async function POST(req) {
               unit: item.unit || null,
               rate: parseFloat(item.rate),
               priceWithTax: item.priceWithTax || false,
+              discountPercent: parseFloat(item.discountPercent || 0),
+              discountAmount: calc.discount || 0,
               taxPercent: parseFloat(item.taxPercent || 0),
               cgst: calc.cgst,
               sgst: calc.sgst,
@@ -189,6 +194,20 @@ export async function POST(req) {
         createdBy: { select: { id: true, name: true } },
       },
     })
+
+    // Stock movement: SALE_INVOICE decrements, CREDIT_NOTE increments. Other doc types are non-binding.
+    if (documentType === 'SALE_INVOICE' || documentType === 'CREDIT_NOTE') {
+      const sign = documentType === 'CREDIT_NOTE' ? 1 : -1
+      for (const it of items) {
+        if (!it.itemId) continue
+        const qty = parseFloat(it.qty) || 0
+        if (qty <= 0) continue
+        await prisma.item.update({
+          where: { id: it.itemId },
+          data: { stockQty: { increment: sign * qty } },
+        })
+      }
+    }
 
     // Create initial payment if received amount is provided
     if (receivedAmount && receivedAmount > 0) {

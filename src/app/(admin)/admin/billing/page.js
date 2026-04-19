@@ -122,12 +122,13 @@ export default function AdminBillingPage() {
   // Sort by date descending
   allInvoices.sort((a, b) => new Date(b.date) - new Date(a.date))
 
-  // Calculate summary from all data
-  const totalAmount = allInvoices.reduce((sum, i) => sum + i.amount, 0)
-  const paidAmount = allInvoices.reduce((sum, i) => sum + (i.amount - i.dueAmount), 0)
-  const balanceAmount = allInvoices.reduce((sum, i) => sum + i.dueAmount, 0)
+  // Calculate summary — exclude cancelled invoices so totals reflect real liability
+  const liveInvoices = allInvoices.filter(i => i.status !== 'CANCELLED')
+  const totalAmount = liveInvoices.reduce((sum, i) => sum + i.amount, 0)
+  const paidAmount = liveInvoices.reduce((sum, i) => sum + (i.amount - i.dueAmount), 0)
+  const balanceAmount = liveInvoices.reduce((sum, i) => sum + i.dueAmount, 0)
   // Overdue: invoices with due > 0 and older than 15 days from invoice date
-  const overdueAmount = allInvoices.reduce((sum, i) => {
+  const overdueAmount = liveInvoices.reduce((sum, i) => {
     if (i.dueAmount <= 0) return sum
     const invoiceDate = new Date(i.date)
     const daysSince = Math.floor((Date.now() - invoiceDate.getTime()) / (1000 * 60 * 60 * 24))

@@ -1,26 +1,46 @@
 /**
  * Calculate tax for a single line item.
  *
+ * Order: gross (rate × qty) → discount → taxable → GST
+ *
  * @param {Object} params
- * @param {number} params.rate - Price per unit
- * @param {number} params.qty - Quantity
- * @param {number} params.taxPercent - Tax rate (e.g. 18 for 18%)
- * @param {boolean} params.priceWithTax - Whether rate already includes tax
- * @param {string} params.gstType - 'CGST_SGST' | 'IGST' | 'EXEMPT'
- * @returns {{ taxableAmount: number, cgst: number, sgst: number, igst: number, total: number }}
+ * @param {number} params.rate            Price per unit
+ * @param {number} params.qty             Quantity
+ * @param {number} params.taxPercent      Tax rate (e.g. 18 for 18%)
+ * @param {boolean} params.priceWithTax   Whether rate already includes tax
+ * @param {string} params.gstType         'CGST_SGST' | 'IGST' | 'EXEMPT'
+ * @param {number} params.discountPercent Optional % discount
+ * @param {number} params.discountAmount  Optional flat discount (overrides %)
+ * @returns {{ gross, discount, taxableAmount, cgst, sgst, igst, total }}
  */
-export function calcItemTax({ rate, qty, taxPercent, priceWithTax = false, gstType = 'CGST_SGST' }) {
-  const lineAmount = rate * qty
+export function calcItemTax({
+  rate,
+  qty,
+  taxPercent,
+  priceWithTax = false,
+  gstType = 'CGST_SGST',
+  discountPercent = 0,
+  discountAmount = 0,
+}) {
+  const gross = round(rate * qty)
 
-  let taxableAmount
-  let taxAmount
+  // Resolve discount: explicit amount wins over percent
+  let discount = 0
+  if (discountAmount > 0) {
+    discount = round(discountAmount)
+  } else if (discountPercent > 0) {
+    discount = round(gross * (discountPercent / 100))
+  }
+  if (discount > gross) discount = gross
 
-  if (gstType === 'EXEMPT' || taxPercent === 0) {
-    return { taxableAmount: lineAmount, cgst: 0, sgst: 0, igst: 0, total: lineAmount }
+  const lineAmount = round(gross - discount)
+
+  if (gstType === 'EXEMPT' || !taxPercent) {
+    return { gross, discount, taxableAmount: lineAmount, cgst: 0, sgst: 0, igst: 0, total: lineAmount }
   }
 
+  let taxableAmount, taxAmount
   if (priceWithTax) {
-    // Rate includes tax — extract taxable amount
     taxableAmount = round(lineAmount / (1 + taxPercent / 100))
     taxAmount = round(lineAmount - taxableAmount)
   } else {
@@ -29,30 +49,28 @@ export function calcItemTax({ rate, qty, taxPercent, priceWithTax = false, gstTy
   }
 
   let cgst = 0, sgst = 0, igst = 0
-
   if (gstType === 'IGST') {
     igst = taxAmount
   } else {
-    // CGST_SGST — split equally
     cgst = round(taxAmount / 2)
-    sgst = round(taxAmount - cgst) // avoid rounding mismatch
+    sgst = round(taxAmount - cgst)
   }
 
   const total = round(taxableAmount + taxAmount)
-
-  return { taxableAmount, cgst, sgst, igst, total }
+  return { gross, discount, taxableAmount, cgst, sgst, igst, total }
 }
 
 /**
  * Calculate invoice totals from an array of line items.
  *
- * @param {Array} lineItems - Each item should have: rate, qty, taxPercent, priceWithTax
- * @param {string} gstType - 'CGST_SGST' | 'IGST' | 'EXEMPT'
- * @param {boolean} applyRoundOff - Whether to round grandTotal to nearest integer
- * @returns {{ subtotal: number, totalCgst: number, totalSgst: number, totalIgst: number, totalGst: number, roundOff: number, grandTotal: number, itemDetails: Array }}
+ * @param {Array}   lineItems
+ * @param {string}  gstType
+ * @param {boolean} applyRoundOff
+ * @returns totals + per-line breakdown
  */
 export function calcInvoiceTotals(lineItems, gstType = 'CGST_SGST', applyRoundOff = false) {
   let subtotal = 0
+  let discountTotal = 0
   let totalCgst = 0
   let totalSgst = 0
   let totalIgst = 0
@@ -63,10 +81,13 @@ export function calcInvoiceTotals(lineItems, gstType = 'CGST_SGST', applyRoundOf
       qty: item.qty,
       taxPercent: item.taxPercent || 0,
       priceWithTax: item.priceWithTax || false,
+      discountPercent: item.discountPercent || 0,
+      discountAmount: item.discountAmount || 0,
       gstType,
     })
 
     subtotal += calc.taxableAmount
+    discountTotal += calc.discount
     totalCgst += calc.cgst
     totalSgst += calc.sgst
     totalIgst += calc.igst
@@ -75,6 +96,7 @@ export function calcInvoiceTotals(lineItems, gstType = 'CGST_SGST', applyRoundOf
   })
 
   subtotal = round(subtotal)
+  discountTotal = round(discountTotal)
   totalCgst = round(totalCgst)
   totalSgst = round(totalSgst)
   totalIgst = round(totalIgst)
@@ -84,13 +106,22 @@ export function calcInvoiceTotals(lineItems, gstType = 'CGST_SGST', applyRoundOf
 
   let roundOff = 0
   let grandTotal = rawTotal
-
   if (applyRoundOff) {
     grandTotal = Math.round(rawTotal)
     roundOff = round(grandTotal - rawTotal)
   }
 
-  return { subtotal, totalCgst, totalSgst, totalIgst, totalGst, roundOff, grandTotal, itemDetails }
+  return {
+    subtotal,
+    discountTotal,
+    totalCgst,
+    totalSgst,
+    totalIgst,
+    totalGst,
+    roundOff,
+    grandTotal,
+    itemDetails,
+  }
 }
 
 function round(n) {

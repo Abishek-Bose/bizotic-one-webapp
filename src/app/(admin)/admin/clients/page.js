@@ -222,14 +222,23 @@ export default function AdminClientsPage() {
                       : 'hover:bg-[var(--table-row-hover)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-[var(--foreground)]">{c.clientName}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[var(--foreground)] truncate">{c.clientName}</p>
                       <p className="text-xs text-[var(--gray-500)]">{c.clientShortCode} &middot; {c.bdm?.name || '—'}</p>
                     </div>
-                    <p className={`text-sm font-medium ${c.totalRevenue > 0 ? 'text-green-600 dark:text-green-400' : 'text-[var(--gray-500)]'}`}>
-                      ₹{(c.totalRevenue || 0).toLocaleString()}
-                    </p>
+                    <div className="text-right shrink-0">
+                      <p className={`text-sm font-semibold ${
+                        c.balance > 0 ? 'text-rose-600 dark:text-rose-400'
+                        : c.balance < 0 ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-[var(--gray-500)]'
+                      }`}>
+                        ₹{Math.abs(c.balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="text-[10px] text-[var(--gray-500)]">
+                        {c.balance > 0 ? 'owes' : c.balance < 0 ? 'advance' : 'settled'}
+                      </p>
+                    </div>
                   </div>
                 </button>
               ))

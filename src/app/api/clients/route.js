@@ -45,6 +45,32 @@ export async function GET(req) {
       prisma.client.count({ where })
     ])
 
+    // Compute live balance per client: openingBalance + invoiced - paid (PAYMENT_IN)
+    const clientIds = clients.map(c => c.id)
+    if (clientIds.length > 0) {
+      const [invoiceTotals, paymentTotals] = await Promise.all([
+        prisma.invoice.groupBy({
+          by: ['clientId'],
+          where: { clientId: { in: clientIds }, status: { not: 'CANCELLED' } },
+          _sum: { grandTotal: true },
+        }),
+        prisma.payment.groupBy({
+          by: ['clientId'],
+          where: { clientId: { in: clientIds }, direction: 'PAYMENT_IN' },
+          _sum: { amount: true },
+        }),
+      ])
+      const invMap = Object.fromEntries(invoiceTotals.map(r => [r.clientId, r._sum.grandTotal || 0]))
+      const payMap = Object.fromEntries(paymentTotals.map(r => [r.clientId, r._sum.amount || 0]))
+      for (const c of clients) {
+        const invoiced = invMap[c.id] || 0
+        const paid = payMap[c.id] || 0
+        c.balance = Math.round(((c.openingBalance || 0) + invoiced - paid) * 100) / 100
+        c.invoicedTotal = Math.round(invoiced * 100) / 100
+        c.paidTotal = Math.round(paid * 100) / 100
+      }
+    }
+
     return NextResponse.json({ clients, total, page, limit, totalPages: Math.ceil(total / limit) })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

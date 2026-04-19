@@ -446,6 +446,7 @@ model Invoice {
   stateOfSupply String?
   subtotal      Float
   totalGst      Float
+  discountTotal Float         @default(0)
   grandTotal    Float
   roundOff      Float         @default(0)
   dueDate       DateTime?
@@ -488,6 +489,8 @@ model InvoiceItem {
   unit         String?
   rate         Float
   priceWithTax Boolean @default(false)
+  discountPercent Float @default(0)
+  discountAmount  Float @default(0)
   taxPercent   Float   @default(0)
   cgst         Float   @default(0)
   sgst         Float   @default(0)

@@ -15,6 +15,8 @@ const emptyRow = () => ({
   unit: '',
   rate: 0,
   priceWithTax: false,
+  discountPercent: 0,
+  discountAmount: 0,
   taxPercent: 0,
 })
 
@@ -36,6 +38,8 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
         qty: parseFloat(row.qty) || 0,
         taxPercent: parseFloat(row.taxPercent) || 0,
         priceWithTax: row.priceWithTax,
+        discountPercent: parseFloat(row.discountPercent) || 0,
+        discountAmount: parseFloat(row.discountAmount) || 0,
         gstType,
       })
       return { ...row, ...tax }
@@ -102,13 +106,14 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
   return (
     <div className="space-y-3">
       {/* Header */}
-      <div className="hidden lg:grid grid-cols-[40px_1fr_100px_70px_80px_100px_80px_90px_40px] gap-2 px-2 text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">
+      <div className="hidden lg:grid grid-cols-[36px_1fr_90px_60px_70px_95px_70px_70px_90px_36px] gap-2 px-2 text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider">
         <span>#</span>
         <span>Item</span>
         <span>HSN</span>
         <span>Qty</span>
         <span>Unit</span>
         <span>Price/Unit</span>
+        <span>Disc %</span>
         <span>Tax %</span>
         <span>Total</span>
         <span></span>
@@ -121,11 +126,13 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
           qty: parseFloat(row.qty) || 0,
           taxPercent: parseFloat(row.taxPercent) || 0,
           priceWithTax: row.priceWithTax,
+          discountPercent: parseFloat(row.discountPercent) || 0,
+          discountAmount: parseFloat(row.discountAmount) || 0,
           gstType,
         })
 
         return (
-          <div key={row.key} className="grid grid-cols-1 lg:grid-cols-[40px_1fr_100px_70px_80px_100px_80px_90px_40px] gap-2 items-start rounded-lg border border-[var(--card-border)] p-3 lg:p-2 lg:border-0">
+          <div key={row.key} className="grid grid-cols-1 lg:grid-cols-[36px_1fr_90px_60px_70px_95px_70px_70px_90px_36px] gap-2 items-start rounded-lg border border-[var(--card-border)] p-3 lg:p-2 lg:border-0">
             {/* # */}
             <span className="hidden lg:flex items-center text-sm text-[var(--gray-500)] pt-2">{idx + 1}</span>
 
@@ -218,6 +225,18 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
                 <span className="text-[10px] text-[var(--gray-500)]">With Tax</span>
               </label>
             </div>
+
+            {/* Discount % */}
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              value={row.discountPercent}
+              onChange={e => updateRow(idx, 'discountPercent', e.target.value)}
+              placeholder="0"
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+            />
 
             {/* Tax % */}
             <select
