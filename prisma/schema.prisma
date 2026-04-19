@@ -456,6 +456,14 @@ model Invoice {
   convertedFromId String?     @unique
   convertedFrom Invoice?      @relation("InvoiceConversion", fields: [convertedFromId], references: [id])
   convertedTo   Invoice?      @relation("InvoiceConversion")
+  template      String        @default("modern")
+  language      String        @default("en")
+  publicToken   String?       @unique
+  irn           String?
+  ackNumber     String?
+  ackDate       DateTime?
+  signedQrCode  String?
+  eInvoiceStatus String?
   documentType  DocumentType  @default(SALE_INVOICE)
   status        InvoiceStatus @default(DRAFT)
   gstType       GstType       @default(CGST_SGST)

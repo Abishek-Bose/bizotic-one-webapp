@@ -52,6 +52,8 @@ function NewInvoiceForm() {
     clientId: '',
     clientSearch: '',
     gstType: 'CGST_SGST',
+    template: 'modern',
+    language: 'en',
     stateOfSupply: '',
     invoiceDate: new Date().toISOString().split('T')[0],
     dueDate: '',
@@ -244,6 +246,8 @@ function NewInvoiceForm() {
         documentType,
         status,
         gstType: form.gstType,
+        template: form.template,
+        language: form.language,
         paymentMode: form.paymentMode,
         stateOfSupply: form.stateOfSupply || null,
         invoiceDate: form.invoiceDate,
@@ -521,6 +525,37 @@ function NewInvoiceForm() {
                 {GST_TYPES.map(g => (
                   <option key={g.value} value={g.value}>{g.label}</option>
                 ))}
+              </select>
+            </div>
+
+            {/* PDF Template */}
+            <div>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">PDF Template</label>
+              <select
+                value={form.template}
+                onChange={e => setForm(prev => ({ ...prev, template: e.target.value }))}
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+              >
+                <option value="modern">Modern (A4)</option>
+                <option value="classic">Classic Bordered (A4)</option>
+                <option value="thermal">Thermal 80mm (POS)</option>
+              </select>
+            </div>
+
+            {/* Invoice Language */}
+            <div>
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Invoice Language</label>
+              <select
+                value={form.language}
+                onChange={e => setForm(prev => ({ ...prev, language: e.target.value }))}
+                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+              >
+                <option value="en">English</option>
+                <option value="hi">हिंदी (Hindi)</option>
+                <option value="bn">বাংলা (Bengali)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+                <option value="mr">मराठी (Marathi)</option>
               </select>
             </div>
 

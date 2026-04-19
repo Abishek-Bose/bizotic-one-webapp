@@ -6,6 +6,7 @@ import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import ExcelImportExport from '@/components/ExcelImportExport'
 import PageHeader from '@/components/PageHeader'
 import AddClientForm from '@/components/billing/AddClientForm'
 
@@ -178,6 +179,12 @@ export default function AdminClientsPage() {
     <div className="space-y-4">
       {/* Header */}
       <PageHeader breadcrumb={['Home', 'CRM', 'Clients']} title="Parties" count={clients.length}>
+        <ExcelImportExport
+          exportUrl="/api/clients/export"
+          importUrl="/api/clients/import"
+          label="Parties"
+          onImported={fetchClients}
+        />
         <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="clients" title="Clients Report" />
         <button
           onClick={handleAddParty}

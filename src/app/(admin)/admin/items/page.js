@@ -8,6 +8,7 @@ import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import AddItemForm from '@/components/billing/AddItemForm'
 import StockAdjustModal from '@/components/billing/StockAdjustModal'
+import ExcelImportExport from '@/components/ExcelImportExport'
 
 const TABS = ['PRODUCTS', 'SERVICES', 'CATEGORIES', 'UNITS']
 
@@ -255,6 +256,12 @@ export default function AdminItemsPage() {
               />
             </div>
             <div className="flex items-center gap-3">
+              <ExcelImportExport
+                exportUrl="/api/items/export"
+                importUrl="/api/items/import"
+                label="Items"
+                onImported={fetchItems}
+              />
               <ExportButton columns={EXPORT_COLUMNS} rows={items} filename={`items-${tab.toLowerCase()}`} title={`${tab} Report`} />
               <button
                 onClick={handleAddItem}

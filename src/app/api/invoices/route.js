@@ -94,6 +94,7 @@ export async function POST(req) {
       bankName, bankAccountNo, bankIfsc, bankBranch, termsAndConditions,
       items, roundOff: applyRoundOff = false,
       receivedAmount,
+      template = 'modern', language = 'en',
     } = body
 
     if (!clientId) {
@@ -142,6 +143,8 @@ export async function POST(req) {
         status: body.status === 'SENT' ? 'SENT' : 'DRAFT',
         gstType,
         paymentMode,
+        template,
+        language,
         stateOfSupply: stateOfSupply || null,
         subtotal,
         totalGst,

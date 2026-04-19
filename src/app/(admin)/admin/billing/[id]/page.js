@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Download, Send, CreditCard, XCircle, Edit, FileText } from 'lucide-react'
+import { ArrowLeft, Download, Send, CreditCard, XCircle, Edit, FileText, Link as LinkIcon, FileBadge2, Copy } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import StatusBadge from '@/components/billing/StatusBadge'
 import PaymentModal from '@/components/billing/PaymentModal'
@@ -28,6 +28,8 @@ export default function InvoiceDetailPage() {
   const [loading, setLoading] = useState(true)
   const [showPayment, setShowPayment] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [shareUrl, setShareUrl] = useState('')
+  const [generatingIrn, setGeneratingIrn] = useState(false)
 
   const fetchInvoice = async () => {
     try {
@@ -80,6 +82,36 @@ export default function InvoiceDetailPage() {
       fetchInvoice()
     } catch {
       toast.error('Network error')
+    }
+  }
+
+  const handleShareLink = async () => {
+    try {
+      const res = await fetch(`/api/invoices/${id}/share-link`, { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) { toast.error(data.error || 'Failed'); return }
+      const url = `${window.location.origin}/p/invoice/${data.token}`
+      setShareUrl(url)
+      try { await navigator.clipboard.writeText(url) } catch { /* ignore */ }
+      toast.success('Public link copied to clipboard')
+    } catch {
+      toast.error('Network error')
+    }
+  }
+
+  const handleGenerateIrn = async () => {
+    if (!confirm('Generate IRN for this invoice? (Submits to e-invoice provider)')) return
+    setGeneratingIrn(true)
+    try {
+      const res = await fetch(`/api/invoices/${id}/einvoice`, { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) { toast.error(data.error || 'Failed'); return }
+      toast.success(data.mock ? 'IRN generated (mock provider — set EINVOICE_PROVIDER for real IRP)' : 'IRN generated')
+      fetchInvoice()
+    } catch {
+      toast.error('Network error')
+    } finally {
+      setGeneratingIrn(false)
     }
   }
 
@@ -143,6 +175,23 @@ export default function InvoiceDetailPage() {
           >
             <Download size={14} /> PDF
           </a>
+          <button
+            onClick={handleShareLink}
+            className="flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 py-2 text-sm text-[var(--gray-500)] hover:bg-[var(--primary-light)]"
+            title="Public view link (no login)"
+          >
+            <LinkIcon size={14} /> Share Link
+          </button>
+          {(invoice.documentType === 'SALE_INVOICE' || invoice.documentType === 'CREDIT_NOTE') && !invoice.irn && !isCancelled && (
+            <button
+              onClick={handleGenerateIrn}
+              disabled={generatingIrn}
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--info)] px-3 py-2 text-sm text-[var(--info)] hover:bg-[var(--info-light)] disabled:opacity-50"
+              title="Generate IRN via e-invoice provider"
+            >
+              <FileBadge2 size={14} /> {generatingIrn ? 'Generating...' : 'Generate E-Invoice'}
+            </button>
+          )}
           {!isPaid && !isCancelled && (
             <>
               <button
@@ -170,6 +219,37 @@ export default function InvoiceDetailPage() {
           )}
         </div>
       </div>
+
+      {/* E-Invoice + Share-link banner */}
+      {(invoice.irn || shareUrl) && (
+        <div className="card p-3 mb-4 flex flex-wrap items-center gap-3 text-xs" style={{ background: 'var(--info-light)' }}>
+          {invoice.irn && (
+            <span className="flex items-center gap-1.5">
+              <FileBadge2 size={13} style={{ color: 'var(--info)' }} />
+              <span className="font-medium" style={{ color: 'var(--foreground)' }}>IRN:</span>
+              <span className="font-mono">{invoice.irn.slice(0, 16)}…</span>
+              <span className="font-medium ml-2">Ack:</span>
+              <span className="font-mono">{invoice.ackNumber}</span>
+              {invoice.eInvoiceStatus === 'GENERATED_MOCK' && (
+                <span className="ml-2 rounded bg-amber-100 dark:bg-amber-900/40 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">MOCK</span>
+              )}
+            </span>
+          )}
+          {shareUrl && (
+            <span className="flex items-center gap-1.5 ml-auto">
+              <LinkIcon size={13} style={{ color: 'var(--info)' }} />
+              <code className="rounded bg-white dark:bg-zinc-800 px-2 py-0.5 text-[11px]">{shareUrl}</code>
+              <button
+                onClick={() => { navigator.clipboard.writeText(shareUrl); toast.success('Copied') }}
+                className="rounded border border-[var(--card-border)] p-1 hover:bg-[var(--background)]"
+                title="Copy"
+              >
+                <Copy size={11} />
+              </button>
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Invoice Info */}
