@@ -167,6 +167,8 @@ model User {
   bdmReports      User[]           @relation("UserBdm")
   admin           User?            @relation("UserAdmin", fields: [adminId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   adminReports    User[]           @relation("UserAdmin")
+  roleRefId       String?
+  roleRef         Role?            @relation(fields: [roleRefId], references: [id], onDelete: SetNull)
   filesUploaded   File[]
   notifications   Notification[]
   profileRequests ProfileRequest[]
@@ -885,4 +887,40 @@ model ChatSettings {
   logoKey   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  label       String
+  description String?
+  isSystem    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  permissions RolePermission[]
+  users       User[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  label       String
+  module      String
+  description String?
+  roles       RolePermission[]
+
+  @@index([module])
+}
+
+model RolePermission {
+  id           String     @id @default(cuid())
+  roleId       String
+  permissionId String
+  createdAt    DateTime   @default(now())
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { MoreVertical, Pencil, Trash2, Eye } from 'lucide-react'
 
 // Three-dot kebab menu for table rows. Replaces inline Pencil + Trash icons.
@@ -13,8 +13,13 @@ import { MoreVertical, Pencil, Trash2, Eye } from 'lucide-react'
 //     items={[{ label: 'Download', icon: Download, onClick: () => {} }]}
 //   />
 
+const MENU_WIDTH = 160
+const MENU_OFFSET = 4
+
 export default function RowActions({ onEdit, onDelete, onView, items = [] }) {
   const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState({ top: 0, left: 0 })
+  const btnRef = useRef(null)
 
   const allItems = [
     ...(onView ? [{ label: 'View', icon: Eye, onClick: onView }] : []),
@@ -23,11 +28,31 @@ export default function RowActions({ onEdit, onDelete, onView, items = [] }) {
     ...(onDelete ? [{ label: 'Delete', icon: Trash2, onClick: onDelete, danger: true }] : []),
   ]
 
+  useEffect(() => {
+    if (!open) return
+    function updatePosition() {
+      const rect = btnRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const top = rect.bottom + MENU_OFFSET
+      // Right-align the menu to the button, clamped to viewport.
+      const left = Math.max(8, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8))
+      setPos({ top, left })
+    }
+    updatePosition()
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [open])
+
   if (allItems.length === 0) return null
 
   return (
-    <div className="relative">
+    <div className="inline-block">
       <button
+        ref={btnRef}
         onClick={() => setOpen(v => !v)}
         className="rounded p-1.5 text-[var(--gray-500)] transition-colors hover:bg-[var(--background)] hover:text-[var(--foreground)]"
         title="Actions"
@@ -37,8 +62,11 @@ export default function RowActions({ onEdit, onDelete, onView, items = [] }) {
 
       {open && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-1 z-20 dropdown-menu min-w-[140px]">
+          <div className="fixed inset-0 z-[60]" onClick={() => setOpen(false)} />
+          <div
+            className="fixed z-[70] dropdown-menu"
+            style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
+          >
             {allItems.map((item, i) => {
               const Icon = item.icon
               return (
