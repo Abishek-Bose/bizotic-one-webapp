@@ -740,6 +740,21 @@ h1, h2, h3, h4, h5, h6 {
   animation: slide-in 0.3s ease-out;
 }
 
+@keyframes attention-blink {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(var(--primary-rgb), 0.7);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(var(--primary-rgb), 0);
+    transform: scale(1.04);
+  }
+}
+
+.animate-attention-blink {
+  animation: attention-blink 1.4s ease-in-out infinite;
+}
+
 /* ═══════════════════════════════════════════════
    Scrollbar — themed, slim, matching reference CRM
    ═══════════════════════════════════════════════ */

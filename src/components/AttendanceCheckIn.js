@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { LogIn, X, Clock } from 'lucide-react'
+import { LogIn, Clock } from 'lucide-react'
 
 export default function AttendanceCheckIn() {
   const [status, setStatus] = useState(null)
@@ -28,6 +28,11 @@ export default function AttendanceCheckIn() {
       const res = await fetch('/api/attendance/check-in', { method: 'POST' })
       const data = await res.json()
       if (res.ok) {
+        if (data.isAbsent) {
+          alert('You checked in after 2:00 PM. As per policy, you have been marked ABSENT for today.')
+        } else if (data.isLate) {
+          alert('You checked in after 10:15 AM. You have been marked as LATE.')
+        }
         setStatus('checked_in')
         setCheckInTime(new Date(data.attendance.checkIn))
       }
@@ -55,23 +60,14 @@ export default function AttendanceCheckIn() {
             <p className="text-xs" style={{ color: 'var(--gray-500)' }}>You haven&apos;t checked in today.</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleCheckIn}
-            disabled={loading}
-            className="btn btn-primary btn-sm"
-          >
-            <LogIn size={15} />
-            {loading ? 'Checking in...' : 'Check In'}
-          </button>
-          <button
-            onClick={() => setStatus('dismissed')}
-            className="btn-icon"
-            style={{ border: 'none' }}
-          >
-            <X size={16} />
-          </button>
-        </div>
+        <button
+          onClick={handleCheckIn}
+          disabled={loading}
+          className={`btn btn-primary btn-sm ${loading ? '' : 'animate-attention-blink'}`}
+        >
+          <LogIn size={15} />
+          {loading ? 'Checking in...' : 'Check In'}
+        </button>
       </div>
     </div>
   )

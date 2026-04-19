@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, UserCheck, UserX, Clock, CalendarDays, Timer, Hourglass, AlarmClock, Pencil, X, Check, Users, Plane } from 'lucide-react'
+import { ChevronLeft, ChevronRight, UserCheck, UserX, Clock, CalendarDays, Timer, Hourglass, AlarmClock, Pencil, X, Check, Users, Plane, Info } from 'lucide-react'
 import SnapshotTile from '@/components/SnapshotTile'
 import { useToast } from '@/components/Toast'
 import { SkeletonTable, SkeletonTableCard } from '@/components/Skeleton'
@@ -350,12 +350,36 @@ export default function AttendanceReport() {
         <div className="card p-4">
           <div className="flex items-center gap-2 text-[var(--gray-500)] mb-1">
             <Hourglass size={16} />
-            <span className="text-xs font-medium uppercase tracking-wide">Office Hrs</span>
+            <span className="text-xs font-medium uppercase tracking-wide">Workday</span>
           </div>
-          <p className="text-lg font-bold text-[var(--foreground)]">10 AM – 7 PM</p>
-          <p className="text-xs text-[var(--gray-500)]">{OFFICE_HOURS}h / day</p>
+          <p className="text-lg font-bold text-[var(--foreground)]">{OFFICE_HOURS}h / day</p>
+          <p className="text-xs text-[var(--gray-500)]">Flexible: 10–7 or 9–6</p>
         </div>
       </div>
+
+      {/* Attendance Policy (employee-only info banner) */}
+      {!isAdmin && (
+        <div
+          className="card flex items-start gap-3 px-4 py-3"
+          style={{ borderLeftWidth: '3px', borderLeftColor: 'var(--info)' }}
+        >
+          <div
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
+            style={{ background: 'var(--info-light)' }}
+          >
+            <Info size={16} style={{ color: 'var(--info)' }} />
+          </div>
+          <div className="text-sm">
+            <p className="font-medium text-[var(--foreground)] mb-1">Attendance Policy</p>
+            <ul className="space-y-0.5 text-xs text-[var(--gray-500)] list-disc list-inside">
+              <li>Check in by <strong>10:15 AM</strong> to avoid being marked Late.</li>
+              <li>Check-ins after <strong>2:00 PM</strong> are marked <strong>Absent</strong> for the day.</li>
+              <li>Complete <strong>9 hours</strong> of work per day (e.g. 10–7 or 9–6).</li>
+              <li>Working less than 9 hours will be counted as <strong>Half Day</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      )}
 
       {/* Table */}
       <div className="overflow-x-auto card">

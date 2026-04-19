@@ -1,0 +1,84 @@
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAuthUser } from '@/lib/auth'
+import { createNotification } from '@/lib/notifications'
+
+const VALID_STATUSES = ['PENDING', 'REVIEWED', 'APPROVED', 'CHANGES_REQUESTED']
+
+// GET /api/reports/[id] — full report with comments
+export async function GET(_req, { params }) {
+  const { id } = await params
+  const user = await getAuthUser()
+  if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+
+  const report = await prisma.dailyReport.findUnique({
+    where: { id },
+    include: {
+      user: { select: { id: true, name: true, email: true, employeeId: true, profilePicture: true, role: true } },
+      recipient: { select: { id: true, name: true, role: true } },
+      reviewedBy: { select: { id: true, name: true } },
+      comments: {
+        orderBy: { createdAt: 'asc' },
+        include: { user: { select: { id: true, name: true, profilePicture: true, role: true } } },
+      },
+    },
+  })
+  if (!report) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
+  const canSee =
+    user.role === 'admin' ||
+    user.role === 'bdm' ||
+    report.userId === user.id ||
+    report.recipientId === user.id
+  if (!canSee) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+  return NextResponse.json({ report })
+}
+
+// PATCH /api/reports/[id] — update status (recipient or admin only)
+export async function PATCH(req, { params }) {
+  try {
+    const { id } = await params
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+
+    const body = await req.json()
+    const { status } = body
+    if (!VALID_STATUSES.includes(status)) {
+      return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+    }
+
+    const report = await prisma.dailyReport.findUnique({ where: { id } })
+    if (!report) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
+    const canReview = user.role === 'admin' || report.recipientId === user.id
+    if (!canReview) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+    const updated = await prisma.dailyReport.update({
+      where: { id },
+      data: {
+        status,
+        reviewedById: user.id,
+        reviewedAt: new Date(),
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true, profilePicture: true, role: true } },
+        recipient: { select: { id: true, name: true, role: true } },
+        reviewedBy: { select: { id: true, name: true } },
+      },
+    })
+
+    await createNotification({
+      userId: report.userId,
+      type: 'DAILY_REPORT',
+      title: `Report ${status.replace('_', ' ').toLowerCase()}`,
+      message: `${user.name} updated your report "${report.title}" to ${status.replace('_', ' ')}.`,
+      link: '/reports?box=sent',
+    })
+
+    return NextResponse.json({ report: updated })
+  } catch (err) {
+    console.error('Update report error:', err)
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  }
+}

@@ -5,6 +5,7 @@ import { createNotification } from '@/lib/notifications'
 
 const LATE_HOUR = 10
 const LATE_MINUTE = 15 // 10:15 AM IST
+const ABSENT_CUTOFF_HOUR = 14 // 2:00 PM IST — check-in after this marks ABSENT
 const WARNING_DAYS = 3 // warn for first 3 consecutive late days
 
 function getTodayIST() {
@@ -37,14 +38,33 @@ export async function POST() {
       return NextResponse.json({ attendance: existing, message: 'Already checked in' })
     }
 
-    // Check if late (after 10:15 AM IST)
+    // Check if late (after 10:15 AM IST) or past absent cutoff (2 PM IST)
     const isLate = nowIST.getHours() > LATE_HOUR || (nowIST.getHours() === LATE_HOUR && nowIST.getMinutes() >= LATE_MINUTE)
+    const isAbsent = nowIST.getHours() >= ABSENT_CUTOFF_HOUR
+    const status = isAbsent ? 'ABSENT' : 'PRESENT'
 
     const attendance = await prisma.attendance.upsert({
       where: { userId_date: { userId: user.id, date: today } },
-      update: { checkIn: new Date(), status: 'PRESENT', isLate },
-      create: { userId: user.id, date: today, checkIn: new Date(), status: 'PRESENT', isLate },
+      update: { checkIn: new Date(), status, isLate },
+      create: { userId: user.id, date: today, checkIn: new Date(), status, isLate },
     })
+
+    // Past 2 PM cutoff — notify employee + admins about absent marking
+    if (isAbsent) {
+      createNotification({
+        userId: user.id,
+        type: 'MARKED_ABSENT',
+        title: 'Marked Absent',
+        message: `You checked in after 2:00 PM. As per policy, you have been marked ABSENT for today.`,
+        link: null,
+      })
+      notifyAdmins(
+        'MARKED_ABSENT',
+        'Employee Marked Absent',
+        `${user.name} checked in after the 2:00 PM cutoff and has been marked ABSENT.`
+      )
+      return NextResponse.json({ attendance, isLate, isAbsent }, { status: 201 })
+    }
 
     // If late, check consecutive late streak and send appropriate notification
     if (isLate) {
