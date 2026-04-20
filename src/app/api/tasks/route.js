@@ -134,7 +134,7 @@ export async function POST(req) {
         description,
         deadline: new Date(deadline),
         assignedById,
-        teamLeaderId: teamLeaderIdFinal,
+        teamLeaderId: teamLeaderId,
         status: 'ASSIGNED'
       },
       include: {
@@ -155,9 +155,9 @@ export async function POST(req) {
     })
 
     // In-app notification to team leader (skip if the creator IS the leader)
-    if (teamLeaderIdFinal !== user.id) {
+    if (teamLeaderId !== user.id) {
       createNotification({
-        userId: teamLeaderIdFinal,
+        userId: teamLeaderId,
         type: 'TASK_ASSIGNED',
         title: 'New Task Assigned',
         message: `${user.name} assigned you a task: ${category} for ${client.clientName}`,
