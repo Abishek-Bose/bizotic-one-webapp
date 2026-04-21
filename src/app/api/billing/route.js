@@ -1,9 +1,9 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 
-// GET /api/billing — List all invoices (Admin, BDM)
+// GET /api/billing â€” List all invoices (Admin, BDM)
 export async function GET(req) {
   try {
     const user = await getAuthUser()
@@ -11,7 +11,7 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -66,7 +66,7 @@ export async function GET(req) {
   }
 }
 
-// POST /api/billing — Create invoice after task completion (BDM only)
+// POST /api/billing â€” Create invoice after task completion (BDM only)
 export async function POST(req) {
   try {
     const user = await getAuthUser()
@@ -101,7 +101,7 @@ export async function POST(req) {
     // Task must be completed before invoicing
     if (task.status !== 'COMPLETED') {
       return NextResponse.json(
-        { error: 'Cannot create invoice — task is not yet completed' },
+        { error: 'Cannot create invoice â€” task is not yet completed' },
         { status: 400 }
       )
     }
@@ -140,13 +140,13 @@ export async function POST(req) {
         taskId,
         userId: user.id,
         action: 'INVOICE_CREATED',
-        details: `Invoice created for ₹${amount.toLocaleString()}`
+        details: `Invoice created for â‚¹${amount.toLocaleString()}`
       }
     })
 
     // Notify all admins about new invoice
     const admins = await prisma.user.findMany({
-      where: { role: 'admin', isActive: true, isDeleted: false },
+      where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
       select: { id: true },
     })
     for (const admin of admins) {
@@ -154,7 +154,7 @@ export async function POST(req) {
         userId: admin.id,
         type: 'INVOICE_CREATED',
         title: 'New Invoice Created',
-        message: `${user.name} created an invoice of ₹${amount.toLocaleString()} for ${invoice.client.clientName}`,
+        message: `${user.name} created an invoice of â‚¹${amount.toLocaleString()} for ${invoice.client.clientName}`,
         link: '/admin/billing',
       })
     }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 
 const VALID_STATUSES = ['PENDING', 'REVIEWED', 'APPROVED', 'CHANGES_REQUESTED']
@@ -26,7 +26,7 @@ export async function GET(_req, { params }) {
   if (!report) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const canSee =
-    user.role === 'admin' ||
+    isAdmin(user) ||
     user.role === 'bdm' ||
     report.userId === user.id ||
     report.recipientId === user.id
@@ -51,7 +51,7 @@ export async function PATCH(req, { params }) {
     const report = await prisma.dailyReport.findUnique({ where: { id } })
     if (!report) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-    const canReview = user.role === 'admin' || report.recipientId === user.id
+    const canReview = isAdmin(user) || report.recipientId === user.id
     if (!canReview) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const updated = await prisma.dailyReport.update({

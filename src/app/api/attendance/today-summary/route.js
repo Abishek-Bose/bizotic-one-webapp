@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/attendance/today-summary
 // Admin-only KPI snapshot for the attendance page header tiles.
@@ -13,7 +13,7 @@ export async function GET() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)

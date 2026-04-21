@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 import { sendProfileRequestEmail } from '@/lib/email'
 import { createNotification } from '@/lib/notifications'
@@ -48,7 +48,7 @@ export async function PUT(req) {
     }
 
     // Admin: direct update
-    if (decoded.role === 'admin') {
+    if (isAdmin(decoded)) {
       if (email !== user.email) {
         const existing = await prisma.user.findUnique({ where: { email } })
         if (existing) {
@@ -108,7 +108,7 @@ export async function PUT(req) {
 
     // Notify all admins (non-blocking)
     const admins = await prisma.user.findMany({
-      where: { role: 'admin', isActive: true, isDeleted: false },
+      where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
       select: { id: true, email: true, name: true }
     })
     const changes = []

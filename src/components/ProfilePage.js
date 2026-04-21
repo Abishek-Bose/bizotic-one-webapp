@@ -5,9 +5,11 @@ import { User, Mail, Shield, Calendar, KeyRound, Phone, Hash, Clock, X, Upload, 
 import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import ImageCropper from '@/components/ImageCropper'
+import { isAdmin as checkIsAdmin } from '@/lib/auth'
 
 const ROLE_LABELS = {
   admin: 'Admin',
+  'sub-admin': 'Sub-Admin',
   bdm: 'BDM',
   team_leader: 'Team Leader',
   team_member: 'Team Member',
@@ -32,7 +34,7 @@ export default function ProfilePage() {
   const [cropSrc, setCropSrc] = useState(null)
   const toast = useToast()
 
-  const isAdmin = user?.role === 'admin'
+  const isAdmin = checkIsAdmin(user)
 
   useEffect(() => {
     fetchProfile()

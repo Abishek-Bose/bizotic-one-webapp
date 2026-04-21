@@ -1,10 +1,10 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { calcInvoiceTotals } from '@/lib/gst'
 import { logBillingActivity } from '@/lib/billingActivity'
 
-// GET /api/invoices/[id] — Get single invoice with all related data
+// GET /api/invoices/[id] â€” Get single invoice with all related data
 export async function GET(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -12,7 +12,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -52,7 +52,7 @@ export async function GET(req, { params }) {
   }
 }
 
-// PUT /api/invoices/[id] — Update a draft invoice (replace line items, recalc totals)
+// PUT /api/invoices/[id] â€” Update a draft invoice (replace line items, recalc totals)
 export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -60,7 +60,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -184,7 +184,7 @@ export async function PUT(req, { params }) {
   }
 }
 
-// DELETE /api/invoices/[id] — Cancel an invoice (soft delete)
+// DELETE /api/invoices/[id] â€” Cancel an invoice (soft delete)
 export async function DELETE(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -192,7 +192,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

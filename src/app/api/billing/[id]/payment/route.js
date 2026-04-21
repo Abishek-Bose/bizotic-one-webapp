@@ -1,10 +1,10 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 import { logBillingActivity } from '@/lib/billingActivity'
 
-// POST /api/billing/[id]/payment — Record a payment against an invoice
+// POST /api/billing/[id]/payment â€” Record a payment against an invoice
 export async function POST(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -12,7 +12,7 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -46,7 +46,7 @@ export async function POST(req, { params }) {
 
     if (amount > remaining + 0.01) {
       return NextResponse.json(
-        { error: `Payment exceeds outstanding balance. Remaining: ₹${remaining.toFixed(2)}` },
+        { error: `Payment exceeds outstanding balance. Remaining: â‚¹${remaining.toFixed(2)}` },
         { status: 400 }
       )
     }
@@ -96,7 +96,7 @@ export async function POST(req, { params }) {
         userId: invoice.createdById,
         type: 'PAYMENT_RECEIVED',
         title: 'Payment Recorded',
-        message: `₹${amount.toLocaleString()} received for invoice ${invoice.invoiceNumber} (${invoice.client.clientName})`,
+        message: `â‚¹${amount.toLocaleString()} received for invoice ${invoice.invoiceNumber} (${invoice.client.clientName})`,
         link: '/admin/billing',
       })
     }

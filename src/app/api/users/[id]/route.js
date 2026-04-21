@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 
 // GET /api/users/[id] — Get single user (Admin only)
@@ -11,7 +11,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -58,7 +58,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -72,7 +72,7 @@ export async function PUT(req, { params }) {
 
     // Validate role if changing
     if (body.role) {
-      const validRoles = ['admin', 'bdm', 'team_leader', 'team_member']
+      const validRoles = ['admin', 'sub-admin', 'bdm', 'team_leader', 'team_member']
       if (!validRoles.includes(body.role)) {
         return NextResponse.json(
           { error: `Invalid role. Must be one of: ${validRoles.join(', ')}` },
@@ -144,7 +144,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

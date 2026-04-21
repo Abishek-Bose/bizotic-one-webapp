@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-// GET /api/payments — List payments
+// GET /api/payments â€” List payments
 export async function GET(req) {
   try {
     const user = await getAuthUser()
@@ -10,7 +10,7 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -58,7 +58,7 @@ export async function GET(req) {
   }
 }
 
-// POST /api/payments — Create a standalone payment (payment-in or payment-out)
+// POST /api/payments â€” Create a standalone payment (payment-in or payment-out)
 export async function POST(req) {
   try {
     const user = await getAuthUser()
@@ -66,7 +66,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

@@ -1,10 +1,10 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { sendTaskAssignedEmail } from '@/lib/email'
 import { createNotification } from '@/lib/notifications'
 
-// GET /api/tasks — List tasks (filtered by role)
+// GET /api/tasks â€” List tasks (filtered by role)
 export async function GET(req) {
   try {
     const user = await getAuthUser()
@@ -39,7 +39,8 @@ export async function GET(req) {
     // Role-based filtering
     switch (user.role) {
       case 'admin':
-        // Admin sees all tasks
+      case 'sub-admin':
+        // Admin / Sub-admin see all tasks
         break
       case 'bdm':
         where.assignedById = user.id
@@ -76,7 +77,7 @@ export async function GET(req) {
   }
 }
 
-// POST /api/tasks — Create & assign task (Admin or BDM)
+// POST /api/tasks â€” Create & assign task (Admin or BDM)
 export async function POST(req) {
   try {
     const user = await getAuthUser()
@@ -84,7 +85,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -105,7 +106,7 @@ export async function POST(req) {
 
     // Determine the BDM (assignedBy) for this task
     let assignedById
-    if (user.role === 'admin') {
+    if (isAdmin(user)) {
       // Admin must specify a BDM, or we use the client's default BDM
       assignedById = bdmId || client.bdmId
       // Verify the BDM exists and has the right role
@@ -150,7 +151,7 @@ export async function POST(req) {
         taskId: task.id,
         userId: user.id,
         action: 'TASK_CREATED',
-        details: `Task created for ${client.clientName} — ${category}, assigned to ${leader.name}`
+        details: `Task created for ${client.clientName} â€” ${category}, assigned to ${leader.name}`
       }
     })
 
@@ -166,7 +167,7 @@ export async function POST(req) {
     }
 
     // Notify BDM if admin created the task
-    if (user.role === 'admin') {
+    if (isAdmin(user)) {
       createNotification({
         userId: assignedById,
         type: 'TASK_ASSIGNED',

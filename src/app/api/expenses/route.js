@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/expenses — List expenses
 export async function GET(req) {
@@ -21,7 +21,7 @@ export async function GET(req) {
     const where = {}
 
     // Admin sees all, others see only their own
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       where.userId = user.id
     } else if (userId) {
       where.userId = userId

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
@@ -7,7 +7,7 @@ export async function PATCH(req, { params }) {
   const { id, addrId } = await params
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (!['admin', 'bdm'].includes(user.role)) {
+  if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
@@ -29,7 +29,7 @@ export async function DELETE(_req, { params }) {
   const { addrId } = await params
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (!['admin', 'bdm'].includes(user.role)) {
+  if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
   await prisma.partyAddress.delete({ where: { id: addrId } })

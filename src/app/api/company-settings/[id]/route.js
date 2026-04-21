@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/company-settings/[id] — Get single profile
 export async function GET(req, { params }) {
@@ -27,7 +27,7 @@ export async function GET(req, { params }) {
 export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
-    if (!user || user.role !== 'admin') {
+    if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -80,7 +80,7 @@ export async function PUT(req, { params }) {
 export async function DELETE(req, { params }) {
   try {
     const user = await getAuthUser()
-    if (!user || user.role !== 'admin') {
+    if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

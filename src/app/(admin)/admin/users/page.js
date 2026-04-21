@@ -6,8 +6,8 @@ import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 
-const ROLES = ['admin', 'bdm', 'team_leader', 'team_member']
-const ROLE_LABELS = { admin: 'Admin', bdm: 'BDM', team_leader: 'Team Leader', team_member: 'Team Member' }
+const ROLES = ['admin', 'sub-admin', 'bdm', 'team_leader', 'team_member']
+const ROLE_LABELS = { admin: 'Admin', 'sub-admin': 'Sub-Admin', bdm: 'BDM', team_leader: 'Team Leader', team_member: 'Team Member' }
 
 const DESIGNATIONS = {
   'Technical': ['Lead Developer', 'Full Stack Developer', 'Frontend Developer', 'Backend Developer', 'Mobile Developer', 'DevOps Engineer', 'QA Engineer'],

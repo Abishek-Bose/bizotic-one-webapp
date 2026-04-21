@@ -6,7 +6,7 @@ import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Link from 'next/link'
 
-const ROLE_LABELS = { admin: 'Admin', bdm: 'BDM', team_leader: 'Team Leader', team_member: 'Team Member' }
+const ROLE_LABELS = { admin: 'Admin', 'sub-admin': 'Sub-Admin', bdm: 'BDM', team_leader: 'Team Leader', team_member: 'Team Member' }
 
 export default function TeamDetailPage({ params }) {
   const { id } = use(params)

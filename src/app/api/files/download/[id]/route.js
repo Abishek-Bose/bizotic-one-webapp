@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { getSignedDownloadUrl } from '@/lib/s3'
 
 // GET /api/files/download/[id] — Download a file (redirects to S3 signed URL)
@@ -26,7 +26,7 @@ export async function GET(req, { params }) {
     // Access check
     const task = file.task
     const hasAccess =
-      user.role === 'admin' ||
+      isAdmin(user) ||
       (user.role === 'bdm' && task.assignedById === user.id) ||
       (user.role === 'team_leader' && task.teamLeaderId === user.id) ||
       (user.role === 'team_member' && task.teamLeaderId === user.id)

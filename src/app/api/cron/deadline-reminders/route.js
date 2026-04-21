@@ -98,7 +98,7 @@ export async function GET(req) {
 
       // Notify admins
       const admins = await prisma.user.findMany({
-        where: { role: 'admin', isActive: true, isDeleted: false },
+        where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
         select: { id: true },
       })
 

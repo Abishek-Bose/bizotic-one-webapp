@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/revenue/monthly — Monthly revenue breakdown for current FY (or for a custom from/to range)
 export async function GET(req) {
@@ -10,7 +10,7 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin' && user.role !== 'bdm') {
+    if (!isAdmin(user) && user.role !== 'bdm') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

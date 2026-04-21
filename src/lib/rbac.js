@@ -3,7 +3,10 @@ import prisma from './prisma'
 /**
  * Catalog of all permissions in the system, grouped by module.
  * Each permission has a stable `key` used in code: `module.action`.
- * Defaults map shows which roles get the permission on first seed.
+ * `defaults` — roles that get this permission on first seed.
+ * `adminOnly: true` — blocks sub-admin from inheriting this permission.
+ *   Use for sensitive ops only the primary admin should perform
+ *   (e.g. role/permission management, deleting other admins).
  */
 export const PERMISSION_CATALOG = [
   // Reports
@@ -57,17 +60,23 @@ export const PERMISSION_CATALOG = [
   { key: 'billing.edit',        label: 'Edit Invoices',            module: 'Billing',     defaults: ['admin'] },
   { key: 'billing.delete',      label: 'Delete Invoices',          module: 'Billing',     defaults: ['admin'] },
 
-  // Roles & Permissions
-  { key: 'roles.view',          label: 'View Roles',               module: 'Roles',       defaults: ['admin'] },
-  { key: 'roles.manage',        label: 'Manage Roles & Permissions', module: 'Roles',     defaults: ['admin'] },
+  // Roles & Permissions — primary admin only
+  { key: 'roles.view',          label: 'View Roles',               module: 'Roles',       defaults: ['admin'], adminOnly: true },
+  { key: 'roles.manage',        label: 'Manage Roles & Permissions', module: 'Roles',     defaults: ['admin'], adminOnly: true },
 
   // Settings
   { key: 'settings.view',       label: 'View Settings',            module: 'Settings',    defaults: ['admin'] },
   { key: 'settings.edit',       label: 'Edit Settings',            module: 'Settings',    defaults: ['admin'] },
 ]
 
+// Quick-access set of admin-only permission keys.
+export const ADMIN_ONLY_PERMISSIONS = new Set(
+  PERMISSION_CATALOG.filter(p => p.adminOnly).map(p => p.key)
+)
+
 export const SYSTEM_ROLES = [
   { key: 'admin',       label: 'Admin',       description: 'Full system access' },
+  { key: 'sub-admin',   label: 'Sub-Admin',   description: 'Acts on behalf of admin when admin is unavailable' },
   { key: 'bdm',         label: 'BDM',         description: 'Business Development Manager' },
   { key: 'team_leader', label: 'Team Leader', description: 'Leads a team and reviews their work' },
   { key: 'team_member', label: 'Team Member', description: 'Standard employee' },
@@ -75,13 +84,16 @@ export const SYSTEM_ROLES = [
 
 /**
  * Check if a user has a given permission key.
- * Resolves via roleRefId → RolePermission → Permission.
- * Falls back to true for the legacy 'admin' role if RBAC not yet seeded.
+ * - 'admin' role is always authorized.
+ * - 'sub-admin' is authorized for everything EXCEPT admin-only permissions.
+ * - Other roles resolve via roleRefId → RolePermission → Permission.
  */
 export async function userHasPermission(user, permissionKey) {
   if (!user) return false
-  // Backwards-compat: admin role is always authorized
   if (user.role === 'admin') return true
+  if (user.role === 'sub-admin') {
+    return !ADMIN_ONLY_PERMISSIONS.has(permissionKey)
+  }
 
   const dbUser = await prisma.user.findUnique({
     where: { id: user.id },
@@ -140,6 +152,33 @@ export async function seedRbac() {
         where: { roleId_permissionId: { roleId: role.id, permissionId: perm.id } },
         update: {},
         create: { roleId: role.id, permissionId: perm.id },
+      })
+    }
+  }
+
+  // Sub-admin mirrors admin — grant every admin permission EXCEPT adminOnly ones.
+  const adminRole = roleByKey['admin']
+  const subAdminRole = roleByKey['sub-admin']
+  if (adminRole && subAdminRole) {
+    const adminPerms = await prisma.rolePermission.findMany({
+      where: { roleId: adminRole.id },
+      select: { permission: { select: { id: true, key: true } } },
+    })
+    for (const rp of adminPerms) {
+      if (ADMIN_ONLY_PERMISSIONS.has(rp.permission.key)) continue
+      await prisma.rolePermission.upsert({
+        where: { roleId_permissionId: { roleId: subAdminRole.id, permissionId: rp.permission.id } },
+        update: {},
+        create: { roleId: subAdminRole.id, permissionId: rp.permission.id },
+      })
+    }
+    // Clean up: if an adminOnly permission was previously granted to sub-admin, revoke it.
+    const adminOnlyPermIds = Object.values(permByKey)
+      .filter(p => ADMIN_ONLY_PERMISSIONS.has(p.key))
+      .map(p => p.id)
+    if (adminOnlyPermIds.length > 0) {
+      await prisma.rolePermission.deleteMany({
+        where: { roleId: subAdminRole.id, permissionId: { in: adminOnlyPermIds } },
       })
     }
   }

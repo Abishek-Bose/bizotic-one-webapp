@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/sidebar-counts — lightweight pending counts for sidebar badges.
 // Returns counts scoped to the authenticated user's role.
@@ -14,7 +14,7 @@ export async function GET() {
 
     const counts = {}
 
-    if (user.role === 'admin') {
+    if (isAdmin(user)) {
       const [pendingLeave, pendingWfh, pendingProfile, pendingTasks] = await Promise.all([
         prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
         prisma.wfhRequest.count({ where: { status: 'PENDING' } }),

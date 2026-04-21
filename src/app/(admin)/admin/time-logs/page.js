@@ -5,6 +5,7 @@ import { Clock, LogIn, LogOut, Search, Calendar, Filter, ChevronLeft, ChevronRig
 
 const ROLE_LABELS = {
   admin: 'Admin',
+  'sub-admin': 'Sub-Admin',
   bdm: 'BDM',
   team_leader: 'Team Leader',
   team_member: 'Member',

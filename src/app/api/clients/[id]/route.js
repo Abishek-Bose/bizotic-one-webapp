@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
-// GET /api/clients/[id] — Get single client (Admin, BDM)
+// GET /api/clients/[id] â€” Get single client (Admin, BDM)
 export async function GET(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -10,7 +10,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -68,7 +68,7 @@ export async function GET(req, { params }) {
   }
 }
 
-// PUT /api/clients/[id] — Update client (Admin only)
+// PUT /api/clients/[id] â€” Update client (Admin only)
 export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -76,7 +76,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -135,7 +135,7 @@ export async function PUT(req, { params }) {
   }
 }
 
-// DELETE /api/clients/[id] — Delete client (Admin only)
+// DELETE /api/clients/[id] â€” Delete client (Admin only)
 export async function DELETE(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -143,7 +143,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

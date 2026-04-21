@@ -1,9 +1,9 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 
-// GET /api/billing/[id] — Get single invoice
+// GET /api/billing/[id] â€” Get single invoice
 export async function GET(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -11,7 +11,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -44,7 +44,7 @@ export async function GET(req, { params }) {
   }
 }
 
-// PUT /api/billing/[id] — Update payment status (Admin only)
+// PUT /api/billing/[id] â€” Update payment status (Admin only)
 export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -52,7 +52,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -89,13 +89,13 @@ export async function PUT(req, { params }) {
 
       // Adjust client totalRevenue based on payment status change
       if (paymentStatus === 'PAID') {
-        // PENDING → PAID: add amount to revenue
+        // PENDING â†’ PAID: add amount to revenue
         await tx.client.update({
           where: { id: existing.clientId },
           data: { totalRevenue: { increment: existing.amount } }
         })
       } else {
-        // PAID → PENDING: subtract amount from revenue
+        // PAID â†’ PENDING: subtract amount from revenue
         await tx.client.update({
           where: { id: existing.clientId },
           data: { totalRevenue: { decrement: existing.amount } }
@@ -111,7 +111,7 @@ export async function PUT(req, { params }) {
         taskId: existing.taskId,
         userId: user.id,
         action: 'PAYMENT_UPDATED',
-        details: `Payment status changed from ${existing.paymentStatus} to ${paymentStatus} (₹${existing.amount.toLocaleString()})`
+        details: `Payment status changed from ${existing.paymentStatus} to ${paymentStatus} (â‚¹${existing.amount.toLocaleString()})`
       }
     })
 
@@ -125,7 +125,7 @@ export async function PUT(req, { params }) {
         userId: taskOwner.assignedById,
         type: 'PAYMENT_UPDATED',
         title: `Payment ${paymentStatus === 'PAID' ? 'Received' : 'Reverted'}`,
-        message: `Payment of ₹${existing.amount.toLocaleString()} marked as ${paymentStatus}`,
+        message: `Payment of â‚¹${existing.amount.toLocaleString()} marked as ${paymentStatus}`,
         link: '/bdm/billing',
       })
     }

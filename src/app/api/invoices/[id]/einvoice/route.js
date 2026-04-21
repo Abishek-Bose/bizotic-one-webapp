@@ -1,15 +1,15 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { generateIRN, cancelIRN } from '@/lib/einvoice'
 
-// POST /api/invoices/[id]/einvoice — request IRN from provider, persist on invoice
+// POST /api/invoices/[id]/einvoice â€” request IRN from provider, persist on invoice
 export async function POST(_req, { params }) {
   try {
     const { id } = await params
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -48,12 +48,12 @@ export async function POST(_req, { params }) {
   }
 }
 
-// DELETE /api/invoices/[id]/einvoice — cancel IRN (within 24 hrs)
+// DELETE /api/invoices/[id]/einvoice â€” cancel IRN (within 24 hrs)
 export async function DELETE(req, { params }) {
   const { id } = await params
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { reason } = await req.json().catch(() => ({}))
   const invoice = await prisma.invoice.findUnique({ where: { id } })

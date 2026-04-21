@@ -6,9 +6,11 @@ import { Maximize, Minimize, Command, LogOut, UserCircle, Settings } from 'lucid
 import { useTheme } from '@/components/ThemeProvider'
 import NotificationBell from '@/components/NotificationBell'
 import HeaderClock from '@/components/HeaderClock'
+import { isAdmin } from '@/lib/auth'
 
 const roleLabels = {
   admin: 'Admin',
+  'sub-admin': 'Sub-Admin',
   bdm: 'BDM',
   team_leader: 'Team Leader',
   team_member: 'Team Member',
@@ -16,6 +18,7 @@ const roleLabels = {
 
 const roleProfilePaths = {
   admin: '/admin/profile',
+  'sub-admin': '/admin/profile',
   bdm: '/bdm/profile',
   team_leader: '/leader/profile',
   team_member: '/member/profile',
@@ -76,7 +79,7 @@ export default function Header({ user }) {
     window.location.href = '/login?logout=1'
   }
 
-  const settingsHref = user?.role === 'admin' ? '/admin/company-settings' : profileHref
+  const settingsHref = isAdmin(user) ? '/admin/company-settings' : profileHref
 
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
@@ -210,7 +213,7 @@ export default function Header({ user }) {
               <Link
                 href={(() => {
                   const role = user?.role
-                  const base = role === 'admin' ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
+                  const base = (role === 'admin' || role === 'sub-admin') ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
                   return `${base}/contacts`
                 })()}
                 onClick={() => setGridOpen(false)}
@@ -231,7 +234,7 @@ export default function Header({ user }) {
                 <button
                   onClick={() => {
                     const role = user?.role
-                    const base = role === 'admin' ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
+                    const base = (role === 'admin' || role === 'sub-admin') ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
                     window.location.href = `${base}/activities`
                     setGridOpen(false)
                   }}
@@ -249,7 +252,7 @@ export default function Header({ user }) {
               <Link
                 href={(() => {
                   const role = user?.role
-                  const base = role === 'admin' ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
+                  const base = (role === 'admin' || role === 'sub-admin') ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
                   return `${base}/activities`
                 })()}
                 onClick={() => setGridOpen(false)}
@@ -268,7 +271,7 @@ export default function Header({ user }) {
         <TopbarBtn
           onClick={() => {
             const role = user?.role
-            const base = role === 'admin' ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
+            const base = (role === 'admin' || role === 'sub-admin') ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
             window.location.href = `${base}/faq`
           }}
           title="FAQ"
@@ -287,7 +290,7 @@ export default function Header({ user }) {
         <TopbarBtn
           onClick={() => {
             const role = user?.role
-            const base = role === 'admin' ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
+            const base = (role === 'admin' || role === 'sub-admin') ? '/admin' : role === 'bdm' ? '/bdm' : role === 'team_leader' ? '/leader' : '/member'
             window.location.href = `${base}/chat`
           }}
           title="Chat"

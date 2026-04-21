@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 
 // PUT /api/profile-requests/[id] — Approve or reject (admin only)
 export async function PUT(req, { params }) {
   try {
     const decoded = await getAuthUser()
-    if (!decoded || decoded.role !== 'admin') {
+    if (!decoded || !isAdmin(decoded)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
     }
 

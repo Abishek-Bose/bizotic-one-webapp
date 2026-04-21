@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // Map of "YYYY-MM-DD" → { name, type: 'gazetted' | 'restricted' }
 // Inlined here so the seed route is self-contained and doesn't depend on the
@@ -100,7 +100,7 @@ export async function POST() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const rows = Object.entries(INDIAN_HOLIDAYS).map(([dateStr, { name, type }]) => ({
       name,

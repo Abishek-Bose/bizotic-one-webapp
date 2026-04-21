@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 const LEAVE_TYPES = ['CASUAL', 'SICK', 'ANNUAL', 'UNPAID', 'OTHER']
 const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']
@@ -18,7 +18,7 @@ export async function GET(req) {
     const limit = parseInt(searchParams.get('limit') || '50', 10)
 
     const where = {}
-    if (user.role !== 'admin') where.userId = user.id
+    if (!isAdmin(user)) where.userId = user.id
     if (status) where.status = status
 
     const [requests, total] = await Promise.all([

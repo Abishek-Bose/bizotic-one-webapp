@@ -6,6 +6,7 @@ import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
 
 const DASHBOARD_MAP = {
   admin: '/admin/dashboard',
+  'sub-admin': '/admin/dashboard',
   bdm: '/bdm/dashboard',
   team_leader: '/leader/dashboard',
   team_member: '/member/dashboard',

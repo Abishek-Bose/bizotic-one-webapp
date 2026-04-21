@@ -4,7 +4,7 @@ import { getAuthUser } from '@/lib/auth'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
 import { createNotification } from '@/lib/notifications'
 
-const ALLOWED_ROLES = ['team_leader', 'team_member', 'admin', 'bdm']
+const ALLOWED_ROLES = ['team_leader', 'team_member', 'admin', 'sub-admin', 'bdm']
 const SUBMIT_ROLES = ['team_leader', 'team_member', 'bdm']
 
 // Resolve who a given user reports to (returns recipient userId or null).
@@ -23,7 +23,7 @@ async function resolveRecipient(user) {
   }
   // Fallback: any active admin
   const admin = await prisma.user.findFirst({
-    where: { role: 'admin', isActive: true, isDeleted: false },
+    where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
     select: { id: true },
   })
   return admin?.id || null

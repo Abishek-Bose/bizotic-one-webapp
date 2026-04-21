@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/expenses/[id] — Get single expense
 export async function GET(req, { params }) {
@@ -24,7 +24,7 @@ export async function GET(req, { params }) {
     }
 
     // Non-admin can only see their own expenses
-    if (user.role !== 'admin' && expense.userId !== user.id) {
+    if (!isAdmin(user) && expense.userId !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -50,7 +50,7 @@ export async function PUT(req, { params }) {
     }
 
     // Only owner or admin can edit
-    if (user.role !== 'admin' && existing.userId !== user.id) {
+    if (!isAdmin(user) && existing.userId !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -92,7 +92,7 @@ export async function DELETE(req, { params }) {
     }
 
     // Only owner or admin can delete
-    if (user.role !== 'admin' && existing.userId !== user.id) {
+    if (!isAdmin(user) && existing.userId !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

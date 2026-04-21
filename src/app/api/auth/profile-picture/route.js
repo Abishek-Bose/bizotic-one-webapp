@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
 import sharp from 'sharp'
 import { createNotification } from '@/lib/notifications'
@@ -46,7 +46,7 @@ export async function POST(req) {
     const imageUrl = getPublicUrl(key)
 
     // Admin: direct update
-    if (decoded.role === 'admin') {
+    if (isAdmin(decoded)) {
       const user = await prisma.user.update({
         where: { id: decoded.id },
         data: { profilePicture: imageUrl },
@@ -92,7 +92,7 @@ export async function POST(req) {
     })
 
     const admins = await prisma.user.findMany({
-      where: { role: 'admin', isActive: true, isDeleted: false },
+      where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
       select: { id: true },
     })
 

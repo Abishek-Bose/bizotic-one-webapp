@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/company-settings — List all company profiles
 export async function GET() {
@@ -24,7 +24,7 @@ export async function GET() {
 export async function POST(req) {
   try {
     const user = await getAuthUser()
-    if (!user || user.role !== 'admin') {
+    if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

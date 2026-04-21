@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { seedRbac, userHasPermission } from '@/lib/rbac'
+import { seedRbac, userHasPermission, SYSTEM_ROLES } from '@/lib/rbac'
 
 // GET /api/roles — list all roles with permission counts
 export async function GET() {
@@ -11,9 +11,10 @@ export async function GET() {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  // Auto-seed on first hit so a fresh install just works.
-  const count = await prisma.role.count()
-  if (count === 0) await seedRbac()
+  // Auto-seed on first hit, and re-run if a new system role has been added
+  // (e.g. sub-admin migration). seedRbac is idempotent.
+  const systemRoleCount = await prisma.role.count({ where: { isSystem: true } })
+  if (systemRoleCount < SYSTEM_ROLES.length) await seedRbac()
 
   const roles = await prisma.role.findMany({
     orderBy: [{ isSystem: 'desc' }, { label: 'asc' }],

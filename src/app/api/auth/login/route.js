@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { signToken } from '@/lib/jwt'
+import { isAdmin } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 import { checkLocationGate, getClientIp } from '@/lib/location-gate'
 
@@ -56,7 +57,7 @@ export async function POST(req) {
     }
 
     // Location gate — admins exempt per product spec.
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       const gate = await checkLocationGate({ userId: user.id, ip, lat, lng })
       if (!gate.allowed) {
         await logAttempt({ userId: user.id, email, ipAddress: ip, lat, lng, result: 'DENIED_LOCATION', reason: gate.reason })

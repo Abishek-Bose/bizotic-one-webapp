@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/search?q=keyword — searches clients, tasks, leads, deals across modules.
 // Results scoped by role (BDM sees only their own data).
@@ -23,7 +23,7 @@ export async function GET(req) {
       select: { id: true, clientName: true, clientShortCode: true },
       take: 5,
     })
-    const roleBase = user.role === 'admin' ? '/admin' : user.role === 'bdm' ? '/bdm' : user.role === 'team_leader' ? '/leader' : '/member'
+    const roleBase = isAdmin(user) ? '/admin' : user.role === 'bdm' ? '/bdm' : user.role === 'team_leader' ? '/leader' : '/member'
     clients.forEach(c => results.push({
       type: 'Client',
       title: c.clientName,
@@ -54,7 +54,7 @@ export async function GET(req) {
     }))
 
     // Leads (admin + bdm only)
-    if (user.role === 'admin' || user.role === 'bdm') {
+    if (isAdmin(user) || user.role === 'bdm') {
       const leadWhere = {
         OR: [
           { name: { contains: q, mode: 'insensitive' } },
@@ -76,7 +76,7 @@ export async function GET(req) {
     }
 
     // Deals (admin + bdm only)
-    if (user.role === 'admin' || user.role === 'bdm') {
+    if (isAdmin(user) || user.role === 'bdm') {
       const dealWhere = { name: { contains: q, mode: 'insensitive' } }
       if (user.role === 'bdm') dealWhere.ownerId = user.id
       const deals = await prisma.deal.findMany({

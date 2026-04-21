@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 
 async function canAccess(user, report) {
   if (!report) return false
-  if (user.role === 'admin' || user.role === 'bdm') return true
+  if (isAdmin(user) || user.role === 'bdm') return true
   if (report.userId === user.id) return true
   if (report.recipientId === user.id) return true
   return false

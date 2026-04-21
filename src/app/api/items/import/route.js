@@ -1,15 +1,15 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { bufferToRows } from '@/lib/excel'
 
-// POST /api/items/import — multipart/form-data with field "file"
+// POST /api/items/import â€” multipart/form-data with field "file"
 // Header row must include: Name (required), HSN Code, Sale Price, Tax Rate (%),
 // Stock Qty, Unit, Category, Purchase Price, Wholesale Price, Item Code
 export async function POST(req) {
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (!['admin', 'bdm'].includes(user.role)) {
+  if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

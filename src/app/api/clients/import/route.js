@@ -1,15 +1,15 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { bufferToRows } from '@/lib/excel'
 
-// POST /api/clients/import — multipart/form-data with field "file"
+// POST /api/clients/import â€” multipart/form-data with field "file"
 // Header row: Party Name (required), GSTIN, GST Reg Type, State, Email, Phone,
 // Billing Address, Shipping Address, Credit Limit, Opening Balance
 export async function POST(req) {
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (!['admin', 'bdm'].includes(user.role)) {
+  if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
@@ -42,7 +42,7 @@ export async function POST(req) {
 
     let bdmId = defaultBdmId
     const bdmName = r['BDM']?.toString().trim().toLowerCase()
-    if (user.role === 'admin' && bdmName && bdmByName.has(bdmName)) {
+    if (isAdmin(user) && bdmName && bdmByName.has(bdmName)) {
       bdmId = bdmByName.get(bdmName)
     }
 

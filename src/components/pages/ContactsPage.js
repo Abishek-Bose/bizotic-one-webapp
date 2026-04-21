@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 import PageHeader from '@/components/PageHeader'
 import { SkeletonCard } from '@/components/Skeleton'
 
-const ROLE_LABELS = { admin: 'Admin', bdm: 'BDM', team_leader: 'Team Leader', team_member: 'Team Member' }
+const ROLE_LABELS = { admin: 'Admin', 'sub-admin': 'Sub-Admin', bdm: 'BDM', team_leader: 'Team Leader', team_member: 'Team Member' }
 
 function formatLastSeen(iso, isOnline) {
   if (isOnline) return 'Online'

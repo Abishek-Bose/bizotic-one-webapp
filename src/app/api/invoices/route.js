@@ -245,7 +245,7 @@ export async function POST(req) {
     // Notify admin users about new invoice (if created by BDM)
     if (user.role === 'bdm') {
       const admins = await prisma.user.findMany({
-        where: { role: 'admin', isActive: true, isDeleted: false },
+        where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
         select: { id: true },
       })
       for (const admin of admins) {

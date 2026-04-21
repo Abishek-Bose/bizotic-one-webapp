@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // POST /api/teams/[id]/members — Add members to team (admin only)
 export async function POST(req, { params }) {
   try {
     const user = await getAuthUser()
-    if (!user || user.role !== 'admin') {
+    if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -59,7 +59,7 @@ export async function POST(req, { params }) {
 export async function DELETE(req, { params }) {
   try {
     const user = await getAuthUser()
-    if (!user || user.role !== 'admin') {
+    if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

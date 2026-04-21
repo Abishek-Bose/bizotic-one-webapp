@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { Users, Search, Plus, X } from 'lucide-react'
 import GroupChat from '@/components/GroupChat'
 
-const ROLE_LABELS = { admin: 'Admin', bdm: 'BDM', team_leader: 'Leader', team_member: 'Member' }
+const ROLE_LABELS = { admin: 'Admin', 'sub-admin': 'Sub-Admin', bdm: 'BDM', team_leader: 'Leader', team_member: 'Member' }
 
 function Avatar({ src, name, size = 36 }) {
   if (src) {

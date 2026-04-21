@@ -4,14 +4,16 @@ import { useState, useEffect, useRef } from 'react'
 import { SendHorizontal, Plus, X, FileText, Download, Trash2, Image as ImageIcon, Smile, Eye, FileImage, Headphones, Search, Users, MoreVertical, Pencil } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import ChatSettingsModal from '@/components/chat/ChatSettingsModal'
+import { isAdmin } from '@/lib/auth'
 
 const ROLE_COLORS = {
   admin: 'text-purple-600',
+  'sub-admin': 'text-purple-600',
   bdm: 'text-blue-600',
   team_leader: 'text-emerald-600',
   team_member: 'text-[var(--gray-500)]',
 }
-const ROLE_LABELS = { admin: 'Admin', bdm: 'BDM', team_leader: 'Leader', team_member: 'Member' }
+const ROLE_LABELS = { admin: 'Admin', 'sub-admin': 'Sub-Admin', bdm: 'BDM', team_leader: 'Leader', team_member: 'Member' }
 const DELETE_WINDOW_MS = 10 * 60 * 1000
 
 const EMOJI_LIST = [
@@ -338,7 +340,7 @@ export default function GroupChat({ recipientId = null, partner = null, hideSide
           </div>
           {!partner && (
             <div className="flex items-center gap-2">
-              {user?.role === 'admin' && (
+              {isAdmin(user) && (
                 <button
                   onClick={() => setShowSettings(true)}
                   className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
@@ -372,7 +374,7 @@ export default function GroupChat({ recipientId = null, partner = null, hideSide
             const prevMsg = messages[idx - 1]
             const showDate = !prevMsg || !isSameDay(prevMsg.createdAt, msg.createdAt)
             const showSender = !isOwn && (!prevMsg || prevMsg.senderId !== msg.senderId || showDate)
-            const deletable = (isOwn || user?.role === 'admin') && canDelete(msg)
+            const deletable = (isOwn || isAdmin(user)) && canDelete(msg)
             const seenUsers = (msg.seenBy || []).filter(s => s.userId !== msg.senderId)
 
             return (

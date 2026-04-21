@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/attendance — List attendance records
 // Query params: userId (admin only), month, year, page, limit
@@ -19,12 +19,12 @@ export async function GET(req) {
     const requestedUserId = searchParams.get('userId')
 
     // Non-admin can only see their own attendance
-    const userId = user.role === 'admin' && requestedUserId ? requestedUserId : user.id
+    const userId = isAdmin(user) && requestedUserId ? requestedUserId : user.id
 
     const where = {}
 
     // If admin requests all users, don't filter by userId
-    if (user.role === 'admin' && requestedUserId === 'all') {
+    if (isAdmin(user) && requestedUserId === 'all') {
       // no userId filter
     } else {
       where.userId = userId

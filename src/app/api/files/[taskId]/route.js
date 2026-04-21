@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { deleteFromS3 } from '@/lib/s3'
 
 // GET /api/files/[taskId] — List files for a task
@@ -21,7 +21,7 @@ export async function GET(req, { params }) {
 
     // Access check
     const hasAccess =
-      user.role === 'admin' ||
+      isAdmin(user) ||
       (user.role === 'bdm' && task.assignedById === user.id) ||
       (user.role === 'team_leader' && task.teamLeaderId === user.id) ||
       (user.role === 'team_member' && task.teamLeaderId === user.id)
@@ -73,7 +73,7 @@ export async function DELETE(req, { params }) {
     // Access check — only uploader, BDM who assigned, or admin can delete
     const task = file.task
     const hasAccess =
-      user.role === 'admin' ||
+      isAdmin(user) ||
       file.uploadedBy === user.id ||
       (user.role === 'bdm' && task.assignedById === user.id)
 

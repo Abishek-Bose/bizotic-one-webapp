@@ -1,10 +1,10 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
 const VALID_REASONS = ['DAMAGE', 'THEFT', 'CORRECTION', 'OPENING_STOCK', 'RETURN_TO_SUPPLIER', 'MANUAL']
 
-// GET /api/items/[id]/adjust-stock — list adjustment history for an item
+// GET /api/items/[id]/adjust-stock â€” list adjustment history for an item
 export async function GET(_req, { params }) {
   const { id } = await params
   const user = await getAuthUser()
@@ -18,13 +18,13 @@ export async function GET(_req, { params }) {
   return NextResponse.json({ adjustments })
 }
 
-// POST /api/items/[id]/adjust-stock — record a manual adjustment + apply to stock
+// POST /api/items/[id]/adjust-stock â€” record a manual adjustment + apply to stock
 export async function POST(req, { params }) {
   try {
     const { id } = await params
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

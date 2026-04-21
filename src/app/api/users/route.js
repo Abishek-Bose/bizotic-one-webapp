@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin as checkIsAdmin } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 
 // GET /api/users — List users. Admin sees all; BDM and team leaders can
@@ -13,7 +13,7 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    const isAdmin = user.role === 'admin'
+    const isAdmin = checkIsAdmin(user)
     const { searchParams } = new URL(req.url)
     const role = searchParams.get('role')
     const active = searchParams.get('active')
@@ -70,7 +70,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (!checkIsAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -83,7 +83,7 @@ export async function POST(req) {
       )
     }
 
-    const validRoles = ['admin', 'bdm', 'team_leader', 'team_member']
+    const validRoles = ['admin', 'sub-admin', 'bdm', 'team_leader', 'team_member']
     if (!validRoles.includes(role)) {
       return NextResponse.json(
         { error: `Invalid role. Must be one of: ${validRoles.join(', ')}` },

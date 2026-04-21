@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
-// GET /api/tasks/[id] — Get single task with files
+// GET /api/tasks/[id] â€” Get single task with files
 export async function GET(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -32,7 +32,7 @@ export async function GET(req, { params }) {
 
     // Role-based access check
     const hasAccess =
-      user.role === 'admin' ||
+      isAdmin(user) ||
       (user.role === 'bdm' && task.assignedById === user.id) ||
       (user.role === 'team_leader' && task.teamLeaderId === user.id) ||
       (user.role === 'team_member' && task.teamLeaderId === user.id)
@@ -47,7 +47,7 @@ export async function GET(req, { params }) {
   }
 }
 
-// PUT /api/tasks/[id] — Edit task details (Admin or BDM)
+// PUT /api/tasks/[id] â€” Edit task details (Admin or BDM)
 export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -55,7 +55,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -86,7 +86,7 @@ export async function PUT(req, { params }) {
     }
 
     // If admin is changing the BDM (assignedBy), verify the new one
-    if (body.bdmId && user.role === 'admin') {
+    if (body.bdmId && isAdmin(user)) {
       const bdm = await prisma.user.findUnique({ where: { id: body.bdmId } })
       if (!bdm || bdm.role !== 'bdm') {
         return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
@@ -100,7 +100,7 @@ export async function PUT(req, { params }) {
         ...(body.description && { description: body.description }),
         ...(body.deadline && { deadline: new Date(body.deadline) }),
         ...(body.teamLeaderId && { teamLeaderId: body.teamLeaderId }),
-        ...(body.bdmId && user.role === 'admin' && { assignedById: body.bdmId }),
+        ...(body.bdmId && isAdmin(user) && { assignedById: body.bdmId }),
       },
       include: {
         client: { select: { id: true, clientName: true, clientShortCode: true } },

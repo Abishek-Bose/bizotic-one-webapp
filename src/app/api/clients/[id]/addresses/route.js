@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
@@ -15,13 +15,13 @@ export async function GET(_req, { params }) {
   return NextResponse.json({ addresses })
 }
 
-// POST /api/clients/[id]/addresses — create new address
+// POST /api/clients/[id]/addresses â€” create new address
 export async function POST(req, { params }) {
   try {
     const { id } = await params
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect, useCallback } from 'react'
 import {
@@ -8,6 +8,7 @@ import {
 import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import { isAdmin } from '@/lib/auth'
 
 const STATUS_META = {
   PENDING: { label: 'Pending', color: 'bg-amber-50 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300', Icon: Clock },
@@ -17,19 +18,19 @@ const STATUS_META = {
 }
 
 function formatDateTime(dt) {
-  if (!dt) return '—'
+  if (!dt) return 'â€”'
   return new Date(dt).toLocaleString('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata',
   })
 }
 
 function formatDate(dt) {
-  if (!dt) return '—'
+  if (!dt) return 'â€”'
   return new Date(dt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 }
 
 function formatMinutes(mins) {
-  if (!mins && mins !== 0) return '—'
+  if (!mins && mins !== 0) return 'â€”'
   const h = Math.floor(mins / 60)
   const m = mins % 60
   if (h === 0) return `${m}m`
@@ -49,7 +50,7 @@ function StatusBadge({ status }) {
 }
 
 function UserChip({ user }) {
-  if (!user) return <span className="text-xs text-[var(--gray-500)]">—</span>
+  if (!user) return <span className="text-xs text-[var(--gray-500)]">â€”</span>
   const initials = (user.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('')
   return (
     <span className="inline-flex items-center gap-1.5 text-xs">
@@ -62,7 +63,7 @@ function UserChip({ user }) {
         </span>
       )}
       <span className="font-medium text-[var(--foreground)]">{user.name}</span>
-      {user.role && <span className="text-[var(--gray-500)]">· {user.role.replace('_', ' ')}</span>}
+      {user.role && <span className="text-[var(--gray-500)]">Â· {user.role.replace('_', ' ')}</span>}
     </span>
   )
 }
@@ -70,8 +71,8 @@ function UserChip({ user }) {
 export default function DailyReportWorkspace({ currentUserRole }) {
   const role = currentUserRole
   const canSubmit = ['team_member', 'team_leader', 'bdm'].includes(role)
-  const canReceive = ['team_leader', 'bdm', 'admin'].includes(role)
-  const canSeeAll = ['admin', 'bdm'].includes(role)
+  const canReceive = ['team_leader', 'bdm', 'admin', 'sub-admin'].includes(role)
+  const canSeeAll = ['admin', 'sub-admin', 'bdm'].includes(role)
 
   // Default tab: reviewers start on inbox, members start on sent
   const defaultTab = canReceive ? 'inbox' : 'sent'
@@ -105,7 +106,7 @@ export default function DailyReportWorkspace({ currentUserRole }) {
     const params = new URLSearchParams({ page: String(page), limit: '10' })
     if (tab === 'inbox') params.set('box', 'inbox')
     else if (tab === 'sent') params.set('box', 'sent')
-    // tab === 'all' → no box param, uses role default
+    // tab === 'all' â†’ no box param, uses role default
     try {
       const res = await fetch(`/api/reports?${params}`)
       const data = await res.json()
@@ -319,7 +320,7 @@ export default function DailyReportWorkspace({ currentUserRole }) {
         <div className="space-y-3">
           {reports.map(r => {
             const isOpen = expanded === r.id
-            const canReview = me && (me.role === 'admin' || r.recipientId === me.id)
+            const canReview = me && (isAdmin(me) || r.recipientId === me.id)
             const thread = comments[r.id] || []
             return (
               <div key={r.id} className="card overflow-hidden">
@@ -362,7 +363,7 @@ export default function DailyReportWorkspace({ currentUserRole }) {
 
                     {r.reviewedAt && (
                       <p className="text-xs text-[var(--gray-500)]">
-                        Last reviewed by {r.reviewedBy?.name || '—'} on {formatDateTime(r.reviewedAt)}
+                        Last reviewed by {r.reviewedBy?.name || 'â€”'} on {formatDateTime(r.reviewedAt)}
                       </p>
                     )}
 

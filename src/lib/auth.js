@@ -7,3 +7,12 @@ export async function getAuthUser() {
   if (!token) return null
   return verifyToken(token)
 }
+
+// Roles with full admin privileges. Sub-admin mirrors admin so an admin can
+// delegate control when they're unavailable.
+export const ADMIN_ROLES = ['admin', 'sub-admin']
+
+export function isAdmin(user) {
+  if (!user) return false
+  return ADMIN_ROLES.includes(user.role)
+}

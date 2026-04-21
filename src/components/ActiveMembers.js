@@ -3,10 +3,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Users, ChevronRight, ChevronLeft } from 'lucide-react'
 
-const ROLE_ORDER = ['admin', 'bdm', 'team_leader', 'team_member']
+const ROLE_ORDER = ['admin', 'sub-admin', 'bdm', 'team_leader', 'team_member']
 
 const ROLE_LABELS = {
   admin: 'Admin',
+  'sub-admin': 'Sub-Admin',
   bdm: 'BDM',
   team_leader: 'Team Leader',
   team_member: 'Member',

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { deleteFromS3 } from '@/lib/s3'
 
 const DELETE_WINDOW_MS = 10 * 60 * 1000 // 10 minutes
@@ -21,7 +21,7 @@ export async function DELETE(req, { params }) {
     }
 
     // Only admin or the sender can delete
-    if (user.role !== 'admin' && message.senderId !== user.id) {
+    if (!isAdmin(user) && message.senderId !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toast'
 import { SkeletonTable, SkeletonTableCard } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import { isAdmin as checkIsAdmin } from '@/lib/auth'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const OFFICE_HOURS = 9 // 10:00 AM to 7:00 PM
@@ -121,7 +122,7 @@ export default function AttendanceReport() {
     fetch('/api/auth/me')
       .then(r => r.json())
       .then(d => {
-        const admin = d.user?.role === 'admin'
+        const admin = checkIsAdmin(d.user)
         setIsAdmin(admin)
         if (admin) {
           fetch('/api/users?limit=200')

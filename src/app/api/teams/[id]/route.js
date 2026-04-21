@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 // GET /api/teams/[id] — Get team details with members
 export async function GET(req, { params }) {
@@ -33,7 +33,7 @@ export async function GET(req, { params }) {
 
     // Access check
     const hasAccess =
-      user.role === 'admin' ||
+      isAdmin(user) ||
       team.leaderId === user.id ||
       team.members.some(m => m.id === user.id)
 
@@ -51,7 +51,7 @@ export async function GET(req, { params }) {
 export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
-    if (!user || user.role !== 'admin') {
+    if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -116,7 +116,7 @@ export async function PUT(req, { params }) {
 export async function DELETE(req, { params }) {
   try {
     const user = await getAuthUser()
-    if (!user || user.role !== 'admin') {
+    if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

@@ -150,7 +150,7 @@ async function getConsecutiveLateCount(userId, today) {
 async function notifyAdmins(type, title, message) {
   try {
     const admins = await prisma.user.findMany({
-      where: { role: 'admin', isDeleted: false, isActive: true },
+      where: { role: { in: ['admin', 'sub-admin'] }, isDeleted: false, isActive: true },
       select: { id: true },
     })
     for (const admin of admins) {

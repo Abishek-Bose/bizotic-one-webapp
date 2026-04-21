@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
 
-// POST /api/invoices/upload-asset — Upload logo or signature image
+// POST /api/invoices/upload-asset â€” Upload logo or signature image
 export async function POST(req) {
   try {
     const user = await getAuthUser()
@@ -10,7 +10,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

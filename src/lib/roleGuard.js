@@ -17,7 +17,11 @@ export function withRoles(allowedRoles, handler) {
         return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
       }
 
-      if (!allowedRoles.includes(user.role)) {
+      // Sub-admin mirrors admin: if admin is allowed, sub-admin is too.
+      const effective = allowedRoles.includes('admin') && !allowedRoles.includes('sub-admin')
+        ? [...allowedRoles, 'sub-admin']
+        : allowedRoles
+      if (!effective.includes(user.role)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
 

@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
-// GET /api/items/units — List all item units
+// GET /api/items/units â€” List all item units
 export async function GET(req) {
   try {
     const user = await getAuthUser()
@@ -10,7 +10,7 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -38,7 +38,7 @@ export async function GET(req) {
   }
 }
 
-// POST /api/items/units — Create unit (Admin only)
+// POST /api/items/units â€” Create unit (Admin only)
 export async function POST(req) {
   try {
     const user = await getAuthUser()
@@ -46,7 +46,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

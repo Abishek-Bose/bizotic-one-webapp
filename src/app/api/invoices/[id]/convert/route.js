@@ -1,16 +1,16 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { generateInvoiceNumber } from '@/lib/invoiceNumber'
 
-// POST /api/invoices/[id]/convert — Convert estimate/proforma/SO to sale invoice
+// POST /api/invoices/[id]/convert â€” Convert estimate/proforma/SO to sale invoice
 // Sets convertedFromId on new invoice so source stays visible (not cancelled)
 // and the relation makes "open vs converted" queryable.
 export async function POST(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!['admin', 'bdm'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -100,7 +100,7 @@ export async function POST(_req, { params }) {
       })
     }
 
-    // Annotate source with conversion note (don't cancel — keep visible as a converted quote)
+    // Annotate source with conversion note (don't cancel â€” keep visible as a converted quote)
     await prisma.invoice.update({
       where: { id },
       data: { notes: `${source.notes || ''}\nConverted to ${invoiceNumber}`.trim() },

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 
 const ADMIN_STATUSES = ['APPROVED', 'REJECTED']
 
@@ -18,7 +18,7 @@ export async function GET(_req, { params }) {
       },
     })
     if (!request) return NextResponse.json({ error: 'Request not found' }, { status: 404 })
-    if (user.role !== 'admin' && request.userId !== user.id) {
+    if (!isAdmin(user) && request.userId !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
     return NextResponse.json({ request })
@@ -44,7 +44,7 @@ export async function PUT(req, { params }) {
     const { status, reviewNotes } = body
 
     // Employee cancelling their own pending request
-    if (user.role !== 'admin') {
+    if (!isAdmin(user)) {
       if (existing.userId !== user.id) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
@@ -94,7 +94,7 @@ export async function DELETE(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (user.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const { id } = await params
     await prisma.leaveRequest.delete({ where: { id } })
