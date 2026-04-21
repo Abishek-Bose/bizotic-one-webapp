@@ -6,8 +6,7 @@ import { Maximize, Minimize, Command, LogOut, UserCircle, Settings } from 'lucid
 import { useTheme } from '@/components/ThemeProvider'
 import NotificationBell from '@/components/NotificationBell'
 import HeaderClock from '@/components/HeaderClock'
-import { isAdmin } from '@/lib/auth'
-
+import { isAdmin } from '@/lib/roles'
 const roleLabels = {
   admin: 'Admin',
   'sub-admin': 'Sub-Admin',

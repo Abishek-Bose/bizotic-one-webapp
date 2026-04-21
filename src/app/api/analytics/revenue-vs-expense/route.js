@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 // GET /api/analytics/revenue-vs-expense?year=2026

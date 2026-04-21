@@ -5,8 +5,7 @@ import { User, Mail, Shield, Calendar, KeyRound, Phone, Hash, Clock, X, Upload, 
 import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import ImageCropper from '@/components/ImageCropper'
-import { isAdmin as checkIsAdmin } from '@/lib/auth'
-
+import { isAdmin as checkIsAdmin } from '@/lib/roles'
 const ROLE_LABELS = {
   admin: 'Admin',
   'sub-admin': 'Sub-Admin',

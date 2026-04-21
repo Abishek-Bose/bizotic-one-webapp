@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 // GET /api/analytics/region-growth?from=&to=
 // Returns top 10 states by client count, with per-state revenue (sum of paid invoices)
 export async function GET(req) {

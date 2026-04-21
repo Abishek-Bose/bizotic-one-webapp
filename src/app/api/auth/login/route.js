@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { signToken } from '@/lib/jwt'
-import { isAdmin } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { createNotification } from '@/lib/notifications'
 import { checkLocationGate, getClientIp } from '@/lib/location-gate'
 

@@ -8,8 +8,7 @@ import {
 import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
-import { isAdmin } from '@/lib/auth'
-
+import { isAdmin } from '@/lib/roles'
 const STATUS_META = {
   PENDING: { label: 'Pending', color: 'bg-amber-50 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300', Icon: Clock },
   REVIEWED: { label: 'Reviewed', color: 'bg-blue-50 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300', Icon: Check },

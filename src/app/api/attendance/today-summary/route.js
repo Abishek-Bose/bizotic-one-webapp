@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 // GET /api/attendance/today-summary
 // Admin-only KPI snapshot for the attendance page header tiles.
 //   totalEmployees  — active, non-deleted users

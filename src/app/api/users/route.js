@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin as checkIsAdmin } from '@/lib/auth'
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin as checkIsAdmin } from '@/lib/roles'
 import bcrypt from 'bcryptjs'
 
 // GET /api/users — List users. Admin sees all; BDM and team leaders can

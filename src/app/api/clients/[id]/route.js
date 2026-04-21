@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 // GET /api/clients/[id] â€” Get single client (Admin, BDM)
 export async function GET(req, { params }) {
   try {

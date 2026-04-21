@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { uploadToS3, deleteFromS3, getPublicUrl } from '@/lib/s3'
 
 const DEFAULT_NAME = 'Company Chat'

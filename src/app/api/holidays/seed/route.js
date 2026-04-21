@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 // Map of "YYYY-MM-DD" → { name, type: 'gazetted' | 'restricted' }
 // Inlined here so the seed route is self-contained and doesn't depend on the
 // client-only calendar helper in src/lib/indianHolidays.js.

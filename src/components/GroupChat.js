@@ -4,8 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { SendHorizontal, Plus, X, FileText, Download, Trash2, Image as ImageIcon, Smile, Eye, FileImage, Headphones, Search, Users, MoreVertical, Pencil } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import ChatSettingsModal from '@/components/chat/ChatSettingsModal'
-import { isAdmin } from '@/lib/auth'
-
+import { isAdmin } from '@/lib/roles'
 const ROLE_COLORS = {
   admin: 'text-purple-600',
   'sub-admin': 'text-purple-600',

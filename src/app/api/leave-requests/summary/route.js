@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 // GET /api/leave-requests/summary
 // Admin-only. Returns counts for the KPI tiles + a rolling-window pipeline summary.
 export async function GET() {

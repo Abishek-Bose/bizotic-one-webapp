@@ -7,8 +7,7 @@ import { useToast } from '@/components/Toast'
 import { SkeletonTable, SkeletonTableCard } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
-import { isAdmin as checkIsAdmin } from '@/lib/auth'
-
+import { isAdmin as checkIsAdmin } from '@/lib/roles'
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const OFFICE_HOURS = 9 // 10:00 AM to 7:00 PM
 

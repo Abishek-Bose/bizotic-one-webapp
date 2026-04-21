@@ -8,11 +8,7 @@ export async function getAuthUser() {
   return verifyToken(token)
 }
 
-// Roles with full admin privileges. Sub-admin mirrors admin so an admin can
-// delegate control when they're unavailable.
-export const ADMIN_ROLES = ['admin', 'sub-admin']
-
-export function isAdmin(user) {
-  if (!user) return false
-  return ADMIN_ROLES.includes(user.role)
-}
+// Re-export pure helpers for convenience in server files. Client components
+// must import these directly from '@/lib/roles' — importing from '@/lib/auth'
+// drags the server-only `cookies()` call into the client bundle.
+export { ADMIN_ROLES, isAdmin } from '@/lib/roles'

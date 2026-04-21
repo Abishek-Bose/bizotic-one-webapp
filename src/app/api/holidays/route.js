@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 const ALLOWED_TYPES = ['GAZETTED', 'RESTRICTED', 'COMPANY', 'OPTIONAL']
 
 export async function GET(req) {

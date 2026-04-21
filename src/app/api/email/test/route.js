@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { getAuthUser, isAdmin } from '@/lib/auth'
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { sendMail } from '@/lib/ses'
 
 // POST /api/email/test — Send a test email (admin only)

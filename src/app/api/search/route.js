@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 // GET /api/search?q=keyword — searches clients, tasks, leads, deals across modules.
 // Results scoped by role (BDM sees only their own data).
 export async function GET(req) {

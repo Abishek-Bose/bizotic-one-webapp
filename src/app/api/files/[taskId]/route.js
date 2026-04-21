@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { deleteFromS3 } from '@/lib/s3'
 
 // GET /api/files/[taskId] — List files for a task

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 // GET /api/analytics/executive-performance?range=weekly|monthly|yearly
 // Returns array of { user, tasksCompleted, tasksOpen, revenue, conversionPct } for team_leader users
 export async function GET(req) {

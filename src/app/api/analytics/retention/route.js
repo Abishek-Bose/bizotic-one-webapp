@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 // GET /api/analytics/retention?days=90
 // Retention = clients created > N days ago that have ANY task/invoice/payment activity within the last N days
 // Churn   = clients created > N days ago with no activity in the last N days

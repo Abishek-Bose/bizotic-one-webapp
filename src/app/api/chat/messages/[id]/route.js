@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { deleteFromS3 } from '@/lib/s3'
 
 const DELETE_WINDOW_MS = 10 * 60 * 1000 // 10 minutes

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getAuthUser, isAdmin } from '@/lib/auth'
-
+import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 // POST /api/leads/[id]/convert
 // Body: { clientShortCode, bdmId, billingAddress?, gstin?, state?, email?, phone? }
 // Atomically: creates a Client, links lead.convertedToClientId, sets lead.status='CONVERTED'
