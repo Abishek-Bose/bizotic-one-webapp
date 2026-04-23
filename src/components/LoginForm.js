@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
+import { CheckCircle2, Eye, EyeOff, Mail } from 'lucide-react'
 
 const DASHBOARD_MAP = {
   admin: '/admin/dashboard',
@@ -18,21 +18,18 @@ export default function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [logoutSuccess, setLogoutSuccess] = useState(false)
+
+  const logoutSuccess = searchParams.get('logout') === '1'
 
   useEffect(() => {
-    if (searchParams.get('logout') === '1') {
-      setLogoutSuccess(true)
-      window.history.replaceState({}, '', '/login')
-      const timer = setTimeout(() => setLogoutSuccess(false), 4000)
-      return () => clearTimeout(timer)
-    }
-  }, [searchParams])
+    if (!logoutSuccess) return
+    const timer = setTimeout(() => router.replace('/login', { scroll: false }), 4000)
+    return () => clearTimeout(timer)
+  }, [logoutSuccess, router])
 
-  // Try to get the user's coordinates; resolve with null on denial/timeout so
-  // the login still proceeds (the server can still match by office IP).
   function tryGetCoords() {
     return new Promise(resolve => {
       if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -46,7 +43,6 @@ export default function LoginForm() {
         () => done(null),
         { timeout: 5000, maximumAge: 60000, enableHighAccuracy: false }
       )
-      // Belt and braces — some browsers never fire the error callback.
       setTimeout(() => done(null), 6000)
     })
   }
@@ -86,69 +82,99 @@ export default function LoginForm() {
     }
   }
 
-  const inputClass = 'w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none transition-all focus:border-[var(--primary)] focus:bg-[var(--card-bg)] focus:ring-2 focus:ring-[var(--primary)]/20'
+  const inputGroupClass =
+    'flex items-stretch rounded-lg border border-gray-200 bg-white transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20'
+  const inputClass =
+    'w-full rounded-l-lg bg-transparent px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none'
+  const iconSlotClass =
+    'flex items-center justify-center rounded-r-lg border-l border-gray-200 bg-gray-50 px-3 text-gray-500'
 
   return (
-    <form onSubmit={handleSubmit} className="w-full space-y-5">
+    <form onSubmit={handleSubmit} className="w-full space-y-4">
       {logoutSuccess && (
-        <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-600">
+        <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
           <CheckCircle2 size={16} />
           Logged out successfully
         </div>
       )}
       {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-600">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
           {error}
         </div>
       )}
 
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-[var(--gray-500)] mb-1.5">
-          Email
+        <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-gray-700">
+          Email Address
         </label>
-        <input
-          id="email"
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@bizotic.in"
-          className={inputClass}
-        />
+        <div className={inputGroupClass}>
+          <input
+            id="email"
+            type="email"
+            required
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="you@bizotic.in"
+            className={inputClass}
+          />
+          <span className={iconSlotClass}>
+            <Mail size={16} />
+          </span>
+        </div>
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-[var(--gray-500)] mb-1.5">
+        <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-gray-700">
           Password
         </label>
-        <div className="relative">
+        <div className={inputGroupClass}>
           <input
             id="password"
             type={showPassword ? 'text' : 'password'}
             required
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={e => setPassword(e.target.value)}
             placeholder="Enter your password"
-            className={`${inputClass} pr-10`}
+            className={inputClass}
           />
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)] hover:text-[var(--gray-500)] transition-colors cursor-pointer"
+            className={`${iconSlotClass} cursor-pointer transition-colors hover:text-gray-700`}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
       </div>
 
+      <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={rememberMe}
+          onChange={e => setRememberMe(e.target.checked)}
+          className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500/30 cursor-pointer"
+        />
+        Remember Me
+      </label>
+
       <button
         type="submit"
         disabled={loading}
-        className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-        style={{ background: 'linear-gradient(135deg, #1e6091 0%, #3b82f6 50%, #1e6091 100%)' }}
+        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
       >
-        {loading ? 'Signing in...' : 'Login'}
+        {loading ? 'Signing in...' : 'Sign In'}
       </button>
+
+      <p className="pt-2 text-center text-sm text-gray-500">
+        Unable to login?{' '}
+        <a
+          href="mailto:support@bizotic.in"
+          className="font-medium text-blue-600 hover:text-blue-700 hover:underline"
+        >
+          Contact IT Support
+        </a>
+      </p>
     </form>
   )
 }
