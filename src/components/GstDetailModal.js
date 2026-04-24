@@ -1,8 +1,19 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { X } from 'lucide-react'
+import { X, RefreshCw } from 'lucide-react'
 import Alert from '@/components/Alert'
+
+// Masters India returns `ctb` (constitution of business) strings like
+// "Proprietorship" / "Partnership" / "Private Limited Company". Map them
+// to our narrower INDIVIDUAL / PARTNERSHIP / COMPANY enum.
+function firmTypeFromCtb(ctb) {
+  const s = (ctb || '').toLowerCase()
+  if (s.includes('proprietor') || s.includes('individual')) return 'INDIVIDUAL'
+  if (s.includes('partnership') || s.includes('llp') || s.includes('huf')) return 'PARTNERSHIP'
+  if (s.includes('company') || s.includes('corporation') || s.includes('ltd')) return 'COMPANY'
+  return null
+}
 
 const DOC_FIELDS = [
   { name: 'aadhaar', label: 'Aadhaar' },
@@ -45,6 +56,43 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [fetching, setFetching] = useState(false)
+  const [portalInfo, setPortalInfo] = useState(null)
+
+  const selectedClient = clients.find(c => c.id === selectedClientId)
+  const selectedGstin = selectedClient?.gstin || ''
+
+  async function handleFetchFromPortal() {
+    setError('')
+    setPortalInfo(null)
+    if (!selectedGstin) {
+      setError('Selected client has no GSTIN on file')
+      return
+    }
+    setFetching(true)
+    try {
+      const res = await fetch(`/api/gst/search?gstin=${encodeURIComponent(selectedGstin)}`)
+      const data = await res.json()
+      if (!res.ok) {
+        setError(data.error || 'Failed to fetch from GST portal')
+        return
+      }
+      const d = data.data || {}
+      setPortalInfo(d)
+      setForm(prev => {
+        const mappedType = firmTypeFromCtb(d.ctb)
+        return {
+          ...prev,
+          firmName: d.lgnm || prev.firmName,
+          firmType: mappedType || prev.firmType,
+        }
+      })
+    } catch {
+      setError('Network error while fetching from GST portal')
+    } finally {
+      setFetching(false)
+    }
+  }
 
   useEffect(() => {
     if (!open) return
@@ -62,6 +110,7 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
   }, [open, defaultClientId])
 
   useEffect(() => {
+    setPortalInfo(null)
     if (!selectedClientId) {
       setForm(EMPTY_FIRM)
       setDocs(EMPTY_DOCS)
@@ -157,6 +206,7 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
     setForm(EMPTY_FIRM)
     setDocs(EMPTY_DOCS)
     setError('')
+    setPortalInfo(null)
     onClose()
   }
 
@@ -191,6 +241,58 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
               ))}
             </select>
           </div>
+
+          {/* GSTIN + Fetch-from-portal */}
+          {selectedClientId && (
+            <div className="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-[var(--gray-500)]">GSTIN</div>
+                  <div className="font-mono text-sm text-[var(--foreground)] truncate">
+                    {selectedGstin || <span className="italic text-[var(--gray-500)]">No GSTIN on client record</span>}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleFetchFromPortal}
+                  disabled={!selectedGstin || fetching}
+                  className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={selectedGstin ? 'Fetch taxpayer details from GST portal' : 'Add a GSTIN to the client record first'}
+                >
+                  <RefreshCw size={13} className={fetching ? 'animate-spin' : ''} />
+                  {fetching ? 'Fetching…' : 'Fetch from GST Portal'}
+                </button>
+              </div>
+              {portalInfo && (
+                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
+                  <div>
+                    <span className="text-[var(--gray-500)]">Status: </span>
+                    <span className="font-medium text-[var(--foreground)]">{portalInfo.sts || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[var(--gray-500)]">Type: </span>
+                    <span className="font-medium text-[var(--foreground)]">{portalInfo.dty || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[var(--gray-500)]">Reg. Date: </span>
+                    <span className="font-medium text-[var(--foreground)]">{portalInfo.rgdt || '—'}</span>
+                  </div>
+                  <div className="col-span-2 sm:col-span-3">
+                    <span className="text-[var(--gray-500)]">Constitution: </span>
+                    <span className="font-medium text-[var(--foreground)]">{portalInfo.ctb || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[var(--gray-500)]">State Jur.: </span>
+                    <span className="font-medium text-[var(--foreground)]">{portalInfo.stj || '—'}</span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-[var(--gray-500)]">Central Jur.: </span>
+                    <span className="font-medium text-[var(--foreground)]">{portalInfo.ctj || '—'}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Firm Details */}
           <div>

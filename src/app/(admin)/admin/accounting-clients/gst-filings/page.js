@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, Search, Pencil, Trash2, X } from 'lucide-react'
+import { Plus, Search, Pencil, Trash2, X, RefreshCw } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import PageHeader from '@/components/PageHeader'
@@ -33,6 +33,28 @@ function formatDate(d) {
   return new Date(d).toLocaleDateString('en-GB')
 }
 
+// Indian financial year runs Apr → Mar. Build a short list of recent FYs as "YYYY-YY".
+function buildFyOptions() {
+  const now = new Date()
+  const m = now.getMonth() + 1
+  const y = now.getFullYear()
+  const currentStart = m >= 4 ? y : y - 1
+  const out = []
+  for (let i = 0; i < 4; i++) {
+    const s = currentStart - i
+    out.push(`${s}-${String(s + 1).slice(2)}`)
+  }
+  return out
+}
+function fyForMonth(d) {
+  if (!d) return buildFyOptions()[0]
+  const dt = new Date(d)
+  const m = dt.getMonth() + 1
+  const y = dt.getFullYear()
+  const s = m >= 4 ? y : y - 1
+  return `${s}-${String(s + 1).slice(2)}`
+}
+
 export default function AccountingGstFilingsPage() {
   const [filings, setFilings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -46,6 +68,11 @@ export default function AccountingGstFilingsPage() {
   const [editing, setEditing] = useState(null)
   const [clients, setClients] = useState([])
   const [saving, setSaving] = useState(false)
+  const [showSync, setShowSync] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [syncResult, setSyncResult] = useState(null)
+  const [syncClientId, setSyncClientId] = useState('')
+  const [syncFy, setSyncFy] = useState(buildFyOptions()[0])
   const toast = useToast()
 
   const fetchFilings = useCallback(async () => {
@@ -60,10 +87,7 @@ export default function AccountingGstFilingsPage() {
     params.set('accountingOnly', 'true')
     const res = await fetch(`/api/gst-filings?${params}`)
     const data = await res.json()
-    // Filter to only accounting client filings on the frontend
-    const all = data.filings || []
-    const acFilings = all.filter(f => f.accountingClientId)
-    setFilings(acFilings)
+    setFilings(data.filings || [])
     setTotalPages(data.totalPages || 1)
     setLoading(false)
   }, [typeFilter, statusFilter, monthFilter, search, page])
@@ -80,6 +104,35 @@ export default function AccountingGstFilingsPage() {
 
   function handleAdd() { setEditing(null); setShowForm(true) }
   function handleEdit(f) { setEditing(f); setShowForm(true) }
+
+  function openSync(filing) {
+    setSyncResult(null)
+    setSyncClientId(filing?.accountingClientId || '')
+    setSyncFy(filing?.month ? fyForMonth(filing.month) : buildFyOptions()[0])
+    setShowSync(true)
+  }
+
+  async function handleSync(e) {
+    e.preventDefault()
+    if (!syncClientId) { toast.error('Select a client'); return }
+    setSyncing(true)
+    setSyncResult(null)
+    const res = await fetch('/api/gst-filings/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountingClientId: syncClientId, fy: syncFy }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      toast.error(data.error || 'Sync failed')
+      setSyncing(false)
+      return
+    }
+    setSyncResult(data)
+    toast.success(`Synced: ${data.updated?.length || 0} updated, ${data.unmatched?.length || 0} unmatched`)
+    fetchFilings()
+    setSyncing(false)
+  }
 
   async function handleDelete(f) {
     if (!confirm(`Delete filing for "${f.clientName}"?`)) return
@@ -158,9 +211,14 @@ export default function AccountingGstFilingsPage() {
         </select>
         <input type="month" value={monthFilter} onChange={e => setMonthFilter(e.target.value)}
           className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 px-3 text-sm outline-none" />
-        <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary ml-auto">
-          <Plus size={16} /> Add Filing
-        </button>
+        <div className="flex items-center gap-2 ml-auto">
+          <button onClick={() => openSync(null)} className="flex items-center gap-2 btn btn-secondary" title="Sync filed status from GST portal">
+            <RefreshCw size={16} /> Sync from Portal
+          </button>
+          <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
+            <Plus size={16} /> Add Filing
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -216,6 +274,9 @@ export default function AccountingGstFilingsPage() {
                     <td className="px-4 py-3 text-[var(--gray-500)]">{formatDate(f.filedDate)}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
+                        <button onClick={() => openSync(f)} disabled={!f.accountingClientId} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] disabled:opacity-40 disabled:cursor-not-allowed" title="Sync from GST portal">
+                          <RefreshCw size={14} />
+                        </button>
                         <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)]" title="Edit">
                           <Pencil size={14} />
                         </button>
@@ -236,6 +297,85 @@ export default function AccountingGstFilingsPage() {
           </div>
         )}
       </div>
+
+      {/* Sync Modal */}
+      {showSync && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="card w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-4 border-b border-[var(--card-border)]">
+              <h2 className="text-lg font-bold text-[var(--foreground)]">Sync from GST Portal</h2>
+              <button onClick={() => setShowSync(false)} className="text-[var(--gray-500)] hover:text-[var(--foreground)]">
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleSync} className="p-4 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Accounting Client *</label>
+                <select value={syncClientId} onChange={e => setSyncClientId(e.target.value)} required
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]">
+                  <option value="">Select Client</option>
+                  {clients.filter(c => c.gstin).map(c => (
+                    <option key={c.id} value={c.id}>{c.clientName} — {c.gstin}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Only clients with a GSTIN are shown.</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Financial Year *</label>
+                <select value={syncFy} onChange={e => setSyncFy(e.target.value)} required
+                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]">
+                  {buildFyOptions().map(fy => <option key={fy} value={fy}>{fy}</option>)}
+                </select>
+              </div>
+
+              {syncResult && (
+                <div className="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 text-sm space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-[var(--foreground)]">Result</span>
+                    <span className="text-xs text-[var(--gray-500)]">GSTIN {syncResult.gstin} · FY {syncResult.fy}</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-xs">
+                    <div className="rounded bg-green-50 dark:bg-green-950/40 p-2">
+                      <div className="font-semibold text-green-700 dark:text-green-300">{syncResult.updated?.length || 0}</div>
+                      <div className="text-[var(--gray-500)]">Updated</div>
+                    </div>
+                    <div className="rounded bg-amber-50 dark:bg-amber-950/40 p-2">
+                      <div className="font-semibold text-amber-700 dark:text-amber-300">{syncResult.unmatched?.length || 0}</div>
+                      <div className="text-[var(--gray-500)]">Unmatched</div>
+                    </div>
+                    <div className="rounded bg-slate-50 dark:bg-slate-900/40 p-2">
+                      <div className="font-semibold text-slate-700 dark:text-slate-300">{syncResult.skipped?.length || 0}</div>
+                      <div className="text-[var(--gray-500)]">Skipped</div>
+                    </div>
+                  </div>
+                  {syncResult.unmatched?.length > 0 && (
+                    <details className="text-xs">
+                      <summary className="cursor-pointer text-[var(--gray-500)] hover:text-[var(--foreground)]">
+                        Filed on portal but not in your tracker ({syncResult.unmatched.length})
+                      </summary>
+                      <ul className="mt-2 space-y-1 pl-3">
+                        {syncResult.unmatched.map((u, i) => (
+                          <li key={i} className="text-[var(--gray-500)]">
+                            <span className="font-mono">{u.filingType}</span> · {u.ret_prd} · filed {u.dof} · ARN {u.arn}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setShowSync(false)} className="btn btn-secondary">Close</button>
+                <button type="submit" disabled={syncing} className="btn btn-primary flex items-center gap-2">
+                  <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
+                  {syncing ? 'Syncing...' : 'Sync Now'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add/Edit Modal */}
       {showForm && (

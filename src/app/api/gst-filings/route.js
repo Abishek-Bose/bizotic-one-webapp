@@ -19,12 +19,22 @@ export async function GET(req) {
     const month = searchParams.get('month') // "YYYY-MM"
     const status = searchParams.get('status')
     const search = searchParams.get('search')
+    const accountingOnly = searchParams.get('accountingOnly') === 'true'
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '50', 10)
 
     const where = {}
-    if (type) where.filingType = type
+    if (type) {
+      // Accept either a single type or comma-separated list (e.g. "GSTR1,GSTR1_QRMP")
+      const types = type.split(',').map(s => s.trim()).filter(Boolean)
+      const valid = types.filter(t => ALLOWED_TYPES.includes(t))
+      if (valid.length === 0) {
+        return NextResponse.json({ error: 'Invalid type filter' }, { status: 400 })
+      }
+      where.filingType = valid.length === 1 ? valid[0] : { in: valid }
+    }
     if (status) where.status = status
+    if (accountingOnly) where.accountingClientId = { not: null }
     if (month) {
       const [yyyy, mm] = month.split('-').map(Number)
       const start = new Date(yyyy, mm - 1, 1)

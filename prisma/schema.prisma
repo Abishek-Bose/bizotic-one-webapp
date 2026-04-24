@@ -727,6 +727,7 @@ model GstFilingEntry {
   dueDate             DateTime
   status              GstFilingStatus   @default(PENDING)
   filedDate           DateTime?
+  arn                 String?
   notes               String?
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
