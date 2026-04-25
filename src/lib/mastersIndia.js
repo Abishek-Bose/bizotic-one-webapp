@@ -102,14 +102,24 @@ async function commonApiGet(path, opName) {
   }
   const json = await res.json()
   if (json.error) {
-    // Typical shape: { error: true, message: "...", code: 3004 }
-    const msg = json.message || JSON.stringify(json).slice(0, 200)
+    // Two shapes show up in practice:
+    //   1. Flat:   { error: true, message: "...", code: 3004 }
+    //   2. Nested: { error: true, data: { status_cd: "0",
+    //                error: { message: "...", error_cd: "RET13510" } }, code: 5004 }
+    const nestedErr = json?.data?.error || null
+    const nestedCode = nestedErr?.error_cd || null
+    const msg = nestedErr?.message || json.message || JSON.stringify(json).slice(0, 200)
     const err = new Error(msg)
     err.code = 'MASTERSINDIA_API'
     err.apiCode = json.code ?? null
+    err.gstnCode = nestedCode
     // 3004 = subscription does not include this API on Masters India
     if (json.code === 3004 || /subscription/i.test(msg)) {
       err.code = 'MASTERSINDIA_NOT_SUBSCRIBED'
+    }
+    // RET13510 = GSTN has no records for the given GSTIN + FY (or related "no record" codes)
+    if (nestedCode === 'RET13510' || /no\s*record/i.test(msg)) {
+      err.code = 'MASTERSINDIA_NO_RECORDS'
     }
     throw err
   }
@@ -130,10 +140,17 @@ async function commonApiGet(path, opName) {
 export async function trackReturns(gstin, fy) {
   if (!gstin) throw new Error('gstin required')
   if (!fy) throw new Error('fy required')
-  const data = await commonApiGet(
-    `/commonapis/trackReturns?gstin=${encodeURIComponent(gstin)}&fy=${encodeURIComponent(fy)}`,
-    'trackReturns',
-  )
+  let data
+  try {
+    data = await commonApiGet(
+      `/commonapis/trackReturns?gstin=${encodeURIComponent(gstin)}&fy=${encodeURIComponent(fy)}`,
+      'trackReturns',
+    )
+  } catch (err) {
+    // GSTN's "no record" response is a normal empty result, not a failure.
+    if (err.code === 'MASTERSINDIA_NO_RECORDS') return []
+    throw err
+  }
   return Array.isArray(data?.EFiledlist) ? data.EFiledlist : []
 }
 
@@ -158,10 +175,17 @@ export async function trackReturns(gstin, fy) {
  */
 export async function searchGstin(gstin) {
   if (!gstin) throw new Error('gstin required')
-  const data = await commonApiGet(
-    `/commonapis/searchgstin?gstin=${encodeURIComponent(gstin)}`,
-    'searchGstin',
-  )
+  let data
+  try {
+    data = await commonApiGet(
+      `/commonapis/searchgstin?gstin=${encodeURIComponent(gstin)}`,
+      'searchGstin',
+    )
+  } catch (err) {
+    // "No record" → caller should see a 404, not a 502.
+    if (err.code === 'MASTERSINDIA_NO_RECORDS') return null
+    throw err
+  }
   // Response `data` is a taxpayer object directly; guard against empty/error shapes.
   return data && typeof data === 'object' && data.gstin ? data : null
 }
