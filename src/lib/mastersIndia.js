@@ -102,8 +102,15 @@ async function commonApiGet(path, opName) {
   }
   const json = await res.json()
   if (json.error) {
-    const err = new Error(`${opName} error: ${JSON.stringify(json).slice(0, 200)}`)
+    // Typical shape: { error: true, message: "...", code: 3004 }
+    const msg = json.message || JSON.stringify(json).slice(0, 200)
+    const err = new Error(msg)
     err.code = 'MASTERSINDIA_API'
+    err.apiCode = json.code ?? null
+    // 3004 = subscription does not include this API on Masters India
+    if (json.code === 3004 || /subscription/i.test(msg)) {
+      err.code = 'MASTERSINDIA_NOT_SUBSCRIBED'
+    }
     throw err
   }
   let data = json.data

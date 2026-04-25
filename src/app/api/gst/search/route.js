@@ -24,6 +24,12 @@ export async function GET(req) {
     if (!data) return NextResponse.json({ error: 'GSTIN not found' }, { status: 404 })
     return NextResponse.json({ gstin, data })
   } catch (err) {
+    if (err.code === 'MASTERSINDIA_NOT_SUBSCRIBED') {
+      return NextResponse.json(
+        { error: 'GSTIN search is not included in your Masters India subscription.', code: err.code },
+        { status: 403 },
+      )
+    }
     const status = err.code === 'MASTERSINDIA_CONFIG' ? 500 : 502
     return NextResponse.json({ error: err.message, code: err.code || 'API_ERROR' }, { status })
   }

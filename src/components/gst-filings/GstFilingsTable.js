@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, Upload, Search, Pencil, Trash2, RefreshCw, X } from 'lucide-react'
+import { Plus, Upload, Search, Pencil, Trash2, RefreshCw, X, Download } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import GstFilingFormModal from './GstFilingFormModal'
@@ -109,6 +109,7 @@ export default function GstFilingsTable({ filingType, title }) {
   const [syncResult, setSyncResult] = useState(null)
   const [syncGstin, setSyncGstin] = useState('')
   const [syncFy, setSyncFy] = useState(buildFyOptions()[0])
+  const [importingUnmatched, setImportingUnmatched] = useState(false)
   const toast = useToast()
 
   const fetchFilings = useCallback(async () => {
@@ -192,6 +193,37 @@ export default function GstFilingsTable({ filingType, title }) {
     toast.success(`Synced: ${data.updated?.length || 0} updated, ${data.unmatched?.length || 0} unmatched`)
     fetchFilings()
     setSyncing(false)
+  }
+
+  async function handleImportUnmatched() {
+    if (!syncResult?.unmatched?.length) return
+    setImportingUnmatched(true)
+    const res = await fetch('/api/gst-filings/sync/create-unmatched', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gstin: syncResult.gstin, entries: syncResult.unmatched }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      toast.error(data.error || 'Import failed')
+      setImportingUnmatched(false)
+      return
+    }
+    // Move successfully created rows out of `unmatched` — leave any that failed
+    // so the user can see the reason.
+    const createdKeys = new Set(
+      (data.created || []).map(c => `${c.filingType}|${new Date(c.month).getTime()}`)
+    )
+    const remaining = syncResult.unmatched.filter(u => !createdKeys.has(`${u.filingType}|${new Date(u.month).getTime()}`))
+    setSyncResult({
+      ...syncResult,
+      unmatched: remaining,
+      updated: [...(syncResult.updated || []), ...(data.created || [])],
+    })
+    if (data.created?.length) toast.success(`Imported ${data.created.length} filing${data.created.length === 1 ? '' : 's'}`)
+    if (data.failed?.length) toast.error(`${data.failed.length} could not be imported`)
+    fetchFilings()
+    setImportingUnmatched(false)
   }
 
   return (
@@ -374,12 +406,24 @@ export default function GstFilingsTable({ filingType, title }) {
                   {buildFyOptions().map(fy => <option key={fy} value={fy}>{fy}</option>)}
                 </select>
               </div>
+              <p className="text-xs text-[var(--gray-500)]">
+                Filer type (Regular vs QRMP) is auto-detected from the GSTR3B filing
+                frequency in the portal response. For a freshly-registered GSTIN with
+                no filings yet, sync defaults to Regular.
+              </p>
 
               {syncResult && (
                 <div className="rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 text-sm space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-[var(--foreground)]">Result</span>
-                    <span className="text-xs text-[var(--gray-500)]">GSTIN {syncResult.gstin} · FY {syncResult.fy}</span>
+                    <span className="text-xs text-[var(--gray-500)]">
+                      GSTIN {syncResult.gstin} · FY {syncResult.fy}
+                      {syncResult.usedVariant && (
+                        <> · <span className="font-medium">{syncResult.usedVariant}</span>
+                          {syncResult.detectedVariant && syncResult.detectedVariant !== 'unknown' && ' (auto-detected)'}
+                        </>
+                      )}
+                    </span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <div className="rounded bg-green-50 dark:bg-green-950/40 p-2">
@@ -396,18 +440,30 @@ export default function GstFilingsTable({ filingType, title }) {
                     </div>
                   </div>
                   {syncResult.unmatched?.length > 0 && (
-                    <details className="text-xs">
-                      <summary className="cursor-pointer text-[var(--gray-500)] hover:text-[var(--foreground)]">
-                        Filed on portal but not tracked here ({syncResult.unmatched.length})
-                      </summary>
-                      <ul className="mt-2 space-y-1 pl-3">
-                        {syncResult.unmatched.map((u, i) => (
-                          <li key={i} className="text-[var(--gray-500)]">
-                            <span className="font-mono">{u.filingType}</span> · {u.ret_prd} · filed {u.dof} · ARN {u.arn}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
+                    <div className="space-y-2">
+                      <details className="text-xs">
+                        <summary className="cursor-pointer text-[var(--gray-500)] hover:text-[var(--foreground)]">
+                          Filed on portal but not tracked here ({syncResult.unmatched.length})
+                        </summary>
+                        <ul className="mt-2 space-y-1 pl-3">
+                          {syncResult.unmatched.map((u, i) => (
+                            <li key={i} className="text-[var(--gray-500)]">
+                              <span className="font-mono">{u.filingType}</span> · {u.ret_prd} · filed {u.dof} · ARN {u.arn}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                      <button
+                        type="button"
+                        onClick={handleImportUnmatched}
+                        disabled={importingUnmatched}
+                        className="btn btn-secondary btn-sm flex items-center gap-2 text-xs"
+                        title="Create tracked filing rows for these portal-filed returns"
+                      >
+                        <Download size={13} className={importingUnmatched ? 'animate-pulse' : ''} />
+                        {importingUnmatched ? 'Importing...' : `Import ${syncResult.unmatched.length} unmatched as FILED`}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}

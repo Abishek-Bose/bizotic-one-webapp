@@ -58,6 +58,7 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
   const [error, setError] = useState('')
   const [fetching, setFetching] = useState(false)
   const [portalInfo, setPortalInfo] = useState(null)
+  const [portalUnavailable, setPortalUnavailable] = useState(false)
 
   const selectedClient = clients.find(c => c.id === selectedClientId)
   const selectedGstin = selectedClient?.gstin || ''
@@ -74,7 +75,12 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
       const res = await fetch(`/api/gst/search?gstin=${encodeURIComponent(selectedGstin)}`)
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || 'Failed to fetch from GST portal')
+        if (data.code === 'MASTERSINDIA_NOT_SUBSCRIBED') {
+          setPortalUnavailable(true)
+          setError('GSTIN lookup isn\'t included in the current Masters India subscription. Please enter firm details manually.')
+        } else {
+          setError(data.error || 'Failed to fetch from GST portal')
+        }
         return
       }
       const d = data.data || {}
@@ -207,6 +213,7 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
     setDocs(EMPTY_DOCS)
     setError('')
     setPortalInfo(null)
+    setPortalUnavailable(false)
     onClose()
   }
 
@@ -252,16 +259,22 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
                     {selectedGstin || <span className="italic text-[var(--gray-500)]">No GSTIN on client record</span>}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleFetchFromPortal}
-                  disabled={!selectedGstin || fetching}
-                  className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={selectedGstin ? 'Fetch taxpayer details from GST portal' : 'Add a GSTIN to the client record first'}
-                >
-                  <RefreshCw size={13} className={fetching ? 'animate-spin' : ''} />
-                  {fetching ? 'Fetching…' : 'Fetch from GST Portal'}
-                </button>
+                {portalUnavailable ? (
+                  <span className="text-xs text-[var(--gray-500)] italic whitespace-nowrap">
+                    GST portal lookup unavailable
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleFetchFromPortal}
+                    disabled={!selectedGstin || fetching}
+                    className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] disabled:opacity-50 disabled:cursor-not-allowed"
+                    title={selectedGstin ? 'Fetch taxpayer details from GST portal' : 'Add a GSTIN to the client record first'}
+                  >
+                    <RefreshCw size={13} className={fetching ? 'animate-spin' : ''} />
+                    {fetching ? 'Fetching…' : 'Fetch from GST Portal'}
+                  </button>
+                )}
               </div>
               {portalInfo && (
                 <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
