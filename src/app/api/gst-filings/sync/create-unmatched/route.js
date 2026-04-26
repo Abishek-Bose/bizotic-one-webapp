@@ -2,11 +2,24 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
+import { searchGstin } from '@/lib/mastersIndia'
+
+const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9][A-Z][0-9A-Z]$/
 
 const ALLOWED_TYPES = new Set([
   'GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP',
   'GST_COMPOSITION', 'GSTR9', 'GSTR9C', 'TDS_GST',
 ])
+
+// A "variant pair" is a base type and its QRMP twin. A row in either variant at
+// the same gstNo+month is treated as a duplicate during import — we update the
+// existing row to the new variant rather than creating a second copy.
+const VARIANT_GROUP = {
+  GSTR1:       ['GSTR1', 'GSTR1_QRMP'],
+  GSTR1_QRMP:  ['GSTR1', 'GSTR1_QRMP'],
+  GSTR3B:      ['GSTR3B', 'GSTR3B_QRMP'],
+  GSTR3B_QRMP: ['GSTR3B', 'GSTR3B_QRMP'],
+}
 
 // Mirrors FILING_CONFIG in src/components/gst-filings/GstFilingFormModal.js.
 const DUE_CONFIG = {
@@ -51,7 +64,7 @@ export async function POST(req) {
     }
 
     // Resolve client context from gstin — accounting client first (source of truth
-    // for this section), then CRM client, then fall back to the gstin as clientName.
+    // for this section), then CRM client.
     const ac = await prisma.accountingClient.findFirst({
       where: { gstin },
       select: { id: true, clientName: true, phone: true },
@@ -62,10 +75,47 @@ export async function POST(req) {
           where: { gstin },
           select: { id: true, clientName: true, phone: true },
         })
-    const clientName = ac?.clientName || crm?.clientName || gstin
     const accountingClientId = ac?.id || null
     const clientId = crm?.id || null
     const mobileNo = ac?.phone || crm?.phone || null
+
+    // Best-effort taxpayer lookup so newly-created rows show the legal name
+    // instead of the bare GSTIN. Skip silently if subscription doesn't include
+    // the search API or the GSTIN is unknown to the portal.
+    let portalLegalName = null
+    if (GSTIN_RE.test(gstin)) {
+      try {
+        const tp = await searchGstin(gstin)
+        portalLegalName = tp?.lgnm || null
+      } catch (err) {
+        if (err.code !== 'MASTERSINDIA_NOT_SUBSCRIBED' && err.code !== 'MASTERSINDIA_NO_RECORDS') {
+          console.warn('[create-unmatched] searchGstin failed:', err.message)
+        }
+      }
+    }
+    const clientName = ac?.clientName || crm?.clientName || portalLegalName || gstin
+    const firmName = portalLegalName || null
+
+    // Opportunistically backfill any older rows on this GSTIN whose clientName
+    // is just the GSTIN string (or empty) and whose firmName is missing.
+    if (portalLegalName) {
+      await prisma.gstFilingEntry.updateMany({
+        where: {
+          gstNo: gstin,
+          OR: [
+            { clientName: gstin },
+            { clientName: '' },
+          ],
+          firmName: null,
+        },
+        data: { clientName: portalLegalName, firmName: portalLegalName },
+      }).catch(() => {})
+      // Even if clientName is already a real name, fill firmName when it's null.
+      await prisma.gstFilingEntry.updateMany({
+        where: { gstNo: gstin, firmName: null },
+        data: { firmName: portalLegalName },
+      }).catch(() => {})
+    }
 
     const created = []
     const failed = []
@@ -87,29 +137,72 @@ export async function POST(req) {
           continue
         }
 
-        // Race guard — another request (or re-click) may have created it already.
+        // Variant-aware lookup: a GSTR1 row blocks GSTR1_QRMP creation (and
+        // vice-versa) for the same gstNo+month. If a sibling-variant row
+        // exists, convert it in place instead of creating a duplicate.
+        const lookupTypes = VARIANT_GROUP[e.filingType] || [e.filingType]
         const existing = await prisma.gstFilingEntry.findFirst({
-          where: { gstNo: gstin, filingType: e.filingType, month },
-          select: { id: true },
+          where: { gstNo: gstin, filingType: { in: lookupTypes }, month },
         })
+
+        const filedDate = e.filedDate ? new Date(e.filedDate) : null
+        const validFiledDate = filedDate && !Number.isNaN(filedDate.getTime()) ? filedDate : null
+
         if (existing) {
-          failed.push({ ...e, reason: 'already exists' })
+          // Same variant already filled in — nothing to do.
+          if (existing.filingType === e.filingType
+              && existing.status === 'FILED'
+              && existing.arn === (e.arn || null)) {
+            failed.push({ ...e, reason: 'already up-to-date' })
+            continue
+          }
+          const patch = {}
+          if (existing.filingType !== e.filingType) {
+            patch.filingType = e.filingType
+            patch.dueDate = dueDate
+          }
+          if (existing.status !== 'FILED') patch.status = 'FILED'
+          if (validFiledDate && (!existing.filedDate
+              || existing.filedDate.getTime() !== validFiledDate.getTime())) {
+            patch.filedDate = validFiledDate
+          }
+          if (e.arn && existing.arn !== e.arn) patch.arn = e.arn
+          if (firmName && !existing.firmName) patch.firmName = firmName
+          if (clientName && (!existing.clientName || existing.clientName === gstin)) {
+            patch.clientName = clientName
+          }
+          if (Object.keys(patch).length === 0) {
+            failed.push({ ...e, reason: 'already up-to-date' })
+            continue
+          }
+          const row = await prisma.gstFilingEntry.update({
+            where: { id: existing.id },
+            data: patch,
+          })
+          created.push({
+            id: row.id,
+            filingType: row.filingType,
+            month: row.month,
+            filedDate: row.filedDate,
+            arn: row.arn,
+            converted: existing.filingType !== e.filingType,
+          })
           continue
         }
 
-        const filedDate = e.filedDate ? new Date(e.filedDate) : null
         const row = await prisma.gstFilingEntry.create({
           data: {
             filingType: e.filingType,
             clientId,
             accountingClientId,
             clientName,
+            firmName,
             gstNo: gstin,
             mobileNo,
             month,
             dueDate,
             status: 'FILED',
-            filedDate: filedDate && !Number.isNaN(filedDate.getTime()) ? filedDate : null,
+            filedDate: validFiledDate,
             arn: e.arn || null,
           },
         })

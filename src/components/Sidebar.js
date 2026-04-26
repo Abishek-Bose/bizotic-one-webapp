@@ -51,7 +51,8 @@ const adminSections = [
   {
     label: 'ACCOUNTING TASKS',
     links: [
-      { href: '/admin/tasks?category=GST', label: 'GST', icon: Calculator, children: [
+      { href: '/admin/gst', label: 'GST', icon: Calculator, children: [
+        { href: '/admin/gst', label: 'Overview' },
         { href: '/admin/gst-taxpayer', label: 'Search Taxpayer' },
         { href: '/admin/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/admin/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },

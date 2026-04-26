@@ -11,6 +11,7 @@ import GstDetailModal from '@/components/GstDetailModal'
 import GstFilingsTable from '@/components/gst-filings/GstFilingsTable'
 import GstSuspendTable from '@/components/gst-suspend/GstSuspendTable'
 import GstNoticeTable from '@/components/gst-notice/GstNoticeTable'
+import GstWorkflowTable from '@/components/gst-workflow/GstWorkflowTable'
 import PageHeader from '@/components/PageHeader'
 
 // These GST sub-categories use the dedicated GST Filings model + UI
@@ -31,6 +32,110 @@ const GST_SUSPEND_CATEGORY = 'GST Suspend'
 
 // GST Notice uses its own model + UI.
 const GST_NOTICE_CATEGORY = 'GST Notice'
+
+// Lightweight workflow trackers (registration / cancel / form 10) share a
+// single GstWorkflowTable; their per-category configs follow.
+const GST_REGISTRATION_CATEGORY = 'GST Registration'
+const GST_CANCEL_CATEGORY = 'GST Cancel'
+const FORM_10_CATEGORY = 'Form 10'
+
+const GST_REGISTRATION_CONFIG = {
+  title: 'GST Registration',
+  breadcrumb: ['Home', 'GST', 'Registration'],
+  apiBase: '/api/gst-registrations',
+  statuses: ['PENDING', 'ARN_GENERATED', 'APPROVED', 'REJECTED', 'CLARIFICATION_SOUGHT'],
+  columns: [
+    { key: 'clientName', label: 'Client Name', cellClassName: 'font-medium text-[var(--foreground)]' },
+    { key: 'firmName', label: 'Firm Name' },
+    { key: 'arn', label: 'ARN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
+    { key: 'gstNo', label: 'GSTIN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
+    { key: 'mobileNo', label: 'Mobile' },
+    { key: 'businessType', label: 'Business Type' },
+    { key: 'applicationDate', label: 'Applied On', type: 'date' },
+    { key: 'approvalDate', label: 'Approved On', type: 'date' },
+    { key: 'status', label: 'Status', type: 'status' },
+  ],
+  fields: [
+    { name: 'clientName', label: 'Client Name', required: true, placeholder: 'e.g. Acme Traders' },
+    { name: 'firmName', label: 'Firm Name' },
+    { name: 'mobileNo', label: 'Mobile No.' },
+    { name: 'email', label: 'Email' },
+    { name: 'arn', label: 'ARN', mono: true, placeholder: 'AA0000…' },
+    { name: 'gstNo', label: 'GSTIN (once approved)', mono: true },
+    { name: 'businessType', label: 'Business Type', placeholder: 'Proprietorship / Partnership / Pvt Ltd …' },
+    { name: 'state', label: 'State' },
+    { name: 'principalPlace', label: 'Principal Place of Business', fullWidth: true },
+    { name: 'applicationDate', label: 'Application Date', type: 'date', required: true },
+    { name: 'approvalDate', label: 'Approval Date', type: 'date' },
+    { name: 'rejectionDate', label: 'Rejection Date', type: 'date' },
+    { name: 'status', label: 'Status', type: 'select', required: true,
+      options: ['PENDING', 'ARN_GENERATED', 'APPROVED', 'REJECTED', 'CLARIFICATION_SOUGHT'] },
+    { name: 'notes', label: 'Notes', type: 'textarea', fullWidth: true },
+  ],
+}
+
+const GST_CANCEL_CONFIG = {
+  title: 'GST Cancel',
+  breadcrumb: ['Home', 'GST', 'Cancel'],
+  apiBase: '/api/gst-cancels',
+  statuses: ['REQUESTED', 'ARN_GENERATED', 'CANCELLED', 'REJECTED', 'REVOKED'],
+  columns: [
+    { key: 'clientName', label: 'Client Name', cellClassName: 'font-medium text-[var(--foreground)]' },
+    { key: 'firmName', label: 'Firm Name' },
+    { key: 'gstNo', label: 'GSTIN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
+    { key: 'arn', label: 'Cancel ARN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
+    { key: 'requestDate', label: 'Requested On', type: 'date' },
+    { key: 'effectiveDate', label: 'Effective On', type: 'date' },
+    { key: 'revokedDate', label: 'Revoked On', type: 'date' },
+    { key: 'status', label: 'Status', type: 'status' },
+  ],
+  fields: [
+    { name: 'clientName', label: 'Client Name', required: true },
+    { name: 'firmName', label: 'Firm Name' },
+    { name: 'gstNo', label: 'GSTIN', mono: true, required: false },
+    { name: 'mobileNo', label: 'Mobile No.' },
+    { name: 'arn', label: 'Cancel ARN', mono: true },
+    { name: 'requestDate', label: 'Request Date', type: 'date', required: true },
+    { name: 'effectiveDate', label: 'Effective Date', type: 'date' },
+    { name: 'revokedDate', label: 'Revoked Date', type: 'date' },
+    { name: 'reason', label: 'Reason', fullWidth: true,
+      placeholder: 'e.g. Business closed, Voluntary, Non-compliance, …' },
+    { name: 'status', label: 'Status', type: 'select', required: true,
+      options: ['REQUESTED', 'ARN_GENERATED', 'CANCELLED', 'REJECTED', 'REVOKED'] },
+    { name: 'notes', label: 'Notes', type: 'textarea', fullWidth: true },
+  ],
+}
+
+const FORM_10_CONFIG = {
+  title: 'GST Form 10',
+  breadcrumb: ['Home', 'GST', 'Form 10'],
+  apiBase: '/api/form10',
+  statuses: ['PENDING', 'FILED', 'APPROVED', 'REJECTED'],
+  columns: [
+    { key: 'clientName', label: 'Client Name', cellClassName: 'font-medium text-[var(--foreground)]' },
+    { key: 'firmName', label: 'Firm Name' },
+    { key: 'gstNo', label: 'GSTIN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
+    { key: 'cancelledOn', label: 'Cancelled On', type: 'date' },
+    { key: 'dueDate', label: 'Due Date', type: 'date' },
+    { key: 'filedDate', label: 'Filed Date', type: 'date' },
+    { key: 'arn', label: 'ARN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
+    { key: 'status', label: 'Status', type: 'status' },
+  ],
+  fields: [
+    { name: 'clientName', label: 'Client Name', required: true },
+    { name: 'firmName', label: 'Firm Name' },
+    { name: 'gstNo', label: 'GSTIN', mono: true },
+    { name: 'mobileNo', label: 'Mobile No.' },
+    { name: 'cancelledOn', label: 'Cancelled On', type: 'date', required: true },
+    { name: 'dueDate', label: 'Due Date', type: 'date', required: true,
+      placeholder: '3 months after cancellation' },
+    { name: 'filedDate', label: 'Filed Date', type: 'date' },
+    { name: 'arn', label: 'ARN', mono: true },
+    { name: 'status', label: 'Status', type: 'select', required: true,
+      options: ['PENDING', 'FILED', 'APPROVED', 'REJECTED'] },
+    { name: 'notes', label: 'Notes', type: 'textarea', fullWidth: true },
+  ],
+}
 
 const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
@@ -70,6 +175,17 @@ function AdminTasksPageInner() {
   // GST Notice has its own dedicated model + UI
   if (categoryParam === GST_NOTICE_CATEGORY) {
     return <GstNoticeTable title="GST Notice" />
+  }
+
+  // Lightweight workflow trackers — registration / cancel / form 10
+  if (categoryParam === GST_REGISTRATION_CATEGORY) {
+    return <GstWorkflowTable config={GST_REGISTRATION_CONFIG} />
+  }
+  if (categoryParam === GST_CANCEL_CATEGORY) {
+    return <GstWorkflowTable config={GST_CANCEL_CONFIG} />
+  }
+  if (categoryParam === FORM_10_CATEGORY) {
+    return <GstWorkflowTable config={FORM_10_CONFIG} />
   }
 
   return <AdminTasksPageBody categoryParam={categoryParam} />

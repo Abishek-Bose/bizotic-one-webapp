@@ -4,6 +4,33 @@ import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 const ALLOWED_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION', 'GSTR9', 'GSTR9C', 'TDS_GST']
 
+// A GSTIN is either Regular OR QRMP for a given period — never both. These
+// pairs collapse into the same dedup bucket so the import won't create
+// (Regular, QRMP) twins for the same gstNo+month.
+function variantSiblings(t) {
+  if (t === 'GSTR1' || t === 'GSTR1_QRMP') return ['GSTR1', 'GSTR1_QRMP']
+  if (t === 'GSTR3B' || t === 'GSTR3B_QRMP') return ['GSTR3B', 'GSTR3B_QRMP']
+  return [t]
+}
+
+function baseFilingType(t) {
+  return typeof t === 'string' ? t.replace(/_QRMP$/, '') : t
+}
+
+// Score how much "real" information a parsed row carries — used when two rows
+// in the same Excel sheet collapse into the same dedup bucket: the highest
+// score wins, with ties broken in favor of the QRMP variant (more specific).
+function rowScore(r) {
+  let s = 0
+  if (r.firmName && r.firmName !== r.clientName) s += 4
+  if (r.filedDate) s += 2
+  if (r.status === 'FILED') s += 1
+  if (r.clientName && r.clientName !== r.gstNo) s += 1
+  if (r.mobileNo) s += 1
+  if (r.notes) s += 1
+  return s
+}
+
 // Friendly labels used in the per-section breakdown response.
 const SECTION_LABELS = {
   GSTR1: 'GSTR1 Filling',
@@ -339,18 +366,131 @@ export async function POST(req) {
       }, { status: 400 })
     }
 
-    // Insert everything in one go — Prisma createMany handles mixed filingTypes fine.
-    const result = await prisma.gstFilingEntry.createMany({ data: validRows })
+    // 1) Within-file dedup — collapse rows that share gstNo+base type+month.
+    //    Rows missing gstNo skip dedup (clientName is too fuzzy to key on).
+    const dedupBuckets = new Map() // key → array of rows
+    const noKeyRows = []           // rows that can't participate in dedup
+    for (const row of validRows) {
+      if (!row.gstNo) { noKeyRows.push(row); continue }
+      const key = `${row.gstNo}|${baseFilingType(row.filingType)}|${row.month.getTime()}`
+      const arr = dedupBuckets.get(key) || []
+      arr.push(row)
+      dedupBuckets.set(key, arr)
+    }
+
+    let withinFileDuplicates = 0
+    const dedupedRows = [...noKeyRows]
+    for (const list of dedupBuckets.values()) {
+      if (list.length === 1) { dedupedRows.push(list[0]); continue }
+      withinFileDuplicates += list.length - 1
+      // Pick the richest row, prefer QRMP on tie.
+      const sorted = [...list].sort((a, b) => {
+        const ds = rowScore(b) - rowScore(a)
+        if (ds !== 0) return ds
+        const aQ = a.filingType.endsWith('_QRMP') ? 1 : 0
+        const bQ = b.filingType.endsWith('_QRMP') ? 1 : 0
+        return bQ - aQ
+      })
+      const winner = { ...sorted[0] }
+      for (const loser of sorted.slice(1)) {
+        if (!winner.firmName && loser.firmName) winner.firmName = loser.firmName
+        if (!winner.filedDate && loser.filedDate) winner.filedDate = loser.filedDate
+        if (!winner.mobileNo && loser.mobileNo) winner.mobileNo = loser.mobileNo
+        if (!winner.notes && loser.notes) winner.notes = loser.notes
+        if (winner.status !== 'FILED' && loser.status === 'FILED') {
+          winner.status = 'FILED'
+          if (!winner.filedDate && loser.filedDate) winner.filedDate = loser.filedDate
+        }
+      }
+      dedupedRows.push(winner)
+    }
+
+    // 2) DB lookup — fetch existing rows that could collide with anything we're
+    //    about to insert. One round-trip instead of N.
+    const gstinList = [...new Set(dedupedRows.map(r => r.gstNo).filter(Boolean))]
+    const monthList = [...new Set(dedupedRows.map(r => r.month.getTime()))].map(ms => new Date(ms))
+    const filingTypeList = [...new Set(dedupedRows.flatMap(r => variantSiblings(r.filingType)))]
+    const existingRows = gstinList.length
+      ? await prisma.gstFilingEntry.findMany({
+          where: {
+            gstNo: { in: gstinList },
+            filingType: { in: filingTypeList },
+            month: { in: monthList },
+          },
+        })
+      : []
+    const existingByKey = new Map()
+    for (const e of existingRows) {
+      const key = `${e.gstNo}|${baseFilingType(e.filingType)}|${e.month.getTime()}`
+      existingByKey.set(key, e)
+    }
+
+    // 3) Decide per row: insert / update / skip-as-duplicate.
+    const toCreate = []
+    const toUpdate = []
+    let skippedAsDup = 0
+    let convertedCount = 0
+    for (const r of dedupedRows) {
+      if (!r.gstNo) { toCreate.push(r); continue }
+      const key = `${r.gstNo}|${baseFilingType(r.filingType)}|${r.month.getTime()}`
+      const existing = existingByKey.get(key)
+      if (!existing) { toCreate.push(r); continue }
+
+      // Build a patch only for fields the import would meaningfully improve.
+      const patch = {}
+      if (existing.filingType !== r.filingType) {
+        patch.filingType = r.filingType
+        patch.dueDate = r.dueDate
+        convertedCount++
+      }
+      if (r.status === 'FILED' && existing.status !== 'FILED') patch.status = 'FILED'
+      if (r.filedDate && (!existing.filedDate
+          || existing.filedDate.getTime() !== r.filedDate.getTime())) {
+        patch.filedDate = r.filedDate
+      }
+      if (r.firmName && !existing.firmName) patch.firmName = r.firmName
+      if (r.clientName && (!existing.clientName || existing.clientName === existing.gstNo)) {
+        patch.clientName = r.clientName
+      }
+      if (r.mobileNo && !existing.mobileNo) patch.mobileNo = r.mobileNo
+      if (r.notes && !existing.notes) patch.notes = r.notes
+
+      if (Object.keys(patch).length === 0) { skippedAsDup++; continue }
+      toUpdate.push({ id: existing.id, patch })
+    }
+
+    // 4) Execute: bulk-create new rows, then update each existing one.
+    let createdCount = 0
+    if (toCreate.length) {
+      const res = await prisma.gstFilingEntry.createMany({ data: toCreate })
+      createdCount = res.count
+    }
+    let updatedCount = 0
+    for (const u of toUpdate) {
+      await prisma.gstFilingEntry.update({ where: { id: u.id }, data: u.patch })
+      updatedCount++
+    }
 
     // Per-section breakdown so the modal can tell the user where rows landed.
+    // Counts only the rows the import actually wrote (created OR updated).
     const bySection = {}
-    for (const row of validRows) {
+    const writtenRows = [
+      ...toCreate,
+      ...toUpdate.map(u => ({ filingType: u.patch.filingType
+        ?? existingRows.find(e => e.id === u.id)?.filingType })),
+    ]
+    for (const row of writtenRows) {
+      if (!row?.filingType) continue
       const label = SECTION_LABELS[row.filingType] || row.filingType
       bySection[label] = (bySection[label] || 0) + 1
     }
 
     return NextResponse.json({
-      imported: result.count,
+      imported: createdCount,
+      updated: updatedCount,
+      converted: convertedCount,
+      duplicatesSkipped: skippedAsDup + withinFileDuplicates,
+      withinFileDuplicates,
       skipped: errors.length,
       bySection,
       unsupportedTypes: [...unsupportedTypes],

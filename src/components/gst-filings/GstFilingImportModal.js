@@ -92,12 +92,31 @@ export default function GstFilingImportModal({ open, onClose, filingType, onImpo
 
           {error && <Alert variant="danger">{error}</Alert>}
 
-          {result && result.imported > 0 && (
+          {result && (result.imported > 0 || result.updated > 0 || result.duplicatesSkipped > 0) && (
             <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400">
               <div className="flex items-center gap-2 font-semibold">
                 <CheckCircle size={16} />
-                Imported {result.imported} entries
+                Import complete
               </div>
+              <ul className="mt-2 space-y-0.5 pl-1 text-xs">
+                <li>• <strong>{result.imported || 0}</strong> new {(result.imported === 1) ? 'entry' : 'entries'} created</li>
+                {result.updated > 0 && (
+                  <li>
+                    • <strong>{result.updated}</strong> existing {(result.updated === 1) ? 'entry' : 'entries'} updated
+                    {result.converted > 0 && (
+                      <> (<strong>{result.converted}</strong> converted between Regular ⇄ QRMP)</>
+                    )}
+                  </li>
+                )}
+                {result.duplicatesSkipped > 0 && (
+                  <li>
+                    • <strong>{result.duplicatesSkipped}</strong> duplicate {(result.duplicatesSkipped === 1) ? 'row' : 'rows'} skipped
+                    {result.withinFileDuplicates > 0 && (
+                      <> ({result.withinFileDuplicates} within the file, {result.duplicatesSkipped - result.withinFileDuplicates} already in DB)</>
+                    )}
+                  </li>
+                )}
+              </ul>
               {result.bySection && Object.keys(result.bySection).length > 0 && (
                 <div className="mt-2 text-xs">
                   <p className="font-semibold mb-1">Routed to sections:</p>
