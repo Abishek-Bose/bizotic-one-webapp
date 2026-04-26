@@ -100,7 +100,7 @@ export default function GstSuspendTable({ title = 'GST Suspend' }) {
             className="form-input w-full pl-9"
           />
         </div>
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="form-input">
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="form-input w-40! flex-none">
           {STATUSES.map(s => <option key={s} value={s}>{s ? STATUS_LABEL[s] : 'All Statuses'}</option>)}
         </select>
       </div>

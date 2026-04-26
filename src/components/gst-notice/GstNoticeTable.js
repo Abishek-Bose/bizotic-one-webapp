@@ -113,11 +113,11 @@ export default function GstNoticeTable({ title = 'GST Notice' }) {
             className="form-input w-full pl-9"
           />
         </div>
-        <select value={yearFilter} onChange={e => setYearFilter(e.target.value)} className="form-input">
+        <select value={yearFilter} onChange={e => setYearFilter(e.target.value)} className="form-input w-32! flex-none">
           <option value="">All Years</option>
           {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
-        <select value={actionFilter} onChange={e => setActionFilter(e.target.value)} className="form-input">
+        <select value={actionFilter} onChange={e => setActionFilter(e.target.value)} className="form-input w-44! flex-none">
           {ACTIONS.map(a => <option key={a} value={a}>{a ? ACTION_LABEL[a] : 'All Actions'}</option>)}
         </select>
       </div>

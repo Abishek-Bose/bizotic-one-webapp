@@ -106,7 +106,7 @@ export default function DealsListPage() {
           onChange={setStage}
           options={STAGES.map(s => ({ value: s, label: s || 'All Stages' }))}
         />
-        <select value={pipeline} onChange={e => setPipeline(e.target.value)} className="form-input">
+        <select value={pipeline} onChange={e => setPipeline(e.target.value)} className="form-input w-44! flex-none">
           {PIPELINES.map(p => <option key={p} value={p}>{p || 'All Pipelines'}</option>)}
         </select>
       </div>

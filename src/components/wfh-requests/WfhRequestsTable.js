@@ -135,7 +135,7 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
       ) : (
         <>
       <div className="flex flex-wrap items-center gap-3">
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="form-input">
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="form-input w-40! flex-none">
           {STATUSES.map(s => <option key={s} value={s}>{s || 'All Statuses'}</option>)}
         </select>
       </div>

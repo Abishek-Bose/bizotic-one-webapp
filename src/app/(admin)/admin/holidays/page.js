@@ -184,14 +184,14 @@ export default function HolidaysPage() {
             className="form-input w-full pl-9"
           />
         </div>
-        <select value={yearFilter} onChange={e => setYearFilter(e.target.value)} className="form-input">
+        <select value={yearFilter} onChange={e => setYearFilter(e.target.value)} className="form-input w-32! flex-none">
           <option value="">All Years</option>
           {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
-        <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)} className="form-input">
+        <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)} className="form-input w-40! flex-none">
           {TYPES.map(t => <option key={t} value={t}>{t ? TYPE_LABEL[t] : 'All Types'}</option>)}
         </select>
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="form-input">
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="form-input w-36! flex-none">
           <option value="">All Status</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>

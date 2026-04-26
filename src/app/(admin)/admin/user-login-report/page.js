@@ -173,7 +173,7 @@ export default function UserLoginReportPage() {
           <select
             value={resultFilter}
             onChange={e => setResultFilter(e.target.value)}
-            className="form-input"
+            className="form-input w-40! flex-none"
           >
             {RESULTS.map(r => <option key={r} value={r}>{r ? RESULT_LABEL[r] : 'All Results'}</option>)}
           </select>

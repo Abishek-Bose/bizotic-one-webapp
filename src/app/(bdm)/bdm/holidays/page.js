@@ -83,11 +83,11 @@ export default function EmployeeHolidaysPage() {
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
           <input placeholder="Search holiday..." value={search} onChange={e => setSearch(e.target.value)} className="form-input w-full pl-9" />
         </div>
-        <select value={yearFilter} onChange={e => setYearFilter(e.target.value)} className="form-input">
+        <select value={yearFilter} onChange={e => setYearFilter(e.target.value)} className="form-input w-32! flex-none">
           <option value="">All Years</option>
           {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
-        <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)} className="form-input">
+        <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)} className="form-input w-40! flex-none">
           {TYPES.map(t => <option key={t} value={t}>{t ? TYPE_LABEL[t] : 'All Types'}</option>)}
         </select>
       </div>
