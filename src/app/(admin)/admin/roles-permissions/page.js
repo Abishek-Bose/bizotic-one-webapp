@@ -98,6 +98,11 @@ export default function AdminRolesPermissionsPage() {
       } else {
         toast.success('Permissions updated')
         await loadList()
+        // Tell every open client (this admin's tabs included) to re-fetch
+        // /api/auth/me so the sidebar / page guards re-evaluate immediately.
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('permissions-updated'))
+        }
       }
     } catch {
       toast.error('Network error')

@@ -1,38 +1,19 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import ActiveMembers from './ActiveMembers'
 import AttendanceCheckIn from './AttendanceCheckIn'
 import { ToastProvider } from './Toast'
 import { SidebarProvider, useSidebar } from './SidebarContext'
+import { UserProvider, useUser } from './UserContext'
 import ThemeCustomizer from './ThemeCustomizer'
 import GlobalSearch from './GlobalSearch'
 import ReminderWatcher from './calendar/ReminderWatcher'
 
 function ShellInner({ role, children }) {
-  const [user, setUser] = useState(null)
+  const { user } = useUser()
   const { collapsed, hidden } = useSidebar()
-
-  const fetchUser = useCallback(() => {
-    fetch('/api/auth/me')
-      .then(res => res.json())
-      .then(data => setUser(data.user))
-      .catch(() => {})
-  }, [])
-
-  useEffect(() => {
-    fetchUser()
-  }, [fetchUser])
-
-  useEffect(() => {
-    function handleProfileUpdate() {
-      fetchUser()
-    }
-    window.addEventListener('profile-updated', handleProfileUpdate)
-    return () => window.removeEventListener('profile-updated', handleProfileUpdate)
-  }, [fetchUser])
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--background)' }}>
@@ -58,9 +39,11 @@ function ShellInner({ role, children }) {
 export default function DashboardShell({ role, children }) {
   return (
     <ToastProvider>
-      <SidebarProvider>
-        <ShellInner role={role}>{children}</ShellInner>
-      </SidebarProvider>
+      <UserProvider>
+        <SidebarProvider>
+          <ShellInner role={role}>{children}</ShellInner>
+        </SidebarProvider>
+      </UserProvider>
     </ToastProvider>
   )
 }

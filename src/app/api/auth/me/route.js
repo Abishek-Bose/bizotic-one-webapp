@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { getUserPermissions } from '@/lib/rbac'
 
 export async function GET() {
   try {
@@ -21,6 +22,11 @@ export async function GET() {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
+    // Inject the user's resolved permission set so client components can hide
+    // links/buttons without per-permission round trips. Server-side route
+    // handlers still call userHasPermission() — this is for UX only.
+    const permissions = await getUserPermissions(user)
+
     let pendingRequest = null
     try {
       pendingRequest = await prisma.profileRequest.findFirst({
@@ -31,7 +37,7 @@ export async function GET() {
       // ProfileRequest table may not exist yet
     }
 
-    return NextResponse.json({ user, pendingRequest: pendingRequest || null })
+    return NextResponse.json({ user: { ...user, permissions }, pendingRequest: pendingRequest || null })
   } catch (err) {
     console.error('[/api/auth/me] Error:', err?.message || err)
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

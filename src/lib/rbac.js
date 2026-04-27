@@ -1,86 +1,13 @@
 import prisma from './prisma'
+import {
+  PERMISSION_CATALOG,
+  ADMIN_ONLY_PERMISSIONS,
+  SYSTEM_ROLES,
+} from './permissions'
 
-/**
- * Catalog of all permissions in the system, grouped by module.
- * Each permission has a stable `key` used in code: `module.action`.
- * `defaults` — roles that get this permission on first seed.
- * `adminOnly: true` — blocks sub-admin from inheriting this permission.
- *   Use for sensitive ops only the primary admin should perform
- *   (e.g. role/permission management, deleting other admins).
- */
-export const PERMISSION_CATALOG = [
-  // Reports
-  { key: 'reports.submit',      label: 'Submit Reports',           module: 'Reports',     defaults: ['team_member', 'team_leader', 'bdm'] },
-  { key: 'reports.view_own',    label: 'View Own Reports',         module: 'Reports',     defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-  { key: 'reports.view_team',   label: 'View Team Reports',        module: 'Reports',     defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'reports.view_all',    label: 'View All Reports',         module: 'Reports',     defaults: ['bdm', 'admin'] },
-  { key: 'reports.review',      label: 'Review / Approve Reports', module: 'Reports',     defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'reports.comment',     label: 'Comment on Reports',       module: 'Reports',     defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-
-  // Attendance
-  { key: 'attendance.mark',     label: 'Mark Own Attendance',      module: 'Attendance',  defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-  { key: 'attendance.view_own', label: 'View Own Attendance',      module: 'Attendance',  defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-  { key: 'attendance.view_all', label: 'View All Attendance',      module: 'Attendance',  defaults: ['admin'] },
-  { key: 'attendance.edit',     label: 'Edit Attendance Records',  module: 'Attendance',  defaults: ['admin'] },
-
-  // Users
-  { key: 'users.view',          label: 'View Users',               module: 'Users',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'users.create',        label: 'Create Users',             module: 'Users',       defaults: ['admin'] },
-  { key: 'users.edit',          label: 'Edit Users',               module: 'Users',       defaults: ['admin'] },
-  { key: 'users.delete',        label: 'Delete Users',             module: 'Users',       defaults: ['admin'] },
-
-  // Deals
-  { key: 'deals.view',          label: 'View Deals',               module: 'Deals',       defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-  { key: 'deals.create',        label: 'Create Deals',             module: 'Deals',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'deals.edit',          label: 'Edit Deals',               module: 'Deals',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'deals.delete',        label: 'Delete Deals',             module: 'Deals',       defaults: ['bdm', 'admin'] },
-
-  // Leads
-  { key: 'leads.view',          label: 'View Leads',               module: 'Leads',       defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-  { key: 'leads.create',        label: 'Create Leads',             module: 'Leads',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'leads.edit',          label: 'Edit Leads',               module: 'Leads',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'leads.delete',        label: 'Delete Leads',             module: 'Leads',       defaults: ['bdm', 'admin'] },
-
-  // Clients
-  { key: 'clients.view',        label: 'View Clients',             module: 'Clients',     defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-  { key: 'clients.create',      label: 'Create Clients',           module: 'Clients',     defaults: ['bdm', 'admin'] },
-  { key: 'clients.edit',        label: 'Edit Clients',             module: 'Clients',     defaults: ['bdm', 'admin'] },
-  { key: 'clients.delete',      label: 'Delete Clients',           module: 'Clients',     defaults: ['admin'] },
-
-  // Tasks
-  { key: 'tasks.view',          label: 'View Tasks',               module: 'Tasks',       defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-  { key: 'tasks.create',        label: 'Create Tasks',             module: 'Tasks',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'tasks.edit',          label: 'Edit Tasks',               module: 'Tasks',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'tasks.assign',        label: 'Assign Tasks',             module: 'Tasks',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'tasks.delete',        label: 'Delete Tasks',             module: 'Tasks',       defaults: ['admin'] },
-
-  // Billing
-  { key: 'billing.view',        label: 'View Billing',             module: 'Billing',     defaults: ['bdm', 'admin'] },
-  { key: 'billing.create',      label: 'Create Invoices',          module: 'Billing',     defaults: ['bdm', 'admin'] },
-  { key: 'billing.edit',        label: 'Edit Invoices',            module: 'Billing',     defaults: ['admin'] },
-  { key: 'billing.delete',      label: 'Delete Invoices',          module: 'Billing',     defaults: ['admin'] },
-
-  // Roles & Permissions — primary admin only
-  { key: 'roles.view',          label: 'View Roles',               module: 'Roles',       defaults: ['admin'], adminOnly: true },
-  { key: 'roles.manage',        label: 'Manage Roles & Permissions', module: 'Roles',     defaults: ['admin'], adminOnly: true },
-
-  // Settings
-  { key: 'settings.view',       label: 'View Settings',            module: 'Settings',    defaults: ['admin'] },
-  { key: 'settings.edit',       label: 'Edit Settings',            module: 'Settings',    defaults: ['admin'] },
-]
-
-// Quick-access set of admin-only permission keys.
-export const ADMIN_ONLY_PERMISSIONS = new Set(
-  PERMISSION_CATALOG.filter(p => p.adminOnly).map(p => p.key)
-)
-
-export const SYSTEM_ROLES = [
-  { key: 'admin',       label: 'Admin',       description: 'Full system access' },
-  { key: 'sub-admin',   label: 'Sub-Admin',   description: 'Acts on behalf of admin when admin is unavailable' },
-  { key: 'bdm',         label: 'BDM',         description: 'Business Development Manager' },
-  { key: 'team_leader', label: 'Team Leader', description: 'Leads a team and reviews their work' },
-  { key: 'team_member', label: 'Team Member', description: 'Standard employee' },
-]
+// Re-export the client-safe constants so existing server-side imports keep
+// working. Source of truth lives in src/lib/permissions.js.
+export { PERMISSION_CATALOG, ADMIN_ONLY_PERMISSIONS, SYSTEM_ROLES }
 
 /**
  * Check if a user has a given permission key.
@@ -111,6 +38,35 @@ export async function userHasPermission(user, permissionKey) {
 
   if (!dbUser?.roleRef) return false
   return dbUser.roleRef.permissions.some(p => p.permission.key === permissionKey)
+}
+
+/**
+ * Resolve the full set of permission keys a user holds, as a string[]. Cheap
+ * bulk version of userHasPermission — used to inject `permissions` into the
+ * /api/auth/me response so the client can hide UI without per-permission
+ * round trips. Server still re-checks every protected route.
+ */
+export async function getUserPermissions(user) {
+  if (!user) return []
+  if (user.role === 'admin') {
+    return PERMISSION_CATALOG.map(p => p.key)
+  }
+  if (user.role === 'sub-admin') {
+    return PERMISSION_CATALOG.filter(p => !p.adminOnly).map(p => p.key)
+  }
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: {
+      roleRef: {
+        select: {
+          permissions: { select: { permission: { select: { key: true } } } },
+        },
+      },
+    },
+  })
+  if (!dbUser?.roleRef) return []
+  return dbUser.roleRef.permissions.map(p => p.permission.key)
 }
 
 /**

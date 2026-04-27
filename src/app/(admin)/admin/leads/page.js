@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Plus, Search } from 'lucide-react'
 import Pagination from '@/components/Pagination'
@@ -12,6 +13,7 @@ import RowActions from '@/components/RowActions'
 import FilterPills from '@/components/FilterPills'
 import SortableHeader from '@/components/SortableHeader'
 import InlineStatusSelect from '@/components/InlineStatusSelect'
+import { useHasPermission, useUser } from '@/components/UserContext'
 
 const EXPORT_COLUMNS = [
   { label: 'Name', accessor: l => l.name || '' },
@@ -43,6 +45,15 @@ export default function LeadsListPage() {
   const [totalPages, setTotalPages] = useState(1)
   const [sort, setSort] = useState({ field: '', dir: '' })
   const toast = useToast()
+  const router = useRouter()
+  const { user, loading: userLoading } = useUser()
+  const can = useHasPermission()
+
+  useEffect(() => {
+    if (!userLoading && user && !can('leads.view')) {
+      router.replace('/unauthorized')
+    }
+  }, [userLoading, user, can, router])
 
   async function fetchLeads() {
     setLoading(true)
@@ -78,9 +89,11 @@ export default function LeadsListPage() {
     <div className="space-y-6">
       <PageHeader breadcrumb={['Home', 'CRM', 'Leads']} title="Leads" count={leads.length}>
         <ExportButton columns={EXPORT_COLUMNS} rows={leads} filename="leads" title="Leads Report" />
-        <Link href="/admin/leads/new" className="flex items-center gap-2 btn btn-primary">
-          <Plus size={16} /> Create Lead
-        </Link>
+        {can('leads.create') && (
+          <Link href="/admin/leads/new" className="flex items-center gap-2 btn btn-primary">
+            <Plus size={16} /> Create Lead
+          </Link>
+        )}
       </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -161,7 +174,7 @@ export default function LeadsListPage() {
                     <td className="px-4 py-3 text-right">
                       <RowActions
                         onView={() => { window.location.href = `/admin/leads/${l.id}` }}
-                        onDelete={() => handleDelete(l.id)}
+                        onDelete={can('leads.delete') ? () => handleDelete(l.id) : undefined}
                       />
                     </td>
                   </tr>

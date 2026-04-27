@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Plus, Search } from 'lucide-react'
 import Pagination from '@/components/Pagination'
@@ -12,6 +13,7 @@ import RowActions from '@/components/RowActions'
 import FilterPills from '@/components/FilterPills'
 import SortableHeader from '@/components/SortableHeader'
 import InlineStatusSelect from '@/components/InlineStatusSelect'
+import { useHasPermission, useUser } from '@/components/UserContext'
 
 const EXPORT_COLUMNS = [
   { label: 'Name', accessor: d => d.name || '' },
@@ -50,6 +52,16 @@ export default function DealsListPage() {
   const [totalPages, setTotalPages] = useState(1)
   const [sort, setSort] = useState({ field: '', dir: '' })
   const toast = useToast()
+  const router = useRouter()
+  const { user, loading: userLoading } = useUser()
+  const can = useHasPermission()
+
+  // Page-level guard — bookmarked URL kicks unauthorised users out.
+  useEffect(() => {
+    if (!userLoading && user && !can('deals.view')) {
+      router.replace('/unauthorized')
+    }
+  }, [userLoading, user, can, router])
 
   async function fetchDeals() {
     setLoading(true)
@@ -86,9 +98,11 @@ export default function DealsListPage() {
     <div className="space-y-6">
       <PageHeader breadcrumb={['Home', 'CRM', 'Deals']} title="Deals" count={deals.length}>
         <ExportButton columns={EXPORT_COLUMNS} rows={deals} filename="deals" title="Deals Report" />
-        <Link href="/admin/deals/new" className="flex items-center gap-2 btn btn-primary">
-          <Plus size={16} /> Create Deal
-        </Link>
+        {can('deals.create') && (
+          <Link href="/admin/deals/new" className="flex items-center gap-2 btn btn-primary">
+            <Plus size={16} /> Create Deal
+          </Link>
+        )}
       </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -176,7 +190,7 @@ export default function DealsListPage() {
                     <td className="px-4 py-3 text-right">
                       <RowActions
                         onView={() => { window.location.href = `/admin/deals/${d.id}` }}
-                        onDelete={() => handleDelete(d.id)}
+                        onDelete={can('deals.delete') ? () => handleDelete(d.id) : undefined}
                       />
                     </td>
                   </tr>

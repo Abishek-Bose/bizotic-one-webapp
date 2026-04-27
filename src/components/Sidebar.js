@@ -10,8 +10,35 @@ import {
   Briefcase, UserPlus, CalendarOff, MapPin, Home, Plus, Minus,
   Calculator, Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
 } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useSidebar } from './SidebarContext'
+import { useHasPermission } from './UserContext'
+
+/**
+ * Recursively drop links the current user can't access. A link is dropped if
+ * it has a `permission` key that the user doesn't hold; a child-bearing link
+ * whose own permission passes is kept, but its `children` are filtered the
+ * same way and the link is dropped if every child got filtered out.
+ *
+ * Sections with no remaining links are dropped too — this avoids empty
+ * "ACCOUNTING TASKS" headers when a user has no GST permissions, etc.
+ */
+function filterSectionsByPermission(sections, can) {
+  const filterLink = (link) => {
+    if (link.permission && !can(link.permission)) return null
+    if (Array.isArray(link.children)) {
+      const kept = link.children.map(filterLink).filter(Boolean)
+      // If the parent itself has no own permission and ALL children were
+      // filtered out, drop the parent — there's nothing to navigate to.
+      if (kept.length === 0 && !link.permission) return null
+      return { ...link, children: kept }
+    }
+    return link
+  }
+  return sections
+    .map(s => ({ ...s, links: s.links.map(filterLink).filter(Boolean) }))
+    .filter(s => s.links.length > 0)
+}
 
 // ── Navigation definitions per role ──
 
@@ -23,8 +50,8 @@ const adminSections = [
         { href: '/admin/dashboard', label: 'Dashboard' },
         { href: '/admin/dashboard/sales-overview', label: 'Sales Overview' },
         { href: '/admin/dashboard/executive', label: 'Executive Dashboard' },
-        { href: '/admin/dashboard/deals', label: 'Deals Dashboard' },
-        { href: '/admin/dashboard/leads', label: 'Leads Dashboard' },
+        { href: '/admin/dashboard/deals', label: 'Deals Dashboard', permission: 'deals.view' },
+        { href: '/admin/dashboard/leads', label: 'Leads Dashboard', permission: 'leads.view' },
         { href: '/admin/dashboard/project', label: 'Project Dashboard' },
         { href: '/admin/dashboard/revenue-summary', label: 'Revenue Summary' },
         { href: '/admin/dashboard/growth', label: 'Growth Dashboard' },
@@ -35,8 +62,8 @@ const adminSections = [
     label: 'CRM',
     links: [
       { href: '/admin/clients', label: 'Clients', icon: Building2 },
-      { href: '/admin/deals', label: 'Deals', icon: Briefcase },
-      { href: '/admin/leads', label: 'Leads', icon: UserPlus },
+      { href: '/admin/deals', label: 'Deals', icon: Briefcase, permission: 'deals.view' },
+      { href: '/admin/leads', label: 'Leads', icon: UserPlus, permission: 'leads.view' },
       { href: '/admin/tasks', label: 'Tasks', icon: ListTodo },
       { href: '/admin/calendar', label: 'Calendar', icon: Calendar },
       { href: '/admin/users', label: 'User & Team', icon: UsersRound, children: [
@@ -750,7 +777,14 @@ const COUNT_KEY_MAP = {
 
 export default function Sidebar({ role }) {
   const pathname = usePathname()
-  const sections = sectionsByRole[role] || []
+  const can = useHasPermission()
+  const baseSections = sectionsByRole[role] || []
+  // Re-derive whenever the user's permission set changes (UserContext refreshes
+  // on the `permissions-updated` event after admin saves the role page).
+  const sections = useMemo(
+    () => filterSectionsByPermission(baseSections, can),
+    [baseSections, can],
+  )
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isHovering, setIsHovering] = useState(false)
   const [badgeCounts, setBadgeCounts] = useState({})
