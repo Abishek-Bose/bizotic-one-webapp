@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, CheckCircle2, XCircle, Ban } from 'lucide-react'
+import { Plus, CheckCircle2, XCircle, Ban, Users, X } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import WfhRequestApplyModal from './WfhRequestApplyModal'
@@ -37,6 +37,11 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
   const [decisionFor, setDecisionFor] = useState(null)
   const [decisionNote, setDecisionNote] = useState('')
   const [tab, setTab] = useState('requests') // 'requests' | 'today'
+  const [showGrantAll, setShowGrantAll] = useState(false)
+  const [grantStart, setGrantStart] = useState('')
+  const [grantEnd, setGrantEnd] = useState('')
+  const [grantReason, setGrantReason] = useState('')
+  const [grantLoading, setGrantLoading] = useState(false)
   const toast = useToast()
 
   const isAdmin = mode === 'admin'
@@ -79,6 +84,54 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
     setDecisionNote('')
   }
 
+  function openGrantAll() {
+    // Default to today → today (single office-wide WFH day) so a quick grant
+    // is one click + Submit.
+    const today = new Date().toISOString().slice(0, 10)
+    setGrantStart(today)
+    setGrantEnd(today)
+    setGrantReason('')
+    setShowGrantAll(true)
+  }
+
+  async function submitGrantAll(e) {
+    e.preventDefault()
+    if (!grantStart || !grantEnd) { toast.error('Pick start and end dates'); return }
+    if (new Date(grantEnd) < new Date(grantStart)) {
+      toast.error('End date cannot be before start date'); return
+    }
+    setGrantLoading(true)
+    try {
+      const res = await fetch('/api/wfh-requests/grant-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          startDate: grantStart,
+          endDate: grantEnd,
+          reason: grantReason || undefined,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to grant WFH')
+        return
+      }
+      const created = data.created || 0
+      const skipped = data.skipped || 0
+      toast.success(
+        skipped > 0
+          ? `Created ${created} WFH ${created === 1 ? 'entry' : 'entries'}, skipped ${skipped} (already had requests)`
+          : `Created ${created} WFH ${created === 1 ? 'entry' : 'entries'} for everyone`
+      )
+      setShowGrantAll(false)
+      fetchRequests()
+    } catch {
+      toast.error('Network error')
+    } finally {
+      setGrantLoading(false)
+    }
+  }
+
   async function submitDecision() {
     if (!decisionFor) return
     const res = await fetch(`/api/wfh-requests/${decisionFor.request.id}`, {
@@ -100,6 +153,15 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
   return (
     <div className="space-y-6">
       <PageHeader breadcrumb={['Home', 'HR', 'WFH Requests']} title={title}>
+        {isAdmin && (
+          <button
+            onClick={openGrantAll}
+            className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+            title="Create approved WFH entries for every active employee"
+          >
+            <Users size={15} /> Grant WFH to All
+          </button>
+        )}
         {!isAdmin && (
           <button onClick={() => setShowApply(true)} className="flex items-center gap-2 btn btn-primary">
             <Plus size={16} /> Request WFH
@@ -245,6 +307,77 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
         onClose={() => setShowApply(false)}
         onSaved={() => { fetchRequests(); toast.success('WFH request submitted') }}
       />
+
+      {showGrantAll && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form onSubmit={submitGrantAll} className="card w-full max-w-md">
+            <div className="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-3">
+              <h2 className="text-base font-bold text-[var(--foreground)] flex items-center gap-2">
+                <Users size={16} /> Grant WFH to All Employees
+              </h2>
+              <button type="button" onClick={() => setShowGrantAll(false)} className="rounded p-1 text-[var(--gray-500)] hover:bg-[var(--background)]">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-4 p-5">
+              <p className="text-xs text-[var(--gray-500)]">
+                Creates an <strong className="text-[var(--foreground)]">APPROVED</strong> WFH entry for every active employee
+                in the date range below. Anyone who already has a pending or approved
+                request that overlaps will be skipped.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">From *</label>
+                  <input
+                    type="date"
+                    required
+                    value={grantStart}
+                    onChange={e => setGrantStart(e.target.value)}
+                    className="form-input w-full"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">To *</label>
+                  <input
+                    type="date"
+                    required
+                    value={grantEnd}
+                    onChange={e => setGrantEnd(e.target.value)}
+                    className="form-input w-full"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Reason (optional)</label>
+                <input
+                  type="text"
+                  value={grantReason}
+                  onChange={e => setGrantReason(e.target.value)}
+                  placeholder="e.g. Office closure, Monsoon, Power outage…"
+                  className="form-input w-full"
+                />
+                <p className="mt-1 text-[11px] text-[var(--gray-500)]">Default: &ldquo;Office-wide WFH&rdquo;</p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-[var(--card-border)] p-4">
+              <button
+                type="button"
+                onClick={() => setShowGrantAll(false)}
+                className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={grantLoading}
+                className="btn btn-primary disabled:opacity-50"
+              >
+                {grantLoading ? 'Granting…' : 'Grant WFH to All'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {decisionFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
