@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
 import { sendTaskAssignedEmail } from '@/lib/email'
 import { createNotification } from '@/lib/notifications'
@@ -11,6 +12,9 @@ export async function GET(req) {
     const user = await getAuthUser()
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+    if (!(await userHasPermission(user, 'tasks.view'))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(req.url)
@@ -86,7 +90,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
+    if (!(await userHasPermission(user, 'tasks.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

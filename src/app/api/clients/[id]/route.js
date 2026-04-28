@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
+import { userHasPermission } from '@/lib/rbac'
 // GET /api/clients/[id] â€” Get single client (Admin, BDM)
 export async function GET(req, { params }) {
   try {
@@ -10,7 +10,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
+    if (!(await userHasPermission(user, 'clients.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -76,7 +76,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!isAdmin(user)) {
+    if (!(await userHasPermission(user, 'clients.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -143,7 +143,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!isAdmin(user)) {
+    if (!(await userHasPermission(user, 'clients.delete'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

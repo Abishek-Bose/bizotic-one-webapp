@@ -144,7 +144,7 @@ export default function LeadsDashboardPage() {
             { key: 'assignedTo', label: 'Assigned To', render: r => r.assignedTo?.name || '—' },
           ]}
           rows={recentLeads}
-          emptyMessage="No leads yet — create one in /admin/leads/new"
+          emptyMessage="No leads yet — create one in /app/leads/new"
         />
       }
     />

@@ -21,7 +21,7 @@ export default function EditLeadPage() {
       const res = await fetch(`/api/leads/${id}`)
       const d = await res.json()
       if (d.lead) setLead(d.lead)
-      else router.replace('/admin/leads')
+      else router.replace('/app/leads')
     } finally {
       setLoading(false)
     }
@@ -44,7 +44,7 @@ export default function EditLeadPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader
-          breadcrumb={['Home', { label: 'Leads', href: '/admin/leads' }, lead.name]}
+          breadcrumb={['Home', { label: 'Leads', href: '/app/leads' }, lead.name]}
           title="Edit Lead"
         />
         {lead.status === 'CONVERTED' && lead.convertedToClient ? (

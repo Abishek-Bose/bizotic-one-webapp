@@ -166,7 +166,7 @@ export default function DealsDashboardPage() {
             { key: 'client', label: 'Client', render: r => r.client?.clientName || '—' },
           ]}
           rows={recentDeals}
-          emptyMessage="No deals yet — create one in /admin/deals/new"
+          emptyMessage="No deals yet — create one in /app/deals/new"
         />
       }
     />

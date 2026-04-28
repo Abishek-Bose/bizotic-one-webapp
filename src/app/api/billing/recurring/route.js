@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
+import { userHasPermission } from '@/lib/rbac'
 // GET /api/billing/recurring — List recurring invoice schedules
 export async function GET(req) {
   try {
@@ -10,7 +10,7 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!isAdmin(user)) {
+    if (!(await userHasPermission(user, 'billing.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -50,7 +50,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!isAdmin(user)) {
+    if (!(await userHasPermission(user, 'billing.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -106,7 +106,7 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!isAdmin(user)) {
+    if (!(await userHasPermission(user, 'billing.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

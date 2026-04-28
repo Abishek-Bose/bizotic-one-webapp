@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
 // GET /api/tasks/[id] â€” Get single task with files
 export async function GET(req, { params }) {
@@ -30,15 +31,19 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
 
-    // Role-based access check
-    const hasAccess =
+    // Permission gate (admin grants tasks.view via Roles & Permissions UI),
+    // followed by ownership scoping so a BDM/leader/member only sees their
+    // own tasks even with the permission.
+    if (!(await userHasPermission(user, 'tasks.view'))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    const ownsTask =
       isAdmin(user) ||
       (user.role === 'bdm' && task.assignedById === user.id) ||
       (user.role === 'team_leader' && task.teamLeaderId === user.id) ||
       (user.role === 'team_member' && task.teamLeaderId === user.id)
-
-    if (!hasAccess) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    if (!ownsTask) {
+      return NextResponse.json({ error: 'This task is not assigned to you' }, { status: 403 })
     }
 
     return NextResponse.json({ task })
@@ -55,7 +60,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
+    if (!(await userHasPermission(user, 'tasks.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
-// PUT /api/attendance/[id] — Admin can edit attendance records
+import { userHasPermission } from '@/lib/rbac'
+// PUT /api/attendance/[id] — Edit attendance records (gated by attendance.edit)
 export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -10,7 +10,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!isAdmin(user)) {
+    if (!(await userHasPermission(user, 'attendance.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

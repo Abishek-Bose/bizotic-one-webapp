@@ -52,7 +52,7 @@ export default function GstDetailsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        breadcrumb={['Home', { label: 'Clients', href: '/admin/clients' }, 'Client GST Details']}
+        breadcrumb={['Home', { label: 'Clients', href: '/app/clients' }, 'Client GST Details']}
         title="Client GST Details"
       />
 

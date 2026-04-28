@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
-// GET /api/clients — List all clients (Admin, BDM)
+import { userHasPermission } from '@/lib/rbac'
+// GET /api/clients — List with role-aware scoping (BDM sees only their own).
 export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+    if (!(await userHasPermission(user, 'clients.view'))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(req.url)
@@ -85,7 +88,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!isAdmin(user) && user.role !== 'bdm') {
+    if (!(await userHasPermission(user, 'clients.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

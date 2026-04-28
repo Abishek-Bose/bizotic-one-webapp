@@ -33,7 +33,31 @@ export async function proxy(request) {
     return NextResponse.next()
   }
 
-  // Protected routes
+  // Backward-compat redirects: features that used to live under /admin/* are
+  // now in the role-shared /app/* space. Any user (including admin) gets
+  // bounced to the new URL — saves bookmarks and old internal links.
+  const SHARED_REDIRECTS = [
+    { from: '/admin/deals', to: '/app/deals' },
+    { from: '/admin/leads', to: '/app/leads' },
+    { from: '/admin/clients', to: '/app/clients' },
+    { from: '/bdm/clients', to: '/app/clients' },
+  ]
+  for (const { from, to } of SHARED_REDIRECTS) {
+    if (pathname === from || pathname.startsWith(from + '/')) {
+      return NextResponse.redirect(new URL(pathname.replace(from, to) + request.nextUrl.search, request.url))
+    }
+  }
+
+  // /app/* — role-agnostic, only requires authentication. Per-route
+  // permission checks happen server-side via userHasPermission().
+  if (pathname.startsWith('/app/') || pathname === '/app') {
+    if (!token) return NextResponse.redirect(new URL('/login', request.url))
+    const decoded = await verifyTokenEdge(token)
+    if (!decoded) return NextResponse.redirect(new URL('/login', request.url))
+    return NextResponse.next()
+  }
+
+  // Role-locked URL prefixes — kept for features that haven't moved to /app yet.
   const isProtected = ['/admin', '/bdm', '/leader', '/member'].some(r =>
     pathname.startsWith(r)
   )
@@ -69,5 +93,5 @@ function getDashboard(role) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/bdm/:path*', '/leader/:path*', '/member/:path*', '/login']
+  matcher: ['/admin/:path*', '/bdm/:path*', '/leader/:path*', '/member/:path*', '/app/:path*', '/login']
 }

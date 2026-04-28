@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
+import { userHasPermission } from '@/lib/rbac'
 import { createNotification } from '@/lib/notifications'
 
 // GET /api/billing/[id] â€” Get single invoice
@@ -12,7 +12,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
+    if (!(await userHasPermission(user, 'billing.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -53,7 +53,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!isAdmin(user)) {
+    if (!(await userHasPermission(user, 'billing.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

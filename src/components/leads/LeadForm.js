@@ -50,7 +50,7 @@ export default function LeadForm({ initial, leadId }) {
         return
       }
       toast.success(leadId ? 'Lead updated' : 'Lead created')
-      router.push(`/admin/leads/${data.lead.id}`)
+      router.push(`/app/leads/${data.lead.id}`)
       router.refresh()
     } catch {
       setError('Network error')
@@ -149,7 +149,7 @@ export default function LeadForm({ initial, leadId }) {
       <div className="flex justify-end gap-2 border-t border-[var(--card-border)] pt-4">
         <button
           type="button"
-          onClick={() => router.push('/admin/leads')}
+          onClick={() => router.push('/app/leads')}
           className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
         >
           Cancel

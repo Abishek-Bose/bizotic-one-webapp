@@ -90,7 +90,7 @@ export default function LeadsListPage() {
       <PageHeader breadcrumb={['Home', 'CRM', 'Leads']} title="Leads" count={leads.length}>
         <ExportButton columns={EXPORT_COLUMNS} rows={leads} filename="leads" title="Leads Report" />
         {can('leads.create') && (
-          <Link href="/admin/leads/new" className="flex items-center gap-2 btn btn-primary">
+          <Link href="/app/leads/new" className="flex items-center gap-2 btn btn-primary">
             <Plus size={16} /> Create Lead
           </Link>
         )}
@@ -173,7 +173,7 @@ export default function LeadsListPage() {
                     <td className="px-4 py-3 text-[var(--gray-500)]">{l.assignedTo?.name || '—'}</td>
                     <td className="px-4 py-3 text-right">
                       <RowActions
-                        onView={() => { window.location.href = `/admin/leads/${l.id}` }}
+                        onView={() => { window.location.href = `/app/leads/${l.id}` }}
                         onDelete={can('leads.delete') ? () => handleDelete(l.id) : undefined}
                       />
                     </td>

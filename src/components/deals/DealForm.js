@@ -55,7 +55,7 @@ export default function DealForm({ initial, dealId }) {
         return
       }
       toast.success(dealId ? 'Deal updated' : 'Deal created')
-      router.push(`/admin/deals/${data.deal.id}`)
+      router.push(`/app/deals/${data.deal.id}`)
       router.refresh()
     } catch {
       setError('Network error')
@@ -184,7 +184,7 @@ export default function DealForm({ initial, dealId }) {
       <div className="flex justify-end gap-2 border-t border-[var(--card-border)] pt-4">
         <button
           type="button"
-          onClick={() => router.push('/admin/deals')}
+          onClick={() => router.push('/app/deals')}
           className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
         >
           Cancel

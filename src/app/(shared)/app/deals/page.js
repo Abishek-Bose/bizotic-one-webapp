@@ -99,7 +99,7 @@ export default function DealsListPage() {
       <PageHeader breadcrumb={['Home', 'CRM', 'Deals']} title="Deals" count={deals.length}>
         <ExportButton columns={EXPORT_COLUMNS} rows={deals} filename="deals" title="Deals Report" />
         {can('deals.create') && (
-          <Link href="/admin/deals/new" className="flex items-center gap-2 btn btn-primary">
+          <Link href="/app/deals/new" className="flex items-center gap-2 btn btn-primary">
             <Plus size={16} /> Create Deal
           </Link>
         )}
@@ -189,7 +189,7 @@ export default function DealsListPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <RowActions
-                        onView={() => { window.location.href = `/admin/deals/${d.id}` }}
+                        onView={() => { window.location.href = `/app/deals/${d.id}` }}
                         onDelete={can('deals.delete') ? () => handleDelete(d.id) : undefined}
                       />
                     </td>

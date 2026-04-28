@@ -61,10 +61,10 @@ const adminSections = [
   {
     label: 'CRM',
     links: [
-      { href: '/admin/clients', label: 'Clients', icon: Building2 },
-      { href: '/admin/deals', label: 'Deals', icon: Briefcase, permission: 'deals.view' },
-      { href: '/admin/leads', label: 'Leads', icon: UserPlus, permission: 'leads.view' },
-      { href: '/admin/tasks', label: 'Tasks', icon: ListTodo },
+      { href: '/app/clients', label: 'Clients', icon: Building2, permission: 'clients.view' },
+      { href: '/app/deals', label: 'Deals', icon: Briefcase, permission: 'deals.view' },
+      { href: '/app/leads', label: 'Leads', icon: UserPlus, permission: 'leads.view' },
+      { href: '/admin/tasks', label: 'Tasks', icon: ListTodo, permission: 'tasks.view' },
       { href: '/admin/calendar', label: 'Calendar', icon: Calendar },
       { href: '/admin/users', label: 'User & Team', icon: UsersRound, children: [
         { href: '/admin/users', label: 'Users' },
@@ -129,7 +129,7 @@ const adminSections = [
   {
     label: 'FINANCE',
     links: [
-      { href: '/admin/billing', label: 'Billing', icon: Receipt },
+      { href: '/admin/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' },
       { href: '/admin/items', label: 'Items', icon: Package },
       { href: '/admin/expenses', label: 'Expenses', icon: Wallet },
     ],
@@ -137,7 +137,7 @@ const adminSections = [
   {
     label: 'HR',
     links: [
-      { href: '/admin/attendance', label: 'Attendance', icon: CalendarCheck },
+      { href: '/admin/attendance', label: 'Attendance', icon: CalendarCheck, permission: 'attendance.view_own' },
       { href: '/admin/time-logs', label: 'Time Logs', icon: Clock },
       { href: '/admin/leave-requests', label: 'Leave Requests', icon: CalendarOff },
       { href: '/admin/wfh-requests', label: 'WFH Requests', icon: Home },
@@ -150,7 +150,7 @@ const adminSections = [
     links: [
       { href: '/admin/roles-permissions', label: 'Roles & Permissions', icon: Settings },
       { href: '/admin/departments', label: 'Departments', icon: Building2 },
-      { href: '/admin/reports', label: 'Reports', icon: FileText },
+      { href: '/admin/reports', label: 'Reports', icon: FileText, permission: 'reports.view_own' },
       { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
       { href: '/admin/notifications', label: 'Notifications', icon: Bell },
       { href: '/admin/chat', label: 'Chat', icon: MessageCircle },
@@ -166,8 +166,10 @@ const bdmSections = [
   {
     label: 'CRM',
     links: [
-      { href: '/bdm/tasks', label: 'Tasks', icon: ListTodo },
-      { href: '/bdm/clients', label: 'Clients', icon: Building2 },
+      { href: '/bdm/tasks', label: 'Tasks', icon: ListTodo, permission: 'tasks.view' },
+      { href: '/app/clients', label: 'Clients', icon: Building2, permission: 'clients.view' },
+      { href: '/app/deals', label: 'Deals', icon: Briefcase, permission: 'deals.view' },
+      { href: '/app/leads', label: 'Leads', icon: UserPlus, permission: 'leads.view' },
       { href: '/bdm/calendar', label: 'Calendar', icon: Calendar },
     ],
   },
@@ -226,7 +228,7 @@ const bdmSections = [
   {
     label: 'FINANCE',
     links: [
-      { href: '/bdm/billing', label: 'Billing', icon: Receipt },
+      { href: '/bdm/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' },
       { href: '/bdm/items', label: 'Items', icon: Package },
       { href: '/bdm/expenses', label: 'Expenses', icon: Wallet },
     ],
@@ -234,7 +236,7 @@ const bdmSections = [
   {
     label: 'HR',
     links: [
-      { href: '/bdm/attendance', label: 'Attendance', icon: CalendarCheck },
+      { href: '/bdm/attendance', label: 'Attendance', icon: CalendarCheck, permission: 'attendance.view_own' },
       { href: '/bdm/leave-requests', label: 'Leave Request', icon: CalendarOff },
       { href: '/bdm/wfh-requests', label: 'WFH Request', icon: Home },
       { href: '/bdm/holidays', label: 'Holidays', icon: Calendar },
@@ -243,7 +245,7 @@ const bdmSections = [
   {
     label: 'SYSTEM',
     links: [
-      { href: '/bdm/reports', label: 'Reports', icon: FileText },
+      { href: '/bdm/reports', label: 'Reports', icon: FileText, permission: 'reports.view_own' },
       { href: '/bdm/notifications', label: 'Notifications', icon: Bell },
       { href: '/bdm/chat', label: 'Chat', icon: MessageCircle },
       { href: '/bdm/profile', label: 'Profile', icon: UserCircle },
@@ -256,7 +258,10 @@ const leaderSections = [
   {
     label: 'CRM',
     links: [
-      { href: '/leader/tasks', label: 'Tasks', icon: ListTodo },
+      { href: '/leader/tasks', label: 'Tasks', icon: ListTodo, permission: 'tasks.view' },
+      { href: '/app/clients', label: 'Clients', icon: Building2, permission: 'clients.view' },
+      { href: '/app/deals', label: 'Deals', icon: Briefcase, permission: 'deals.view' },
+      { href: '/app/leads', label: 'Leads', icon: UserPlus, permission: 'leads.view' },
       { href: '/leader/calendar', label: 'Calendar', icon: Calendar },
       { href: '/leader/team', label: 'My Team', icon: UsersRound },
     ],
@@ -313,11 +318,11 @@ const leaderSections = [
       { href: '/leader/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
     ],
   },
-  { label: 'FINANCE', links: [{ href: '/leader/billing', label: 'Billing', icon: Receipt }] },
+  { label: 'FINANCE', links: [{ href: '/leader/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' }] },
   {
     label: 'HR',
     links: [
-      { href: '/leader/attendance', label: 'Attendance', icon: CalendarCheck },
+      { href: '/leader/attendance', label: 'Attendance', icon: CalendarCheck, permission: 'attendance.view_own' },
       { href: '/leader/leave-requests', label: 'Leave Request', icon: CalendarOff },
       { href: '/leader/wfh-requests', label: 'WFH Request', icon: Home },
       { href: '/leader/holidays', label: 'Holidays', icon: Calendar },
@@ -326,7 +331,7 @@ const leaderSections = [
   {
     label: 'SYSTEM',
     links: [
-      { href: '/leader/reports', label: 'Reports', icon: FileText },
+      { href: '/leader/reports', label: 'Reports', icon: FileText, permission: 'reports.view_own' },
       { href: '/leader/notifications', label: 'Notifications', icon: Bell },
       { href: '/leader/chat', label: 'Chat', icon: MessageCircle },
       { href: '/leader/profile', label: 'Profile', icon: UserCircle },
@@ -339,7 +344,10 @@ const memberSections = [
   {
     label: 'CRM',
     links: [
-      { href: '/member/tasks', label: 'Tasks', icon: ListTodo },
+      { href: '/member/tasks', label: 'Tasks', icon: ListTodo, permission: 'tasks.view' },
+      { href: '/app/clients', label: 'Clients', icon: Building2, permission: 'clients.view' },
+      { href: '/app/deals', label: 'Deals', icon: Briefcase, permission: 'deals.view' },
+      { href: '/app/leads', label: 'Leads', icon: UserPlus, permission: 'leads.view' },
       { href: '/member/calendar', label: 'Calendar', icon: Calendar },
       { href: '/member/team', label: 'My Team', icon: UsersRound },
     ],
@@ -396,11 +404,11 @@ const memberSections = [
       { href: '/member/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
     ],
   },
-  { label: 'FINANCE', links: [{ href: '/member/billing', label: 'Billing', icon: Receipt }] },
+  { label: 'FINANCE', links: [{ href: '/member/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' }] },
   {
     label: 'HR',
     links: [
-      { href: '/member/attendance', label: 'Attendance', icon: CalendarCheck },
+      { href: '/member/attendance', label: 'Attendance', icon: CalendarCheck, permission: 'attendance.view_own' },
       { href: '/member/leave-requests', label: 'Leave Request', icon: CalendarOff },
       { href: '/member/wfh-requests', label: 'WFH Request', icon: Home },
       { href: '/member/holidays', label: 'Holidays', icon: Calendar },
@@ -409,7 +417,7 @@ const memberSections = [
   {
     label: 'SYSTEM',
     links: [
-      { href: '/member/reports', label: 'Reports', icon: FileText },
+      { href: '/member/reports', label: 'Reports', icon: FileText, permission: 'reports.view_own' },
       { href: '/member/notifications', label: 'Notifications', icon: Bell },
       { href: '/member/chat', label: 'Chat', icon: MessageCircle },
       { href: '/member/profile', label: 'Profile', icon: UserCircle },

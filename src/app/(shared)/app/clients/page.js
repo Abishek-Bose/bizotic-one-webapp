@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Plus, Pencil, Trash2, Search, Users, Phone, Mail, MapPin, IndianRupee, FileText, ArrowDownUp } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
@@ -9,6 +10,7 @@ import ExportButton from '@/components/ExportButton'
 import ExcelImportExport from '@/components/ExcelImportExport'
 import PageHeader from '@/components/PageHeader'
 import AddClientForm from '@/components/billing/AddClientForm'
+import { useHasPermission, useUser } from '@/components/UserContext'
 
 const EXPORT_COLUMNS = [
   { label: 'Client Name', accessor: c => c.clientName },
@@ -38,6 +40,15 @@ export default function AdminClientsPage() {
   const [bdms, setBdms] = useState([])
 
   const toast = useToast()
+  const router = useRouter()
+  const { user, loading: userLoading } = useUser()
+  const can = useHasPermission()
+
+  useEffect(() => {
+    if (!userLoading && user && !can('clients.view')) {
+      router.replace('/unauthorized')
+    }
+  }, [userLoading, user, can, router])
 
   async function fetchClients() {
     const params = new URLSearchParams()
@@ -179,19 +190,23 @@ export default function AdminClientsPage() {
     <div className="space-y-4">
       {/* Header */}
       <PageHeader breadcrumb={['Home', 'CRM', 'Clients']} title="Parties" count={clients.length}>
-        <ExcelImportExport
-          exportUrl="/api/clients/export"
-          importUrl="/api/clients/import"
-          label="Parties"
-          onImported={fetchClients}
-        />
+        {can('clients.create') && can('clients.edit') && (
+          <ExcelImportExport
+            exportUrl="/api/clients/export"
+            importUrl="/api/clients/import"
+            label="Parties"
+            onImported={fetchClients}
+          />
+        )}
         <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="clients" title="Clients Report" />
-        <button
-          onClick={handleAddParty}
-          className="flex items-center gap-2 btn btn-primary"
-        >
-          <Plus size={16} /> Add Party
-        </button>
+        {can('clients.create') && (
+          <button
+            onClick={handleAddParty}
+            className="flex items-center gap-2 btn btn-primary"
+          >
+            <Plus size={16} /> Add Party
+          </button>
+        )}
       </PageHeader>
 
       {/* Master-Detail Layout */}
@@ -283,6 +298,7 @@ export default function AdminClientsPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
+                    {can('clients.edit') && (
                     <button
                       onClick={handleEditParty}
                       className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
@@ -290,6 +306,8 @@ export default function AdminClientsPage() {
                     >
                       <Pencil size={16} />
                     </button>
+                    )}
+                    {can('clients.delete') && (
                     <button
                       onClick={() => handleDelete(clientDetail)}
                       className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400"
@@ -297,6 +315,7 @@ export default function AdminClientsPage() {
                     >
                       <Trash2 size={16} />
                     </button>
+                    )}
                   </div>
                 </div>
               </div>

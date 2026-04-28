@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { userHasPermission } from '@/lib/rbac'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
 import { createNotification } from '@/lib/notifications'
 
@@ -37,7 +38,12 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!ALLOWED_ROLES.includes(user.role)) {
+    // Anyone with at least one of the report view permissions can hit this
+    // endpoint; the existing role-based scoping below decides which rows
+    // they actually see (own / team / all).
+    if (!(await userHasPermission(user, 'reports.view_own')) &&
+        !(await userHasPermission(user, 'reports.view_team')) &&
+        !(await userHasPermission(user, 'reports.view_all'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -97,7 +103,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!SUBMIT_ROLES.includes(user.role)) {
+    if (!(await userHasPermission(user, 'reports.submit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

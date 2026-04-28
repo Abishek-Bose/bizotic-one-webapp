@@ -1,19 +1,17 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
+import { userHasPermission } from '@/lib/rbac'
 // GET /api/attendance/today-summary
-// Admin-only KPI snapshot for the attendance page header tiles.
-//   totalEmployees  — active, non-deleted users
-//   presentToday    — attendances with status PRESENT for today
-//   absentToday     — totalEmployees - presentToday - halfDayToday - onLeaveToday
-//   onLeaveToday    — users with an APPROVED LeaveRequest covering today
-//   lateToday       — attendances flagged isLate today
+// KPI snapshot for the attendance page header tiles. Gated by
+// attendance.view_all so admins can grant it to other roles.
 export async function GET() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    if (!(await userHasPermission(user, 'attendance.view_all'))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)

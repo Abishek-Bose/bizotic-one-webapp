@@ -16,7 +16,7 @@ export default function EditDealPage() {
       .then(r => r.json())
       .then(d => {
         if (d.deal) setDeal(d.deal)
-        else router.replace('/admin/deals')
+        else router.replace('/app/deals')
       })
       .finally(() => setLoading(false))
   }, [id, router])
@@ -35,7 +35,7 @@ export default function EditDealPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        breadcrumb={['Home', { label: 'Deals', href: '/admin/deals' }, deal.name]}
+        breadcrumb={['Home', { label: 'Deals', href: '/app/deals' }, deal.name]}
         title="Edit Deal"
       />
       <DealForm initial={{

@@ -11,9 +11,13 @@ import ThemeCustomizer from './ThemeCustomizer'
 import GlobalSearch from './GlobalSearch'
 import ReminderWatcher from './calendar/ReminderWatcher'
 
-function ShellInner({ role, children }) {
+function ShellInner({ role: explicitRole, children }) {
   const { user } = useUser()
   const { collapsed, hidden } = useSidebar()
+  // Pages mounted under the shared /app route space don't pass a role —
+  // pick it up from the authenticated user. Falling back to 'admin' keeps
+  // the very first paint reasonable while /api/auth/me is still loading.
+  const role = explicitRole || user?.role || 'admin'
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--background)' }}>

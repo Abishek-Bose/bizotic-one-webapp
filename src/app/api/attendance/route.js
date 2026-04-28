@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
+import { userHasPermission } from '@/lib/rbac'
 // GET /api/attendance — List attendance records
 // Query params: userId (admin only), month, year, page, limit
 export async function GET(req) {
@@ -18,14 +18,20 @@ export async function GET(req) {
     const limit = parseInt(searchParams.get('limit') || '50', 10)
     const requestedUserId = searchParams.get('userId')
 
-    // Non-admin can only see their own attendance
-    const userId = isAdmin(user) && requestedUserId ? requestedUserId : user.id
+    // attendance.view_all lets a user query other users' attendance.
+    // Without it, the request is silently scoped to the caller's own records.
+    const canViewAll = await userHasPermission(user, 'attendance.view_all')
+
+    if (!canViewAll && !(await userHasPermission(user, 'attendance.view_own'))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const userId = canViewAll && requestedUserId ? requestedUserId : user.id
 
     const where = {}
 
-    // If admin requests all users, don't filter by userId
-    if (isAdmin(user) && requestedUserId === 'all') {
-      // no userId filter
+    if (canViewAll && requestedUserId === 'all') {
+      // no userId filter — see everyone
     } else {
       where.userId = userId
     }

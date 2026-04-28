@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { userHasPermission } from '@/lib/rbac'
 import { generateInvoiceNumber } from '@/lib/invoiceNumber'
 import { calcInvoiceTotals } from '@/lib/gst'
 import { logBillingActivity } from '@/lib/billingActivity'
@@ -12,6 +13,9 @@ export async function GET(req) {
     const user = await getAuthUser()
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+    if (!(await userHasPermission(user, 'billing.view'))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(req.url)
@@ -83,6 +87,9 @@ export async function POST(req) {
     const user = await getAuthUser()
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
+    if (!(await userHasPermission(user, 'billing.create'))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const body = await req.json()
