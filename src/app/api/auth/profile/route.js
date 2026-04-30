@@ -14,11 +14,13 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    const { name, email, phone, currentPassword, newPassword } = await req.json()
+    const { name, email: rawEmail, phone, currentPassword, newPassword } = await req.json()
 
-    if (!name || !email) {
+    if (!name || !rawEmail) {
       return NextResponse.json({ error: 'Name and email are required' }, { status: 400 })
     }
+
+    const email = String(rawEmail).trim().toLowerCase()
 
     const user = await prisma.user.findUnique({ where: { id: decoded.id } })
     if (!user) {
@@ -51,7 +53,9 @@ export async function PUT(req) {
     // Admin: direct update
     if (isAdmin(decoded)) {
       if (email !== user.email) {
-        const existing = await prisma.user.findUnique({ where: { email } })
+        const existing = await prisma.user.findFirst({
+          where: { email: { equals: email, mode: 'insensitive' }, id: { not: decoded.id } },
+        })
         if (existing) {
           return NextResponse.json({ error: 'Email already in use' }, { status: 409 })
         }
@@ -92,7 +96,9 @@ export async function PUT(req) {
 
     // Validate email uniqueness if requesting email change
     if (requestedEmail) {
-      const existing = await prisma.user.findUnique({ where: { email: requestedEmail } })
+      const existing = await prisma.user.findFirst({
+        where: { email: { equals: requestedEmail, mode: 'insensitive' }, id: { not: decoded.id } },
+      })
       if (existing) {
         return NextResponse.json({ error: 'Email already in use' }, { status: 409 })
       }

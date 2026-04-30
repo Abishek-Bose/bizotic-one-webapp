@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
 
 const ALLOWED_ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'SYNC', 'IMPORT', 'REFRESH_NAMES', 'DEDUPE']
 const ALLOWED_ENTITY_TYPES = [
@@ -21,7 +20,6 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search') || ''

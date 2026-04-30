@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
 import { trackReturns } from '@/lib/mastersIndia'
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9][A-Z][0-9A-Z]$/
@@ -12,9 +11,6 @@ const FY_RE = /^\d{4}-\d{2}$/
 export async function GET(req) {
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  if (!isAdmin(user) && user.role !== 'bdm') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  }
 
   const { searchParams } = new URL(req.url)
   const gstin = (searchParams.get('gstin') || '').trim().toUpperCase()

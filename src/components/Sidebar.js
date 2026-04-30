@@ -78,10 +78,10 @@ const adminSections = [
   {
     label: 'ACCOUNTING TASKS',
     links: [
-      { href: '/admin/gst', label: 'GST', icon: Calculator, children: [
-        { href: '/admin/gst', label: 'Overview' },
-        { href: '/admin/gst-taxpayer', label: 'Search Taxpayer' },
-        { href: '/admin/gst-log', label: 'GST Log' },
+      { href: '/app/gst', label: 'GST', icon: Calculator, children: [
+        { href: '/app/gst', label: 'Overview' },
+        { href: '/app/gst-taxpayer', label: 'Search Taxpayer' },
+        { href: '/app/gst-log', label: 'GST Log' },
         { href: '/admin/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/admin/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/admin/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)' },
@@ -177,7 +177,10 @@ const bdmSections = [
   {
     label: 'ACCOUNTING TASKS',
     links: [
-      { href: '/bdm/tasks?category=GST', label: 'GST', icon: Calculator, children: [
+      { href: '/app/gst', label: 'GST', icon: Calculator, children: [
+        { href: '/app/gst', label: 'Overview' },
+        { href: '/app/gst-taxpayer', label: 'Search Taxpayer' },
+        { href: '/app/gst-log', label: 'GST Log' },
         { href: '/bdm/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/bdm/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/bdm/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
@@ -270,7 +273,10 @@ const leaderSections = [
   {
     label: 'ACCOUNTING TASKS',
     links: [
-      { href: '/leader/tasks?category=GST', label: 'GST', icon: Calculator, children: [
+      { href: '/app/gst', label: 'GST', icon: Calculator, children: [
+        { href: '/app/gst', label: 'Overview' },
+        { href: '/app/gst-taxpayer', label: 'Search Taxpayer' },
+        { href: '/app/gst-log', label: 'GST Log' },
         { href: '/leader/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/leader/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/leader/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
@@ -356,7 +362,10 @@ const memberSections = [
   {
     label: 'ACCOUNTING TASKS',
     links: [
-      { href: '/member/tasks?category=GST', label: 'GST', icon: Calculator, children: [
+      { href: '/app/gst', label: 'GST', icon: Calculator, children: [
+        { href: '/app/gst', label: 'Overview' },
+        { href: '/app/gst-taxpayer', label: 'Search Taxpayer' },
+        { href: '/app/gst-log', label: 'GST Log' },
         { href: '/member/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/member/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/member/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },

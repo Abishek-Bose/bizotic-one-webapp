@@ -75,14 +75,17 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { name, email, password, role, teamId, phone, designation } = await req.json()
+    const { name, email: rawEmail, password, role, teamId, phone, designation } = await req.json()
 
-    if (!name || !email || !password || !role || !phone) {
+    if (!name || !rawEmail || !password || !role || !phone) {
       return NextResponse.json(
         { error: 'name, email, password, role, and phone are required' },
         { status: 400 }
       )
     }
+
+    // Email is stored lowercased so logins are case-insensitive in practice.
+    const email = String(rawEmail).trim().toLowerCase()
 
     const validRoles = ['admin', 'sub-admin', 'bdm', 'team_leader', 'team_member']
     if (!validRoles.includes(role)) {
@@ -92,8 +95,11 @@ export async function POST(req) {
       )
     }
 
-    // Check if email already exists
-    const existing = await prisma.user.findUnique({ where: { email } })
+    // Check if email already exists (case-insensitive — covers any legacy
+    // mixed-case rows that pre-date the normalisation above).
+    const existing = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+    })
     if (existing) {
       return NextResponse.json({ error: 'Email already exists' }, { status: 409 })
     }

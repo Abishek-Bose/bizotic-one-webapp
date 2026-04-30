@@ -41,6 +41,9 @@ export async function proxy(request) {
     { from: '/admin/leads', to: '/app/leads' },
     { from: '/admin/clients', to: '/app/clients' },
     { from: '/bdm/clients', to: '/app/clients' },
+    { from: '/admin/gst-taxpayer', to: '/app/gst-taxpayer' },
+    { from: '/admin/gst-log', to: '/app/gst-log' },
+    { from: '/admin/gst', to: '/app/gst' },
   ]
   for (const { from, to } of SHARED_REDIRECTS) {
     if (pathname === from || pathname.startsWith(from + '/')) {

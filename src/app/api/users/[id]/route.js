@@ -82,11 +82,17 @@ export async function PUT(req, { params }) {
       }
     }
 
-    // Check email uniqueness if changing
-    if (body.email && body.email !== existing.email) {
-      const duplicate = await prisma.user.findUnique({ where: { email: body.email } })
-      if (duplicate) {
-        return NextResponse.json({ error: 'Email already exists' }, { status: 409 })
+    // Normalise + uniqueness-check email if changing. Stored lowercase so
+    // login lookups stay case-insensitive in practice.
+    if (body.email) {
+      body.email = String(body.email).trim().toLowerCase()
+      if (body.email !== existing.email) {
+        const duplicate = await prisma.user.findFirst({
+          where: { email: { equals: body.email, mode: 'insensitive' }, id: { not: id } },
+        })
+        if (duplicate) {
+          return NextResponse.json({ error: 'Email already exists' }, { status: 409 })
+        }
       }
     }
 

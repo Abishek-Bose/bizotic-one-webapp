@@ -18,13 +18,18 @@ async function logAttempt(data) {
 export async function POST(req) {
   try {
     const body = await req.json()
-    const { email, password } = body
+    const rawEmail = typeof body.email === 'string' ? body.email : ''
+    const email = rawEmail.trim().toLowerCase()
+    const password = typeof body.password === 'string' ? body.password : ''
     const lat = typeof body.lat === 'number' ? body.lat : null
     const lng = typeof body.lng === 'number' ? body.lng : null
     const ip = getClientIp(req)
 
-    const user = await prisma.user.findUnique({
-      where: { email }
+    // Look up case-insensitively so mixed-case emails stored before
+    // normalisation was added still log in. New users are written lowercased
+    // (see /api/users), so this branch only matters for legacy rows.
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
     })
 
     if (!user || user.isDeleted) {
