@@ -13,7 +13,9 @@ export { PERMISSION_CATALOG, ADMIN_ONLY_PERMISSIONS, SYSTEM_ROLES }
  * Check if a user has a given permission key.
  * - 'admin' role is always authorized.
  * - 'sub-admin' is authorized for everything EXCEPT admin-only permissions.
- * - Other roles resolve via roleRefId → RolePermission → Permission.
+ * - Other roles resolve via roleRefId → RolePermission, then per-user
+ *   overrides (grant=true / grant=false) layer on top to add or revoke
+ *   specific permissions for that user.
  */
 export async function userHasPermission(user, permissionKey) {
   if (!user) return false
@@ -33,10 +35,18 @@ export async function userHasPermission(user, permissionKey) {
           },
         },
       },
+      permissionOverrides: {
+        select: { grant: true, permission: { select: { key: true } } },
+      },
     },
   })
 
-  if (!dbUser?.roleRef) return false
+  if (!dbUser) return false
+
+  const override = dbUser.permissionOverrides?.find(o => o.permission.key === permissionKey)
+  if (override) return override.grant
+
+  if (!dbUser.roleRef) return false
   return dbUser.roleRef.permissions.some(p => p.permission.key === permissionKey)
 }
 
@@ -63,10 +73,21 @@ export async function getUserPermissions(user) {
           permissions: { select: { permission: { select: { key: true } } } },
         },
       },
+      permissionOverrides: {
+        select: { grant: true, permission: { select: { key: true } } },
+      },
     },
   })
-  if (!dbUser?.roleRef) return []
-  return dbUser.roleRef.permissions.map(p => p.permission.key)
+  if (!dbUser) return []
+  // Start from the role's defaults, then apply per-user overrides on top.
+  const effective = new Set(
+    (dbUser.roleRef?.permissions || []).map(p => p.permission.key),
+  )
+  for (const o of (dbUser.permissionOverrides || [])) {
+    if (o.grant) effective.add(o.permission.key)
+    else effective.delete(o.permission.key)
+  }
+  return Array.from(effective)
 }
 
 /**

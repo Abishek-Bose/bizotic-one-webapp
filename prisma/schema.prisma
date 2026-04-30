@@ -183,6 +183,7 @@ model User {
   updatedAt       DateTime         @updatedAt
   activities      Activity[]
   gstActivities   GstActivity[]
+  permissionOverrides UserPermissionOverride[] @relation("UserPermissionOverrides")
   clientsManaged  Client[]         @relation("BdmClients")
   dailyReports         DailyReport[]   @relation("ReportAuthor")
   dailyReportsReceived DailyReport[]   @relation("ReportRecipient")
@@ -1047,6 +1048,16 @@ model GstActivity {
   @@index([gstNo])
 }
 
+// Sidebar entries that admin has chosen to hide from the menu (declutter
+// tool, not RBAC). Stored by composite-string key — groupLabel for whole
+// groups, "groupLabel::itemLabel" for items, "groupLabel::itemLabel::childLabel"
+// for nested children. Applies globally across all four role sidebars.
+model HiddenNavSection {
+  key       String   @id
+  hiddenAt  DateTime @default(now())
+  hiddenBy  String?
+}
+
 model CalendarEvent {
   id              String   @id @default(cuid())
   userId          String
@@ -1092,6 +1103,7 @@ model Permission {
   module      String
   description String?
   roles       RolePermission[]
+  userOverrides UserPermissionOverride[]
 
   @@index([module])
 }
@@ -1106,5 +1118,25 @@ model RolePermission {
 
   @@unique([roleId, permissionId])
   @@index([roleId])
+  @@index([permissionId])
+}
+
+// Per-user override on top of the role's default permission set.
+// `grant=true` adds a permission the role doesn't have; `grant=false` revokes
+// one the role normally would have. Absence of a row means "use role default".
+// Resolution: roleHasIt XOR (overrideExists ? !roleHasIt or grant) — see
+// userHasPermission() in src/lib/rbac.js for the exact logic.
+model UserPermissionOverride {
+  id           String     @id @default(cuid())
+  userId       String
+  permissionId String
+  grant        Boolean
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  user         User       @relation("UserPermissionOverrides", fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permissionId])
+  @@index([userId])
   @@index([permissionId])
 }

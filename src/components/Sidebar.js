@@ -40,9 +40,38 @@ function filterSectionsByPermission(sections, can) {
     .filter(s => s.links.length > 0)
 }
 
+/**
+ * Drop sidebar entries that admin marked hidden in /admin/privacy-settings.
+ * `hiddenKeys` uses the format "GROUP::ITEM[::CHILD]" or just "GROUP" to hide
+ * a whole group. Group + item labels are stable across all four role
+ * sidebars, so a single hide rule applies to every role naturally.
+ */
+function filterSectionsByPrivacy(sections, hiddenKeys) {
+  if (!hiddenKeys || hiddenKeys.length === 0) return sections
+  const hidden = hiddenKeys instanceof Set ? hiddenKeys : new Set(hiddenKeys)
+  const filterLink = (link, groupLabel) => {
+    const itemKey = `${groupLabel}::${link.label}`
+    if (hidden.has(itemKey)) return null
+    if (Array.isArray(link.children)) {
+      const kept = link.children.map(child => {
+        const childKey = `${groupLabel}::${link.label}::${child.label}`
+        return hidden.has(childKey) ? null : child
+      }).filter(Boolean)
+      // If every child was hidden, drop the parent too.
+      if (kept.length === 0) return null
+      return { ...link, children: kept }
+    }
+    return link
+  }
+  return sections
+    .filter(s => !hidden.has(s.label))
+    .map(s => ({ ...s, links: s.links.map(l => filterLink(l, s.label)).filter(Boolean) }))
+    .filter(s => s.links.length > 0)
+}
+
 // ── Navigation definitions per role ──
 
-const adminSections = [
+export const adminSections = [
   {
     label: 'MAIN MENU',
     links: [
@@ -150,6 +179,8 @@ const adminSections = [
     label: 'SYSTEM',
     links: [
       { href: '/admin/roles-permissions', label: 'Roles & Permissions', icon: Settings },
+      { href: '/admin/user-permissions', label: 'User Permissions', icon: Settings },
+      { href: '/admin/privacy-settings', label: 'Privacy Settings', icon: Settings },
       { href: '/admin/departments', label: 'Departments', icon: Building2 },
       { href: '/admin/reports', label: 'Reports', icon: FileText, permission: 'reports.view_own' },
       { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
@@ -162,7 +193,7 @@ const adminSections = [
   },
 ]
 
-const bdmSections = [
+export const bdmSections = [
   { label: 'MAIN MENU', links: [{ href: '/bdm/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
   {
     label: 'CRM',
@@ -257,7 +288,7 @@ const bdmSections = [
   },
 ]
 
-const leaderSections = [
+export const leaderSections = [
   { label: 'MAIN MENU', links: [{ href: '/leader/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
   {
     label: 'CRM',
@@ -346,7 +377,7 @@ const leaderSections = [
   },
 ]
 
-const memberSections = [
+export const memberSections = [
   { label: 'MAIN MENU', links: [{ href: '/member/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
   {
     label: 'CRM',
@@ -797,11 +828,29 @@ export default function Sidebar({ role }) {
   const pathname = usePathname()
   const can = useHasPermission()
   const baseSections = sectionsByRole[role] || []
+  const [hiddenKeys, setHiddenKeys] = useState([])
+  // Pull the admin-controlled hidden-section list once on mount, then again
+  // whenever someone fires "privacy-settings-updated" (after the admin saves
+  // the privacy page) so the menu reacts without a full reload.
+  useEffect(() => {
+    let cancelled = false
+    function load() {
+      fetch('/api/privacy-settings')
+        .then(r => r.ok ? r.json() : { hiddenKeys: [] })
+        .then(d => { if (!cancelled) setHiddenKeys(d.hiddenKeys || []) })
+        .catch(() => {})
+    }
+    load()
+    const onUpdate = () => load()
+    window.addEventListener('privacy-settings-updated', onUpdate)
+    return () => { cancelled = true; window.removeEventListener('privacy-settings-updated', onUpdate) }
+  }, [])
   // Re-derive whenever the user's permission set changes (UserContext refreshes
-  // on the `permissions-updated` event after admin saves the role page).
+  // on the `permissions-updated` event after admin saves the role page) or
+  // when the privacy hidden-key set changes.
   const sections = useMemo(
-    () => filterSectionsByPermission(baseSections, can),
-    [baseSections, can],
+    () => filterSectionsByPrivacy(filterSectionsByPermission(baseSections, can), hiddenKeys),
+    [baseSections, can, hiddenKeys],
   )
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isHovering, setIsHovering] = useState(false)

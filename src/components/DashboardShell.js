@@ -10,6 +10,8 @@ import { UserProvider, useUser } from './UserContext'
 import ThemeCustomizer from './ThemeCustomizer'
 import GlobalSearch from './GlobalSearch'
 import ReminderWatcher from './calendar/ReminderWatcher'
+import PrivacyGate from './PrivacyGate'
+import { Suspense } from 'react'
 import { isAdmin } from '@/lib/roles'
 
 function ShellInner({ role: explicitRole, children }) {
@@ -31,7 +33,11 @@ function ShellInner({ role: explicitRole, children }) {
         <Header user={user} />
         {!isAdmin(user) && <AttendanceCheckIn />}
         <main className="p-3 md:p-5 lg:p-6">
-          {children}
+          {/* useSearchParams() inside PrivacyGate requires a Suspense boundary
+              in Next.js 15+ to opt out of static rendering. */}
+          <Suspense fallback={null}>
+            <PrivacyGate>{children}</PrivacyGate>
+          </Suspense>
         </main>
       </div>
       <ThemeCustomizer />
