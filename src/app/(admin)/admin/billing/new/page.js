@@ -8,6 +8,7 @@ import { useToast } from '@/components/Toast'
 import LineItemsEditor from '@/components/billing/LineItemsEditor'
 import AddClientForm from '@/components/billing/AddClientForm'
 import InvoiceAssetUpload from '@/components/billing/InvoiceAssetUpload'
+import DateInput from '@/components/DateInput'
 import { calcInvoiceTotals } from '@/lib/gst'
 
 const INDIAN_STATES = [
@@ -477,8 +478,7 @@ function NewInvoiceForm() {
             {/* Invoice Date */}
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label>
-              <input
-                type="date"
+              <DateInput
                 value={form.invoiceDate}
                 onChange={e => setForm(prev => ({ ...prev, invoiceDate: e.target.value }))}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -563,8 +563,7 @@ function NewInvoiceForm() {
             {documentType === 'SALE_INVOICE' && (
               <div>
                 <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Due Date</label>
-                <input
-                  type="date"
+                <DateInput
                   value={form.dueDate}
                   onChange={e => setForm(prev => ({ ...prev, dueDate: e.target.value }))}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -817,7 +816,6 @@ function NewInvoiceForm() {
 
       {showAddParty && (
         <AddClientForm
-          bdms={bdms}
           onClose={() => setShowAddParty(false)}
           onSaved={handlePartySaved}
         />

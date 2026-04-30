@@ -7,6 +7,7 @@ import Link from 'next/link'
 import Pagination from '@/components/Pagination'
 import StatusBadge from '@/components/billing/StatusBadge'
 import InvoiceSummaryCard from '@/components/billing/InvoiceSummaryCard'
+import DateInput from '@/components/DateInput'
 
 const DOC_TYPE_LABELS = {
   SALE_INVOICE: 'Sale Invoice', ESTIMATE: 'Estimate', PROFORMA: 'Proforma',
@@ -89,9 +90,9 @@ export default function LeaderBillingPage() {
           ))}
         </div>
         <div className="flex items-center gap-2 ml-auto">
-          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
+          <DateInput value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
           <span className="text-xs text-[var(--gray-500)]">to</span>
-          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
+          <DateInput value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
         </div>
       </div>
 

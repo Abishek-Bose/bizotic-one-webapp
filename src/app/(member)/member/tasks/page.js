@@ -8,6 +8,7 @@ import ActivityLog from '@/components/ActivityLog'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
 
 const STATUS_COLORS = {
   ASSIGNED: 'badge-info',
@@ -20,6 +21,14 @@ const STATUS_COLORS = {
 function MemberTasksPageInner() {
   const searchParams = useSearchParams()
   const categoryParam = searchParams.get('category') || ''
+
+  if (isGstCategory(categoryParam)) {
+    return <GstCategoryView category={categoryParam} />
+  }
+  return <MemberTasksPageBody categoryParam={categoryParam} />
+}
+
+function MemberTasksPageBody({ categoryParam }) {
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('')

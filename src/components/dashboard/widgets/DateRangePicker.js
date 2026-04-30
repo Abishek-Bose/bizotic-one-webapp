@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
+import DateInput from '@/components/DateInput'
 
 function formatDate(d) {
   return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -78,8 +79,7 @@ export default function DateRangePicker({ value, onChange }) {
           <div className="space-y-2">
             <div>
               <label className="text-xs font-medium text-[var(--gray-500)]">From</label>
-              <input
-                type="date"
+              <DateInput
                 value={from}
                 onChange={e => setFrom(e.target.value)}
                 className="form-input mt-1 w-full text-sm"
@@ -87,8 +87,7 @@ export default function DateRangePicker({ value, onChange }) {
             </div>
             <div>
               <label className="text-xs font-medium text-[var(--gray-500)]">To</label>
-              <input
-                type="date"
+              <DateInput
                 value={to}
                 onChange={e => setTo(e.target.value)}
                 className="form-input mt-1 w-full text-sm"

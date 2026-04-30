@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import SaleSubMenu from '@/components/billing/SaleSubMenu'
 import StatusBadge from '@/components/billing/StatusBadge'
+import DateInput from '@/components/DateInput'
 import Link from 'next/link'
 
 export default function BdmEstimatesPage() {
@@ -52,9 +53,9 @@ export default function BdmEstimatesPage() {
         <SaleSubMenu basePrefix="/bdm" />
         <div className="flex-1 space-y-4">
           <div className="flex items-center gap-2 ml-auto">
-            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
+            <DateInput value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
             <span className="text-xs text-[var(--gray-500)]">to</span>
-            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
+            <DateInput value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
           </div>
           <div className="overflow-x-auto card">
             <table className="w-full text-sm">

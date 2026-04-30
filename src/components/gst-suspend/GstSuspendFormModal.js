@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X } from 'lucide-react'
 import Alert from '@/components/Alert'
+import DateInput from '@/components/DateInput'
 
 const STATUSES = [
   { value: 'SUSPEND', label: 'Suspend' },
@@ -186,8 +187,7 @@ export default function GstSuspendFormModal({ open, onClose, editing, onSaved })
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Date *</label>
-              <input
-                type="date"
+              <DateInput
                 required
                 value={form.date}
                 onChange={e => setForm({ ...form, date: e.target.value })}
@@ -196,8 +196,7 @@ export default function GstSuspendFormModal({ open, onClose, editing, onSaved })
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Suspended Date</label>
-              <input
-                type="date"
+              <DateInput
                 value={form.suspendedDate}
                 onChange={e => setForm({ ...form, suspendedDate: e.target.value })}
                 className="form-input w-full"

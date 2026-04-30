@@ -54,6 +54,17 @@ export async function PUT(req, { params }) {
     if (body.source !== undefined) data.source = body.source || null
     if (body.notes !== undefined) data.notes = body.notes || null
     if (body.assignedToId !== undefined) data.assignedToId = body.assignedToId || null
+    if (body.assignedAt !== undefined) {
+      data.assignedAt = body.assignedAt ? new Date(body.assignedAt) : null
+    }
+    // If assignment is being cleared and assignedAt wasn't explicitly set, clear it too
+    if (body.assignedToId !== undefined && !body.assignedToId && body.assignedAt === undefined) {
+      data.assignedAt = null
+    }
+    // If newly assigning and no assignedAt provided, default to now
+    if (body.assignedToId && !existing.assignedToId && body.assignedAt === undefined) {
+      data.assignedAt = new Date()
+    }
 
     const lead = await prisma.lead.update({
       where: { id },

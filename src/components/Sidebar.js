@@ -81,6 +81,7 @@ const adminSections = [
       { href: '/admin/gst', label: 'GST', icon: Calculator, children: [
         { href: '/admin/gst', label: 'Overview' },
         { href: '/admin/gst-taxpayer', label: 'Search Taxpayer' },
+        { href: '/admin/gst-log', label: 'GST Log' },
         { href: '/admin/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/admin/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/admin/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)' },

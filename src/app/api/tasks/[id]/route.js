@@ -47,8 +47,9 @@ export async function GET(req, { params }) {
     }
 
     return NextResponse.json({ task })
-  } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  } catch (err) {
+    console.error('Tasks [id] handler failed:', err)
+    return NextResponse.json({ error: err?.message || 'Server error' }, { status: 500 })
   }
 }
 
@@ -82,19 +83,19 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Cannot edit a completed task' }, { status: 400 })
     }
 
-    // If changing team leader, verify the new one
+    // If changing the assignee, verify the user exists
     if (body.teamLeaderId) {
       const leader = await prisma.user.findUnique({ where: { id: body.teamLeaderId } })
-      if (!leader || leader.role !== 'team_leader') {
-        return NextResponse.json({ error: 'Invalid team leader' }, { status: 400 })
+      if (!leader) {
+        return NextResponse.json({ error: 'Invalid assignee user' }, { status: 400 })
       }
     }
 
-    // If admin is changing the BDM (assignedBy), verify the new one
+    // If admin is changing the assigner, verify the user exists
     if (body.bdmId && isAdmin(user)) {
       const bdm = await prisma.user.findUnique({ where: { id: body.bdmId } })
-      if (!bdm || bdm.role !== 'bdm') {
-        return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
+      if (!bdm) {
+        return NextResponse.json({ error: 'Invalid assigner user' }, { status: 400 })
       }
     }
 
@@ -106,6 +107,7 @@ export async function PUT(req, { params }) {
         ...(body.deadline && { deadline: new Date(body.deadline) }),
         ...(body.teamLeaderId && { teamLeaderId: body.teamLeaderId }),
         ...(body.bdmId && isAdmin(user) && { assignedById: body.bdmId }),
+        ...(body.assignedAt !== undefined && { assignedAt: body.assignedAt ? new Date(body.assignedAt) : null }),
       },
       include: {
         client: { select: { id: true, clientName: true, clientShortCode: true } },
@@ -115,7 +117,32 @@ export async function PUT(req, { params }) {
     })
 
     return NextResponse.json({ task })
-  } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  } catch (err) {
+    console.error('Tasks [id] handler failed:', err)
+    return NextResponse.json({ error: err?.message || 'Server error' }, { status: 500 })
+  }
+}
+
+// DELETE /api/tasks/[id] — Delete a task (admin only by default RBAC)
+export async function DELETE(_req, { params }) {
+  try {
+    const user = await getAuthUser()
+    if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+
+    if (!(await userHasPermission(user, 'tasks.delete'))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const { id } = await params
+    const existing = await prisma.task.findUnique({ where: { id } })
+    if (!existing) return NextResponse.json({ error: 'Task not found' }, { status: 404 })
+
+    await prisma.activity.deleteMany({ where: { taskId: id } })
+    await prisma.task.delete({ where: { id } })
+
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('DELETE /api/tasks/[id] failed:', err)
+    return NextResponse.json({ error: err?.message || 'Server error' }, { status: 500 })
   }
 }

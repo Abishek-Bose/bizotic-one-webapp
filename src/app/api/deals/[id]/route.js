@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 const ALLOWED_STAGES = ['PROSPECTING', 'QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSING', 'WON', 'LOST']
-const ALLOWED_PIPELINES = ['SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL']
+const ALLOWED_PIPELINES = ['SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL', 'OTHER']
 
 export async function GET(_req, { params }) {
   try {
@@ -48,12 +48,22 @@ export async function PUT(req, { params }) {
     if (body.pipeline && !ALLOWED_PIPELINES.includes(body.pipeline)) {
       return NextResponse.json({ error: 'Invalid pipeline' }, { status: 400 })
     }
+    const nextPipeline = body.pipeline !== undefined ? body.pipeline : existing.pipeline
+    if (nextPipeline === 'OTHER') {
+      const nextOther = body.pipelineOther !== undefined ? body.pipelineOther : existing.pipelineOther
+      if (!nextOther?.trim()) {
+        return NextResponse.json({ error: 'pipelineOther is required when pipeline is OTHER' }, { status: 400 })
+      }
+    }
 
     const data = {}
     if (body.name !== undefined) data.name = body.name
     if (body.value !== undefined) data.value = parseFloat(body.value)
     if (body.stage !== undefined) data.stage = body.stage
     if (body.pipeline !== undefined) data.pipeline = body.pipeline
+    if (body.pipelineOther !== undefined || body.pipeline !== undefined) {
+      data.pipelineOther = nextPipeline === 'OTHER' ? (body.pipelineOther ?? existing.pipelineOther)?.trim() : null
+    }
     if (body.probability !== undefined) data.probability = parseInt(body.probability, 10)
     if (body.tags !== undefined) data.tags = body.tags || null
     if (body.ownerId !== undefined) data.ownerId = body.ownerId

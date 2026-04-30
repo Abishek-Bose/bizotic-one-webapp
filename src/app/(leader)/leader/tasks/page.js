@@ -10,6 +10,8 @@ import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import PageHeader from '@/components/PageHeader'
+import DateInput from '@/components/DateInput'
+import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
 
 const STATUS_COLORS = {
   ASSIGNED: 'badge-info',
@@ -30,8 +32,17 @@ const ALLOWED_TRANSITIONS = {
 function LeaderTasksPageInner() {
   const searchParams = useSearchParams()
   const categoryParam = searchParams.get('category') || ''
+
+  if (isGstCategory(categoryParam)) {
+    return <GstCategoryView category={categoryParam} />
+  }
+  return <LeaderTasksPageBody categoryParam={categoryParam} />
+}
+
+function LeaderTasksPageBody({ categoryParam }) {
   const [tasks, setTasks] = useState([])
   const [clients, setClients] = useState([])
+  const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('')
   const [search, setSearch] = useState('')
@@ -40,7 +51,7 @@ function LeaderTasksPageInner() {
   const [expandedTask, setExpandedTask] = useState(null)
   const [updating, setUpdating] = useState(null)
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '' })
+  const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [formError, setFormError] = useState('')
   const toast = useToast()
 
@@ -59,15 +70,18 @@ function LeaderTasksPageInner() {
     if (categoryParam) params.set('category', categoryParam)
     params.set('page', String(page))
     params.set('limit', '10')
-    const [tasksRes, clientsRes] = await Promise.all([
+    const [tasksRes, clientsRes, usersRes] = await Promise.all([
       fetch(`/api/tasks?${params}`),
       fetch('/api/clients?limit=200'),
+      fetch('/api/users?limit=200'),
     ])
     const tasksData = await tasksRes.json()
     const clientsData = await clientsRes.json()
+    const usersData = await usersRes.json()
     setTasks(tasksData.tasks || [])
     setTotalPages(tasksData.totalPages || 1)
     setClients(clientsData.clients || [])
+    setUsers(usersData.users || [])
     setLoading(false)
   }
 
@@ -85,7 +99,7 @@ function LeaderTasksPageInner() {
     const data = await res.json()
     if (!res.ok) { setFormError(data.error || 'Failed to create'); return }
     toast.success('Task created')
-    setForm({ clientId: '', category: '', description: '', deadline: '' })
+    setForm({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
     setShowForm(false)
     fetchTasks()
   }
@@ -192,9 +206,20 @@ function LeaderTasksPageInner() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Deadline *</label>
-              <input type="date" required value={form.deadline} onChange={e => setForm({ ...form, deadline: e.target.value })} className="form-input w-full" />
+              <DateInput required value={form.deadline} onChange={e => setForm({ ...form, deadline: e.target.value })} className="form-input w-full" />
             </div>
-            <div className="flex items-end gap-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Assign To *</label>
+              <select required value={form.teamLeaderId} onChange={e => setForm({ ...form, teamLeaderId: e.target.value })} className="form-input w-full">
+                <option value="">Select user</option>
+                {users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Assigned Date</label>
+              <DateInput value={form.assignedAt} onChange={e => setForm({ ...form, assignedAt: e.target.value })} className="form-input w-full" />
+            </div>
+            <div className="flex items-end gap-2 sm:col-span-2">
               <button type="submit" className="btn btn-primary">Create</button>
               <button type="button" onClick={() => { setShowForm(false); setFormError('') }} className="btn btn-outline btn-sm">Cancel</button>
             </div>
@@ -269,8 +294,11 @@ function LeaderTasksPageInner() {
                   <p className="text-sm text-[var(--foreground)]"><span className="font-medium">{t.category}</span> — {t.description}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--gray-500)]">
                     <span>Assigned by: {t.assignedBy?.name}</span>
+                    {t.assignedAt && (
+                      <span>Assigned: {new Date(t.assignedAt).toLocaleDateString('en-GB')}</span>
+                    )}
                     <span className={isOverdue ? 'font-medium text-red-600 dark:text-red-400' : ''}>
-                      Deadline: {new Date(t.deadline).toLocaleDateString()}
+                      Deadline: {new Date(t.deadline).toLocaleDateString('en-GB')}
                       {isOverdue && ' (overdue)'}
                     </span>
                     <span>Files: {t._count?.files || 0}</span>

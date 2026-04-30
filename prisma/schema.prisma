@@ -57,6 +57,7 @@ enum DealPipeline {
   EMAIL
   CHATS
   OPERATIONAL
+  OTHER
 }
 
 enum LeadStatus {
@@ -181,6 +182,7 @@ model User {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   activities      Activity[]
+  gstActivities   GstActivity[]
   clientsManaged  Client[]         @relation("BdmClients")
   dailyReports         DailyReport[]   @relation("ReportAuthor")
   dailyReportsReceived DailyReport[]   @relation("ReportRecipient")
@@ -235,7 +237,7 @@ model Client {
   id                  String    @id @default(cuid())
   clientName          String
   clientShortCode     String    @unique
-  bdmId               String
+  bdmId               String?
   totalRevenue        Float     @default(0)
   gstin               String?
   gstRegistrationType String?
@@ -254,7 +256,7 @@ model Client {
   newInvoices         Invoice[]
   payments            Payment[]
   addresses           PartyAddress[]
-  bdm                 User             @relation("BdmClients", fields: [bdmId], references: [id])
+  bdm                 User?            @relation("BdmClients", fields: [bdmId], references: [id])
   tasks               Task[]
   gstDetail           GstDetail?
   deals               Deal[]
@@ -313,6 +315,7 @@ model Task {
   assignedById String
   teamLeaderId String
   status       String     @default("ASSIGNED")
+  assignedAt   DateTime?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   completedAt  DateTime?
@@ -707,6 +710,7 @@ model Deal {
   value             Float         @default(0)
   stage             DealStage     @default(PROSPECTING)
   pipeline          DealPipeline  @default(SALES)
+  pipelineOther     String?
   probability       Int           @default(0)
   tags              String?
   ownerId           String
@@ -731,6 +735,7 @@ model Lead {
   source              String?
   notes               String?
   assignedToId        String?
+  assignedAt          DateTime?
   convertedToClientId String?    @unique
   convertedAt         DateTime?
   createdAt           DateTime   @default(now())
@@ -1016,6 +1021,30 @@ model AccountingGstDetail {
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   accountingClient   AccountingClient @relation(fields: [accountingClientId], references: [id], onDelete: Cascade)
+}
+
+// Audit log for GST module actions (filings, suspend, notice, registration,
+// cancel, form 10). Decoupled from the entity tables so DELETE operations
+// don't break the log via FK constraints. clientName/gstNo/entityLabel are
+// denormalized at write time so the log stays readable even after a row is
+// deleted.
+model GstActivity {
+  id          String   @id @default(cuid())
+  userId      String
+  action      String
+  entityType  String
+  entityId    String?
+  entityLabel String?
+  clientName  String?
+  gstNo       String?
+  details     String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([entityType])
+  @@index([userId])
+  @@index([gstNo])
 }
 
 model CalendarEvent {

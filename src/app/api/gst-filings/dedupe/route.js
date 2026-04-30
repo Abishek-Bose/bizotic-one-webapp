@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
 
 // Variant pairs that should never coexist for the same gstNo+month.
 // A GSTIN is either Regular OR QRMP, never both.
@@ -64,7 +63,6 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json().catch(() => ({}))
     const { gstin, dryRun = false } = body

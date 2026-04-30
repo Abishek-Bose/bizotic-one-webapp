@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 const ALLOWED_STAGES = ['PROSPECTING', 'QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSING', 'WON', 'LOST']
-const ALLOWED_PIPELINES = ['SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL']
+const ALLOWED_PIPELINES = ['SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL', 'OTHER']
 
 // GET /api/deals — list with filters
 export async function GET(req) {
@@ -81,18 +81,21 @@ export async function POST(req) {
 
     const body = await req.json()
     const {
-      name, value, stage, pipeline, probability, tags,
+      name, value, stage, pipeline, pipelineOther, probability, tags,
       ownerId, clientId, expectedCloseDate, description,
     } = body
 
-    if (!name || value === undefined || !ownerId) {
-      return NextResponse.json({ error: 'name, value, and ownerId are required' }, { status: 400 })
+    if (!name || value === undefined || !ownerId || !clientId) {
+      return NextResponse.json({ error: 'name, value, ownerId, and clientId are required' }, { status: 400 })
     }
     if (stage && !ALLOWED_STAGES.includes(stage)) {
       return NextResponse.json({ error: 'Invalid stage' }, { status: 400 })
     }
     if (pipeline && !ALLOWED_PIPELINES.includes(pipeline)) {
       return NextResponse.json({ error: 'Invalid pipeline' }, { status: 400 })
+    }
+    if (pipeline === 'OTHER' && !pipelineOther?.trim()) {
+      return NextResponse.json({ error: 'pipelineOther is required when pipeline is OTHER' }, { status: 400 })
     }
 
     const isClosed = stage === 'WON' || stage === 'LOST'
@@ -103,6 +106,7 @@ export async function POST(req) {
         value: parseFloat(value),
         stage: stage || 'PROSPECTING',
         pipeline: pipeline || 'SALES',
+        pipelineOther: pipeline === 'OTHER' ? pipelineOther.trim() : null,
         probability: probability !== undefined ? parseInt(probability, 10) : 0,
         tags: tags || null,
         ownerId,
@@ -122,7 +126,7 @@ export async function POST(req) {
         userId: user.id,
         dealId: deal.id,
         action: 'DEAL_CREATED',
-        details: `Deal '${deal.name}' created in pipeline ${deal.pipeline}`,
+        details: `Deal '${deal.name}' created in pipeline ${deal.pipeline === 'OTHER' ? deal.pipelineOther : deal.pipeline}`,
       },
     })
 

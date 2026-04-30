@@ -355,7 +355,6 @@ export default function BdmClientsPage() {
 
       {showForm && (
         <AddClientForm
-          hideBdmField
           onClose={() => setShowForm(false)}
           onSaved={handleFormSaved}
         />

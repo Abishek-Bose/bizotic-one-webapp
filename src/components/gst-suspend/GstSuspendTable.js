@@ -29,7 +29,7 @@ function formatDate(d) {
   return new Date(d).toLocaleDateString('en-GB')
 }
 
-export default function GstSuspendTable({ title = 'GST Suspend' }) {
+export default function GstSuspendTable({ title = 'GST Suspend', readOnly = false }) {
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -85,9 +85,11 @@ export default function GstSuspendTable({ title = 'GST Suspend' }) {
   return (
     <div className="space-y-6">
       <PageHeader breadcrumb={['Home', 'Accounting', 'GST Suspend']} title={title}>
-        <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
-          <Plus size={16} /> Add Entry
-        </button>
+        {!readOnly && (
+          <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
+            <Plus size={16} /> Add Entry
+          </button>
+        )}
       </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -152,14 +154,16 @@ export default function GstSuspendTable({ title = 'GST Suspend' }) {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
-                          <Pencil size={14} />
-                        </button>
-                        <button onClick={() => handleDelete(f.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                      {!readOnly && (
+                        <div className="flex justify-end gap-1">
+                          <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
+                            <Pencil size={14} />
+                          </button>
+                          <button onClick={() => handleDelete(f.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))

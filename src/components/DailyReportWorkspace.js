@@ -9,6 +9,7 @@ import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import { isAdmin } from '@/lib/roles'
+import DateInput from '@/components/DateInput'
 const STATUS_META = {
   PENDING: { label: 'Pending', color: 'bg-amber-50 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300', Icon: Clock },
   REVIEWED: { label: 'Reviewed', color: 'bg-blue-50 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300', Icon: Check },
@@ -236,8 +237,8 @@ export default function DailyReportWorkspace({ currentUserRole }) {
             </div>
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Report Date</label>
-              <input
-                type="date" value={reportDate} onChange={e => setReportDate(e.target.value)}
+              <DateInput
+                value={reportDate} onChange={e => setReportDate(e.target.value)}
                 max={new Date().toISOString().slice(0, 10)}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
               />

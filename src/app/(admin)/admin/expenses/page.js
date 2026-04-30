@@ -5,6 +5,7 @@ import { Plus, Receipt, Upload, X } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import DateInput from '@/components/DateInput'
 
 const CATEGORIES = ['Salary', 'Travel', 'Food', 'Office Supplies', 'Communication', 'Software', 'Marketing', 'Miscellaneous', 'Other']
 
@@ -116,9 +117,9 @@ export default function AdminExpensesPage() {
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
-          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={`${inputClass} flex-1 sm:flex-none`} />
+          <DateInput value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={`${inputClass} flex-1 sm:flex-none`} />
           <span className="text-xs text-[var(--gray-500)]">to</span>
-          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={`${inputClass} flex-1 sm:flex-none`} />
+          <DateInput value={dateTo} onChange={e => setDateTo(e.target.value)} className={`${inputClass} flex-1 sm:flex-none`} />
           {(dateFrom || dateTo) && (
             <button onClick={() => { setDateFrom(''); setDateTo('') }} className="rounded-lg bg-[var(--background)] px-2 py-1.5 text-xs font-medium text-[var(--gray-500)]">Clear</button>
           )}
@@ -192,7 +193,7 @@ export default function AdminExpensesPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date <span className="text-red-500">*</span></label>
-                  <input type="date" value={form.date} onChange={e => setForm(prev => ({ ...prev, date: e.target.value }))} required className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none" />
+                  <DateInput value={form.date} onChange={e => setForm(prev => ({ ...prev, date: e.target.value }))} required className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none" />
                 </div>
               </div>
               <div>

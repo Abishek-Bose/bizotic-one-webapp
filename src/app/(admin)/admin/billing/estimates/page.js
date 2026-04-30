@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import SaleSubMenu from '@/components/billing/SaleSubMenu'
 import StatusBadge from '@/components/billing/StatusBadge'
+import DateInput from '@/components/DateInput'
 import Link from 'next/link'
 
 export default function AdminEstimatesPage() {
@@ -121,9 +122,9 @@ export default function AdminEstimatesPage() {
           {/* Filters */}
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 ml-auto">
-              <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
+              <DateInput value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
               <span className="text-xs text-[var(--gray-500)]">to</span>
-              <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
+              <DateInput value={dateTo} onChange={e => setDateTo(e.target.value)} className={inputClass} />
               {(dateFrom || dateTo) && (
                 <button
                   onClick={() => { setDateFrom(''); setDateTo('') }}

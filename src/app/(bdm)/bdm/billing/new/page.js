@@ -8,6 +8,7 @@ import { useToast } from '@/components/Toast'
 import LineItemsEditor from '@/components/billing/LineItemsEditor'
 import AddClientForm from '@/components/billing/AddClientForm'
 import InvoiceAssetUpload from '@/components/billing/InvoiceAssetUpload'
+import DateInput from '@/components/DateInput'
 import { calcInvoiceTotals } from '@/lib/gst'
 
 const INDIAN_STATES = [
@@ -286,7 +287,7 @@ function BdmNewInvoiceForm() {
           <h2 className="text-sm font-semibold text-[var(--foreground)]">Invoice Details</h2>
           <div className="grid grid-cols-2 gap-4">
             <div><label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{config.numberLabel}</label><input value={invoiceNumber} readOnly className={`${inputCls} bg-[var(--background)] text-[var(--gray-500)]`} /></div>
-            <div><label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label><input type="date" value={form.invoiceDate} onChange={e => setForm(prev => ({ ...prev, invoiceDate: e.target.value }))} className={inputCls} /></div>
+            <div><label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label><DateInput value={form.invoiceDate} onChange={e => setForm(prev => ({ ...prev, invoiceDate: e.target.value }))} className={inputCls} /></div>
             <div><label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State of Supply</label><select value={form.stateOfSupply} onChange={e => setForm(prev => ({ ...prev, stateOfSupply: e.target.value }))} className={inputCls}><option value="">Select</option>{INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}</select></div>
             <div><label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">GST Type</label><select value={form.gstType} onChange={e => setForm(prev => ({ ...prev, gstType: e.target.value }))} className={inputCls}>{GST_TYPES.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}</select></div>
           </div>
@@ -393,7 +394,6 @@ function BdmNewInvoiceForm() {
       </div>
       {showAddParty && (
         <AddClientForm
-          bdms={bdms}
           onClose={() => setShowAddParty(false)}
           onSaved={handlePartySaved}
         />

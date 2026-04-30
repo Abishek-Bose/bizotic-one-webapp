@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X, RefreshCw } from 'lucide-react'
 import { useToast } from '@/components/Toast'
+import DateInput from '@/components/DateInput'
 
 const TAX_RATES = [0, 5, 12, 18, 28]
 
@@ -403,8 +404,7 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
               {/* Opening Stock Date */}
               <div>
                 <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">As of Date</label>
-                <input
-                  type="date"
+                <DateInput
                   value={form.openingStockDate}
                   onChange={e => set('openingStockDate', e.target.value)}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"

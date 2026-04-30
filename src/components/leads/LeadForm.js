@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/Toast'
 import Alert from '@/components/Alert'
+import DateInput from '@/components/DateInput'
 
 const STATUSES = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'CONVERTED', 'LOST']
 
@@ -20,6 +21,7 @@ export default function LeadForm({ initial, leadId }) {
     source: initial?.source || '',
     notes: initial?.notes || '',
     assignedToId: initial?.assignedToId || '',
+    assignedAt: initial?.assignedAt ? String(initial.assignedAt).slice(0, 10) : '',
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -127,12 +129,31 @@ export default function LeadForm({ initial, leadId }) {
           <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Assigned To</label>
           <select
             value={form.assignedToId}
-            onChange={e => setForm({ ...form, assignedToId: e.target.value })}
+            onChange={e => {
+              const next = e.target.value
+              setForm(prev => ({
+                ...prev,
+                assignedToId: next,
+                assignedAt: next
+                  ? (prev.assignedAt || new Date().toISOString().slice(0, 10))
+                  : '',
+              }))
+            }}
             className="form-input w-full"
           >
             <option value="">Unassigned</option>
             {users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Date of Assigned</label>
+          <DateInput
+            value={form.assignedAt}
+            onChange={e => setForm({ ...form, assignedAt: e.target.value })}
+            disabled={!form.assignedToId}
+            className="form-input w-full"
+          />
         </div>
 
         <div className="sm:col-span-2">

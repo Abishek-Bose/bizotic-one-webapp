@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import Alert from '@/components/Alert'
+import DateInput from '@/components/DateInput'
 
 const TYPES = [
   { value: 'GAZETTED', label: 'Gazetted (National)' },
@@ -115,8 +116,7 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Date *</label>
-              <input
-                type="date"
+              <DateInput
                 required
                 value={form.date}
                 onChange={e => setForm({ ...form, date: e.target.value })}
@@ -125,8 +125,7 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">End Date <span className="opacity-70">(multi-day)</span></label>
-              <input
-                type="date"
+              <DateInput
                 value={form.endDate}
                 onChange={e => setForm({ ...form, endDate: e.target.value })}
                 className="form-input w-full"

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { Clock, LogIn, LogOut, Search, Calendar, Filter, ChevronLeft, ChevronRight } from 'lucide-react'
+import DateInput from '@/components/DateInput'
 
 const ROLE_LABELS = {
   admin: 'Admin',
@@ -76,8 +77,7 @@ export default function TimeLogsPage() {
           </button>
           <div className="flex items-center gap-2 px-1">
             <Calendar size={14} className="text-[var(--gray-500)]" />
-            <input
-              type="date"
+            <DateInput
               value={selectedDate}
               onChange={e => setSelectedDate(e.target.value)}
               className="border-0 bg-transparent text-sm text-[var(--foreground)] outline-none"

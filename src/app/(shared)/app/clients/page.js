@@ -448,7 +448,6 @@ export default function AdminClientsPage() {
       {showForm && (
         <AddClientForm
           client={editingClient}
-          bdms={bdms}
           onClose={() => setShowForm(false)}
           onSaved={handleFormSaved}
         />

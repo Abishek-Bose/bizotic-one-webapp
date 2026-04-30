@@ -11,11 +11,111 @@
  * three trackers.
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Plus, Search, Pencil, Trash2, X } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import PageHeader from '@/components/PageHeader'
+
+// Client → form-field mapping when a suggestion is picked. Only fills the
+// target field if it's currently empty so we don't overwrite user input.
+const CLIENT_AUTOFILL = [
+  { from: 'clientName', to: 'clientName', overwrite: true },
+  { from: 'phone',      to: 'mobileNo' },
+  { from: 'email',      to: 'email' },
+  { from: 'gstin',      to: 'gstNo' },
+  { from: 'state',      to: 'state' },
+]
+
+function ClientAutocompleteField({ name, defaultValue, required, placeholder, formRef }) {
+  const [value, setValue] = useState(defaultValue || '')
+  const [results, setResults] = useState([])
+  const [open, setOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const wrapperRef = useRef(null)
+  const debounceRef = useRef(null)
+
+  useEffect(() => {
+    function onClick(e) {
+      if (!wrapperRef.current?.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [])
+
+  function search(term) {
+    clearTimeout(debounceRef.current)
+    if (!term || term.trim().length < 2) {
+      setResults([])
+      setOpen(false)
+      return
+    }
+    debounceRef.current = setTimeout(async () => {
+      setLoading(true)
+      try {
+        const res = await fetch(`/api/clients?search=${encodeURIComponent(term.trim())}&limit=8`)
+        const data = await res.json()
+        setResults(data.clients || [])
+        setOpen(true)
+      } catch {
+        setResults([])
+      } finally {
+        setLoading(false)
+      }
+    }, 200)
+  }
+
+  function pick(client) {
+    const form = formRef?.current
+    setValue(client.clientName || '')
+    setOpen(false)
+    setResults([])
+    if (!form) return
+    for (const { from, to, overwrite } of CLIENT_AUTOFILL) {
+      const input = form.elements.namedItem(to)
+      if (!input) continue
+      const incoming = client[from]
+      if (incoming == null || incoming === '') continue
+      if (!overwrite && input.value && input.value.trim() !== '') continue
+      input.value = String(incoming)
+    }
+  }
+
+  return (
+    <div ref={wrapperRef} className="relative">
+      <input
+        type="text"
+        name={name}
+        required={required}
+        value={value}
+        onChange={e => { setValue(e.target.value); search(e.target.value) }}
+        onFocus={() => { if (results.length > 0) setOpen(true) }}
+        placeholder={placeholder}
+        autoComplete="off"
+        className="form-input w-full"
+      />
+      {open && (results.length > 0 || loading) && (
+        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] shadow-lg">
+          {loading && <li className="px-3 py-2 text-xs text-[var(--gray-500)]">Searching…</li>}
+          {results.map(c => (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => pick(c)}
+                className="flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-[var(--primary-light)]"
+              >
+                <span className="font-medium text-[var(--foreground)]">{c.clientName}</span>
+                <span className="text-xs text-[var(--gray-500)]">
+                  {[c.clientShortCode, c.gstin, c.phone].filter(Boolean).join(' · ') || '—'}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 const STATUS_BADGE = {
   // Registration
@@ -49,7 +149,7 @@ function formatDate(d) {
   return new Date(d).toLocaleDateString('en-GB')
 }
 
-export default function GstWorkflowTable({ config }) {
+export default function GstWorkflowTable({ config, readOnly = false }) {
   const { title, breadcrumb, apiBase, statuses, columns, fields } = config
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
@@ -60,6 +160,7 @@ export default function GstWorkflowTable({ config }) {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
+  const formRef = useRef(null)
   const toast = useToast()
 
   const fetchEntries = useCallback(async () => {
@@ -140,9 +241,11 @@ export default function GstWorkflowTable({ config }) {
   return (
     <div className="space-y-6">
       <PageHeader breadcrumb={breadcrumb} title={title}>
-        <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
-          <Plus size={16} /> Add Entry
-        </button>
+        {!readOnly && (
+          <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
+            <Plus size={16} /> Add Entry
+          </button>
+        )}
       </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -204,14 +307,16 @@ export default function GstWorkflowTable({ config }) {
                       </td>
                     ))}
                     <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <button onClick={() => handleEdit(row)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
-                          <Pencil size={14} />
-                        </button>
-                        <button onClick={() => handleDelete(row.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                      {!readOnly && (
+                        <div className="flex justify-end gap-1">
+                          <button onClick={() => handleEdit(row)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
+                            <Pencil size={14} />
+                          </button>
+                          <button onClick={() => handleDelete(row.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -234,7 +339,7 @@ export default function GstWorkflowTable({ config }) {
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleSubmit} className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <form ref={formRef} onSubmit={handleSubmit} className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {fields.map(f => {
                 const defaultValue = editing
                   ? (f.type === 'date' && editing[f.name]
@@ -246,7 +351,15 @@ export default function GstWorkflowTable({ config }) {
                     <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                       {f.label}{f.required && ' *'}
                     </label>
-                    {f.type === 'select' ? (
+                    {f.name === 'clientName' ? (
+                      <ClientAutocompleteField
+                        name={f.name}
+                        defaultValue={defaultValue}
+                        required={f.required}
+                        placeholder={f.placeholder}
+                        formRef={formRef}
+                      />
+                    ) : f.type === 'select' ? (
                       <select name={f.name} required={f.required} defaultValue={defaultValue} className="form-input w-full">
                         {!f.required && <option value="">—</option>}
                         {f.options.map(o => <option key={o} value={o}>{o.replace(/_/g, ' ')}</option>)}

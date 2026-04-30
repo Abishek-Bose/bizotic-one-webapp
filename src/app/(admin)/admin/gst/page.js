@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Calculator, AlertTriangle, CheckCircle2, Clock, FileText, Ban, Bell, RefreshCw } from 'lucide-react'
+import { Calculator, AlertTriangle, CheckCircle2, FileText, Ban, Bell, RefreshCw } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 
 // Map our internal filingType enum back to the label / sidebar URL the user knows.
@@ -35,7 +35,6 @@ function StatPill({ count, label, className = '' }) {
 function FilingCard({ filingType, stats }) {
   const meta = FILING_DISPLAY[filingType]
   if (!meta) return null
-  const urgent = (stats.overdue || 0) + (stats.dueThisWeek || 0)
   return (
     <Link href={meta.href}
       className="group flex flex-col gap-3 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4 transition hover:border-[var(--primary)] hover:shadow-md"
@@ -47,17 +46,10 @@ function FilingCard({ filingType, stats }) {
           </div>
           <div className="mt-0.5 text-xs text-[var(--gray-500)]">{stats.total} entries total</div>
         </div>
-        {urgent > 0 && (
-          <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-950 dark:text-red-300">
-            {urgent} urgent
-          </span>
-        )}
       </div>
       <div className="grid grid-cols-2 gap-1">
-        <StatPill count={stats.dueThisWeek || 0} label="Due ≤7 days" className="bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" />
-        <StatPill count={stats.overdue || 0} label="Overdue" className="bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" />
         <StatPill count={stats.pending || 0} label="Pending" className="bg-[var(--background)] text-[var(--gray-500)]" />
-        <StatPill count={stats.filedThisMonth || 0} label="Filed (MTD)" className="bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300" />
+        <StatPill count={stats.filedThisMonth || 0} label="Filed" className="bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300" />
       </div>
     </Link>
   )
@@ -156,26 +148,10 @@ export default function GstOverviewPage() {
       )}
 
       {/* Top summary strip — totals across all filing types */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
           <div className="text-xs font-medium text-[var(--gray-500)]">Total filing entries</div>
           <div className="mt-1 text-2xl font-bold text-[var(--foreground)] tabular-nums">{totals.total}</div>
-        </div>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
-          <div className="text-xs font-medium text-amber-700 dark:text-amber-300 flex items-center gap-1">
-            <Clock size={12} /> Due in 7 days
-          </div>
-          <div className="mt-1 text-2xl font-bold text-amber-700 dark:text-amber-300 tabular-nums">
-            {totals.dueThisWeek}
-          </div>
-        </div>
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/30">
-          <div className="text-xs font-medium text-red-700 dark:text-red-300 flex items-center gap-1">
-            <AlertTriangle size={12} /> Overdue
-          </div>
-          <div className="mt-1 text-2xl font-bold text-red-700 dark:text-red-300 tabular-nums">
-            {totals.overdue}
-          </div>
         </div>
         <div className="rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950/30">
           <div className="text-xs font-medium text-green-700 dark:text-green-300 flex items-center gap-1">

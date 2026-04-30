@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
 import { searchGstin } from '@/lib/mastersIndia'
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9][A-Z][0-9A-Z]$/
@@ -56,7 +55,6 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const { gstin, entries } = await req.json().catch(() => ({}))
     if (!gstin || !Array.isArray(entries) || entries.length === 0) {
@@ -83,38 +81,41 @@ export async function POST(req) {
     // instead of the bare GSTIN. Skip silently if subscription doesn't include
     // the search API or the GSTIN is unknown to the portal.
     let portalLegalName = null
+    let portalTradeName = null
     if (GSTIN_RE.test(gstin)) {
       try {
         const tp = await searchGstin(gstin)
         portalLegalName = tp?.lgnm || null
+        portalTradeName = tp?.tradeNam || tp?.tradenam || null
       } catch (err) {
         if (err.code !== 'MASTERSINDIA_NOT_SUBSCRIBED' && err.code !== 'MASTERSINDIA_NO_RECORDS') {
           console.warn('[create-unmatched] searchGstin failed:', err.message)
         }
       }
     }
+    // clientName = Legal Name; firmName = Trade Name. Never store the GSTIN as
+    // either — fall back to the CRM/accounting record's name first.
     const clientName = ac?.clientName || crm?.clientName || portalLegalName || gstin
-    const firmName = portalLegalName || null
+    const firmName = portalTradeName || null
 
-    // Opportunistically backfill any older rows on this GSTIN whose clientName
-    // is just the GSTIN string (or empty) and whose firmName is missing.
-    if (portalLegalName) {
-      await prisma.gstFilingEntry.updateMany({
-        where: {
-          gstNo: gstin,
-          OR: [
-            { clientName: gstin },
-            { clientName: '' },
-          ],
-          firmName: null,
-        },
-        data: { clientName: portalLegalName, firmName: portalLegalName },
-      }).catch(() => {})
-      // Even if clientName is already a real name, fill firmName when it's null.
-      await prisma.gstFilingEntry.updateMany({
-        where: { gstNo: gstin, firmName: null },
-        data: { firmName: portalLegalName },
-      }).catch(() => {})
+    // Backfill older rows on this GSTIN: replace GSTIN-as-clientName with the
+    // legal name, and overwrite firmName when it's empty, the GSTIN, or a
+    // duplicate of the legal name (legacy bug where firmName was set to lgnm).
+    if (portalLegalName || portalTradeName) {
+      if (portalLegalName) {
+        await prisma.gstFilingEntry.updateMany({
+          where: { gstNo: gstin, OR: [{ clientName: gstin }, { clientName: '' }] },
+          data: { clientName: portalLegalName },
+        }).catch(() => {})
+      }
+      if (portalTradeName) {
+        const orClauses = [{ firmName: null }, { firmName: '' }, { firmName: gstin }]
+        if (portalLegalName) orClauses.push({ firmName: portalLegalName })
+        await prisma.gstFilingEntry.updateMany({
+          where: { gstNo: gstin, OR: orClauses },
+          data: { firmName: portalTradeName },
+        }).catch(() => {})
+      }
     }
 
     const created = []
@@ -167,9 +168,16 @@ export async function POST(req) {
             patch.filedDate = validFiledDate
           }
           if (e.arn && existing.arn !== e.arn) patch.arn = e.arn
-          if (firmName && !existing.firmName) patch.firmName = firmName
-          if (clientName && (!existing.clientName || existing.clientName === gstin)) {
+          if (clientName && (!existing.clientName || existing.clientName === gstin || GSTIN_RE.test(existing.clientName))) {
             patch.clientName = clientName
+          }
+          if (firmName) {
+            const wrongFirm =
+              !existing.firmName ||
+              existing.firmName === gstin ||
+              GSTIN_RE.test(existing.firmName) ||
+              (portalLegalName && existing.firmName === portalLegalName)
+            if (wrongFirm) patch.firmName = firmName
           }
           if (Object.keys(patch).length === 0) {
             failed.push({ ...e, reason: 'already up-to-date' })

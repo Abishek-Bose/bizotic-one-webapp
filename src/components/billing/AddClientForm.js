@@ -19,7 +19,6 @@ const GST_TYPES = ['Unregistered', 'Registered', 'Composition']
 
 const INITIAL_FORM = {
   clientName: '',
-  bdmId: '',
   gstin: '',
   gstRegistrationType: '',
   state: '',
@@ -35,7 +34,7 @@ const INITIAL_FORM = {
 
 const PAYMENT_TERMS = ['Due on Receipt', 'Net 7', 'Net 15', 'Net 30', 'Net 45', 'Net 60', 'Net 90']
 
-export default function AddClientForm({ client, bdms, onClose, onSaved, hideBdmField = false }) {
+export default function AddClientForm({ client, onClose, onSaved }) {
   const toast = useToast()
   const isEdit = !!client
 
@@ -56,7 +55,6 @@ export default function AddClientForm({ client, bdms, onClose, onSaved, hideBdmF
                  : []
       setForm({
         clientName: client.clientName || '',
-        bdmId: client.bdmId || client.bdm?.id || '',
         gstin: client.gstin || '',
         gstRegistrationType: client.gstRegistrationType || '',
         state: client.state || '',
@@ -135,7 +133,6 @@ export default function AddClientForm({ client, bdms, onClose, onSaved, hideBdmF
 
       const body = {
         clientName: form.clientName.trim(),
-        ...(hideBdmField ? {} : { bdmId: form.bdmId }),
         gstin: form.gstin.trim() || null,
         gstRegistrationType: form.gstRegistrationType || null,
         state: form.state || null,
@@ -220,27 +217,6 @@ export default function AddClientForm({ client, bdms, onClose, onSaved, hideBdmF
                 className={inputClass}
               />
             </div>
-            {!hideBdmField && (
-              <div>
-                <label className={labelClass}>
-                  Assigned BDM <span className="text-red-500">*</span>
-                </label>
-                <select
-                  required
-                  value={form.bdmId}
-                  onChange={e => set('bdmId', e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">Select BDM</option>
-                  {(bdms || []).map(b => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className={labelClass}>GSTIN</label>
               <input

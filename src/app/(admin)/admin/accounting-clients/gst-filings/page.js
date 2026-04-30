@@ -5,6 +5,7 @@ import { Plus, Search, Pencil, Trash2, X, RefreshCw } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import PageHeader from '@/components/PageHeader'
+import DateInput from '@/components/DateInput'
 
 const FILING_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION', 'GSTR9', 'GSTR9C', 'TDS_GST']
 const STATUSES = ['PENDING', 'FILED', 'OVERDUE', 'SKIPPED']
@@ -424,14 +425,14 @@ export default function AccountingGstFilingsPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Due Date *</label>
-                  <input type="date" name="dueDate" required
+                  <DateInput name="dueDate" required
                     defaultValue={editing?.dueDate ? new Date(editing.dueDate).toISOString().slice(0, 10) : ''}
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
                 </div>
               </div>
               <div>
                 <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Filed Date</label>
-                <input type="date" name="filedDate"
+                <DateInput name="filedDate"
                   defaultValue={editing?.filedDate ? new Date(editing.filedDate).toISOString().slice(0, 10) : ''}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
               </div>

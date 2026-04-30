@@ -7,6 +7,7 @@ import Pagination from '@/components/Pagination'
 import WfhRequestApplyModal from './WfhRequestApplyModal'
 import WfhTodayList from './WfhTodayList'
 import PageHeader from '@/components/PageHeader'
+import DateInput from '@/components/DateInput'
 
 const STATUS_BADGE = {
   PENDING: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
@@ -328,8 +329,7 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">From *</label>
-                  <input
-                    type="date"
+                  <DateInput
                     required
                     value={grantStart}
                     onChange={e => setGrantStart(e.target.value)}
@@ -338,8 +338,7 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">To *</label>
-                  <input
-                    type="date"
+                  <DateInput
                     required
                     value={grantEnd}
                     onChange={e => setGrantEnd(e.target.value)}

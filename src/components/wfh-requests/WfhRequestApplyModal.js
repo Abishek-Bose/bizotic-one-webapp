@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import Alert from '@/components/Alert'
+import DateInput from '@/components/DateInput'
 
 export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
   const [form, setForm] = useState({ startDate: '', endDate: '', reason: '' })
@@ -65,8 +66,7 @@ export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Start Date *</label>
-              <input
-                type="date"
+              <DateInput
                 required
                 value={form.startDate}
                 onChange={e => setForm({ ...form, startDate: e.target.value })}
@@ -75,8 +75,7 @@ export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">End Date *</label>
-              <input
-                type="date"
+              <DateInput
                 required
                 value={form.endDate}
                 onChange={e => setForm({ ...form, endDate: e.target.value })}

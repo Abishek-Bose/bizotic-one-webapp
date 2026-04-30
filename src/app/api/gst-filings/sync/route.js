@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
 import { trackReturns, searchGstin, parseRetPrd, parseDof, mapRtnTypeToFilingType } from '@/lib/mastersIndia'
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9][A-Z][0-9A-Z]$/
@@ -58,7 +57,6 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json().catch(() => ({}))
     const { fy, isQRMP = false } = body
@@ -106,7 +104,10 @@ export async function POST(req) {
         console.warn('[gst-filings/sync] searchGstin failed:', err.message)
       }
     }
-    const portalFirmName = taxpayer?.lgnm || null
+    // From the portal: lgnm = Legal Name (= our clientName);
+    // tradeNam (some payloads send it lowercased) = Trade Name (= our firmName).
+    const portalLegalName = taxpayer?.lgnm || null
+    const portalTradeName = taxpayer?.tradeNam || taxpayer?.tradenam || null
 
     const updated = []
     const unmatched = []
@@ -177,11 +178,20 @@ export async function POST(req) {
       }
       if (entry.arn && existing.arn !== entry.arn) patch.arn = entry.arn
 
-      // Backfill firmName from the portal's legal name when missing on the row.
-      if (portalFirmName && !existing.firmName) patch.firmName = portalFirmName
-      // If clientName was never set (or saved as the GSTIN itself), use the legal name too.
-      if (portalFirmName && (!existing.clientName || existing.clientName === gstin || GSTIN_RE.test(existing.clientName))) {
-        patch.clientName = portalFirmName
+      // Set clientName from portal Legal Name when ours is missing or is just the GSTIN.
+      if (portalLegalName && (!existing.clientName || existing.clientName === gstin || GSTIN_RE.test(existing.clientName))) {
+        patch.clientName = portalLegalName
+      }
+      // Set firmName from portal Trade Name. Also overwrite when our firmName looks
+      // wrong — empty, the GSTIN itself, or a duplicate of the legal name (legacy
+      // rows where we mistakenly wrote lgnm into firmName).
+      if (portalTradeName) {
+        const wrongFirm =
+          !existing.firmName ||
+          existing.firmName === gstin ||
+          GSTIN_RE.test(existing.firmName) ||
+          (portalLegalName && existing.firmName === portalLegalName)
+        if (wrongFirm) patch.firmName = portalTradeName
       }
       // Mobile number isn't returned by Track Returns / Search GSTIN, so we
       // leave existing.mobileNo alone.

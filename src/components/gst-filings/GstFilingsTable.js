@@ -89,7 +89,7 @@ function fyForMonth(d) {
   return `${s}-${String(s + 1).slice(2)}`
 }
 
-export default function GstFilingsTable({ filingType, title }) {
+export default function GstFilingsTable({ filingType, title, readOnly = false }) {
   const isAnnual = ANNUAL_TYPES.has(filingType)
   const [filings, setFilings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -111,6 +111,7 @@ export default function GstFilingsTable({ filingType, title }) {
   const [syncAllResult, setSyncAllResult] = useState(null)
   const [exporting, setExporting] = useState(false)
   const [dedupingAll, setDedupingAll] = useState(false)
+  const [refreshingNames, setRefreshingNames] = useState(false)
   const toast = useToast()
 
   const fetchFilings = useCallback(async () => {
@@ -238,6 +239,35 @@ export default function GstFilingsTable({ filingType, title }) {
     }
   }
 
+  async function handleRefreshNames() {
+    if (!confirm('Refresh client name & firm name for every GSTIN in this table from the GST portal?\n\nThis fixes rows where the client/firm column is showing the GSTIN instead of the real legal/trade name. Takes a moment per GSTIN.')) return
+    setRefreshingNames(true)
+    try {
+      const res = await fetch('/api/gst-filings/refresh-names', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filingType }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        toast.error(data.error || 'Refresh failed')
+        return
+      }
+      const parts = [
+        `Scanned ${data.gstinsScanned} GSTIN${data.gstinsScanned === 1 ? '' : 's'}`,
+        `${data.rowsUpdated} row${data.rowsUpdated === 1 ? '' : 's'} updated`,
+      ]
+      if (data.lookupFailed) parts.push(`${data.lookupFailed} lookup failure${data.lookupFailed === 1 ? '' : 's'}`)
+      if (data.portalEmpty) parts.push(`${data.portalEmpty} portal-empty`)
+      toast.success(parts.join(' · '))
+      fetchFilings()
+    } catch {
+      toast.error('Network error')
+    } finally {
+      setRefreshingNames(false)
+    }
+  }
+
   async function handleDedupeAll() {
     if (!confirm('Scan the GST filings table for duplicate Regular/QRMP variant rows and merge them?\n\nThis is safe — the row with the most data is kept and missing fields are merged from the duplicates before they\'re deleted.')) return
     setDedupingAll(true)
@@ -322,15 +352,17 @@ export default function GstFilingsTable({ filingType, title }) {
   return (
     <div className="space-y-6">
       <PageHeader breadcrumb={['Home', 'Accounting', 'GST Filings']} title={title}>
-        <button
-          onClick={handleDedupeAll}
-          disabled={dedupingAll}
-          className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] disabled:opacity-50"
-          title="Merge duplicate Regular/QRMP rows for the same GSTIN+month"
-        >
-          <RefreshCw size={15} className={dedupingAll ? 'animate-spin' : ''} />
-          {dedupingAll ? 'Merging…' : 'Merge Duplicates'}
-        </button>
+        {!readOnly && (
+          <button
+            onClick={handleDedupeAll}
+            disabled={dedupingAll}
+            className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] disabled:opacity-50"
+            title="Merge duplicate Regular/QRMP rows for the same GSTIN+month"
+          >
+            <RefreshCw size={15} className={dedupingAll ? 'animate-spin' : ''} />
+            {dedupingAll ? 'Merging…' : 'Merge Duplicates'}
+          </button>
+        )}
         <button
           onClick={handleExport}
           disabled={exporting}
@@ -340,22 +372,39 @@ export default function GstFilingsTable({ filingType, title }) {
           <Download size={15} />
           {exporting ? 'Exporting…' : 'Export Excel'}
         </button>
-        <button
-          onClick={() => openSync(null)}
-          className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
-          title="Sync filed status from GST portal"
-        >
-          <RefreshCw size={15} /> Sync from Portal
-        </button>
-        <button
-          onClick={() => setShowImport(true)}
-          className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
-        >
-          <Upload size={15} /> Import Excel
-        </button>
-        <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
-          <Plus size={16} /> Add Entry
-        </button>
+        {!readOnly && (
+          <button
+            onClick={() => openSync(null)}
+            className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+            title="Sync filed status from GST portal"
+          >
+            <RefreshCw size={15} /> Sync from Portal
+          </button>
+        )}
+        {!readOnly && (
+          <button
+            onClick={handleRefreshNames}
+            disabled={refreshingNames}
+            className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] disabled:opacity-50"
+            title="Refetch legal name & trade name from the GST portal for every GSTIN in this table"
+          >
+            <RefreshCw size={15} className={refreshingNames ? 'animate-spin' : ''} />
+            {refreshingNames ? 'Refreshing…' : 'Refresh Names'}
+          </button>
+        )}
+        {!readOnly && (
+          <button
+            onClick={() => setShowImport(true)}
+            className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+          >
+            <Upload size={15} /> Import Excel
+          </button>
+        )}
+        {!readOnly && (
+          <button onClick={handleAdd} className="flex items-center gap-2 btn btn-primary">
+            <Plus size={16} /> Add Entry
+          </button>
+        )}
       </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -448,17 +497,19 @@ export default function GstFilingsTable({ filingType, title }) {
                     <td className="px-4 py-3 text-[var(--gray-500)]">{formatDate(f.filedDate)}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)] font-mono text-xs">{f.arn || '—'}</td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <button onClick={() => openSync(f)} disabled={!f.gstNo} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed" title={f.gstNo ? 'Sync from GST portal' : 'No GST No.'}>
-                          <RefreshCw size={14} />
-                        </button>
-                        <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
-                          <Pencil size={14} />
-                        </button>
-                        <button onClick={() => handleDelete(f.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                      {!readOnly && (
+                        <div className="flex justify-end gap-1">
+                          <button onClick={() => openSync(f)} disabled={!f.gstNo} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed" title={f.gstNo ? 'Sync from GST portal' : 'No GST No.'}>
+                            <RefreshCw size={14} />
+                          </button>
+                          <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
+                            <Pencil size={14} />
+                          </button>
+                          <button onClick={() => handleDelete(f.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))

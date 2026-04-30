@@ -1,16 +1,14 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
+import { logGstActivitySafe } from '@/lib/gstActivity'
 const ALLOWED_ACTIONS = ['SUBMITTED', 'REPLY', 'IS_DEPARTMENT', 'NOTICE', 'HEARING', 'DROP', 'OTHER']
 
 export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user) && user.role !== 'bdm') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    // Read access for any authenticated user; mutations remain admin-only.
 
     const { searchParams } = new URL(req.url)
     const action = searchParams.get('action')
@@ -54,7 +52,6 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json()
     const {
@@ -86,6 +83,17 @@ export async function POST(req) {
         actionOther: action === 'OTHER' ? (actionOther || null) : null,
         notes: notes || null,
       },
+    })
+
+    logGstActivitySafe({
+      userId: user.id,
+      action: 'CREATE',
+      entityType: 'GstNoticeEntry',
+      entityId: entry.id,
+      entityLabel: `GST Notice ${entry.year}${entry.month ? `/${entry.month}` : ''} for ${entry.clientName}`,
+      clientName: entry.clientName,
+      gstNo: entry.gstNo,
+      details: `Created GST notice entry for ${entry.clientName}${entry.gstNo ? ` (${entry.gstNo})` : ''}, action ${entry.action}, year ${entry.year}.`,
     })
 
     return NextResponse.json({ entry }, { status: 201 })

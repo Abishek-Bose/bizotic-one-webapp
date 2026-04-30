@@ -18,7 +18,7 @@ import { useHasPermission, useUser } from '@/components/UserContext'
 const EXPORT_COLUMNS = [
   { label: 'Name', accessor: d => d.name || '' },
   { label: 'Stage', accessor: d => d.stage || '' },
-  { label: 'Pipeline', accessor: d => d.pipeline || '' },
+  { label: 'Pipeline', accessor: d => pipelineLabel(d) },
   { label: 'Value', accessor: d => d.value ?? 0 },
   { label: 'Owner', accessor: d => d.owner?.name || '' },
   { label: 'Client', accessor: d => d.client?.clientName || '' },
@@ -36,7 +36,12 @@ const STAGE_BADGE = {
 }
 
 const STAGES = ['', 'PROSPECTING', 'QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSING', 'WON', 'LOST']
-const PIPELINES = ['', 'SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL']
+const PIPELINES = ['', 'SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL', 'OTHER']
+
+function pipelineLabel(d) {
+  if (!d) return ''
+  return d.pipeline === 'OTHER' ? (d.pipelineOther || 'Other') : (d.pipeline || '')
+}
 
 function formatINR(n) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0)
@@ -121,7 +126,7 @@ export default function DealsListPage() {
           options={STAGES.map(s => ({ value: s, label: s || 'All Stages' }))}
         />
         <select value={pipeline} onChange={e => setPipeline(e.target.value)} className="form-input w-44! flex-none">
-          {PIPELINES.map(p => <option key={p} value={p}>{p || 'All Pipelines'}</option>)}
+          {PIPELINES.map(p => <option key={p} value={p}>{p === 'OTHER' ? 'Other' : (p || 'All Pipelines')}</option>)}
         </select>
       </div>
 
@@ -180,7 +185,7 @@ export default function DealsListPage() {
                         }}
                       />
                     </td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{d.pipeline}</td>
+                    <td className="px-4 py-3 text-[var(--gray-500)]">{pipelineLabel(d)}</td>
                     <td className="px-4 py-3 text-right text-[var(--foreground)]">{formatINR(d.value)}</td>
                     <td className="px-4 py-3"><AvatarCell name={d.owner?.name} subtext={d.owner?.email} /></td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{d.client?.clientName || '—'}</td>

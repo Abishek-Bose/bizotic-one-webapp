@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { X } from 'lucide-react'
 import Alert from '@/components/Alert'
+import DateInput from '@/components/DateInput'
 
 const ACTIONS = [
   { value: 'SUBMITTED', label: 'Submitted' },
@@ -234,8 +235,7 @@ export default function GstNoticeFormModal({ open, onClose, editing, onSaved }) 
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notice Date</label>
-              <input
-                type="date"
+              <DateInput
                 value={form.noticeDate}
                 onChange={e => setForm({ ...form, noticeDate: e.target.value })}
                 className="form-input w-full"
@@ -252,8 +252,7 @@ export default function GstNoticeFormModal({ open, onClose, editing, onSaved }) 
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Last Date of Reply</label>
-              <input
-                type="date"
+              <DateInput
                 value={form.lastReplyDate}
                 onChange={e => setForm({ ...form, lastReplyDate: e.target.value })}
                 className="form-input w-full"

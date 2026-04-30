@@ -4,9 +4,10 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/Toast'
 import Alert from '@/components/Alert'
+import DateInput from '@/components/DateInput'
 
 const STAGES = ['PROSPECTING', 'QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSING', 'WON', 'LOST']
-const PIPELINES = ['SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL']
+const PIPELINES = ['SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL', 'OTHER']
 
 export default function DealForm({ initial, dealId }) {
   const router = useRouter()
@@ -20,6 +21,7 @@ export default function DealForm({ initial, dealId }) {
     pipeline: initial?.pipeline || 'SALES',
     probability: initial?.probability ?? 0,
     tags: initial?.tags || '',
+    pipelineOther: initial?.pipelineOther || '',
     ownerId: initial?.ownerId || '',
     clientId: initial?.clientId || '',
     expectedCloseDate: initial?.expectedCloseDate?.slice(0, 10) || '',
@@ -36,8 +38,12 @@ export default function DealForm({ initial, dealId }) {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
-    if (!form.name || form.value === '' || !form.ownerId) {
-      setError('Name, value, and owner are required')
+    if (!form.name || form.value === '' || !form.ownerId || !form.clientId) {
+      setError('Name, value, owner, and client are required')
+      return
+    }
+    if (form.pipeline === 'OTHER' && !form.pipelineOther.trim()) {
+      setError('Please specify the pipeline name for "Other"')
       return
     }
     setSaving(true)
@@ -121,39 +127,48 @@ export default function DealForm({ initial, dealId }) {
             onChange={e => setForm({ ...form, pipeline: e.target.value })}
             className="form-input w-full"
           >
-            {PIPELINES.map(p => <option key={p} value={p}>{p}</option>)}
+            {PIPELINES.map(p => <option key={p} value={p}>{p === 'OTHER' ? 'Other' : p}</option>)}
           </select>
+          {form.pipeline === 'OTHER' && (
+            <input
+              required
+              value={form.pipelineOther}
+              onChange={e => setForm({ ...form, pipelineOther: e.target.value })}
+              placeholder="Enter pipeline name"
+              className="form-input w-full mt-2"
+            />
+          )}
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Owner *</label>
+          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Lead by *</label>
           <select
             required
             value={form.ownerId}
             onChange={e => setForm({ ...form, ownerId: e.target.value })}
             className="form-input w-full"
           >
-            <option value="">Select owner</option>
+            <option value="">Select lead by</option>
             {users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
           </select>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client (optional)</label>
+          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client *</label>
           <select
+            required
             value={form.clientId}
             onChange={e => setForm({ ...form, clientId: e.target.value })}
             className="form-input w-full"
           >
-            <option value="">No client</option>
+            <option value="">Select client</option>
             {clients.map(c => <option key={c.id} value={c.id}>{c.clientName} ({c.clientShortCode})</option>)}
           </select>
         </div>
 
         <div>
           <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Expected Close Date</label>
-          <input
-            type="date"
+          <DateInput
             value={form.expectedCloseDate}
             onChange={e => setForm({ ...form, expectedCloseDate: e.target.value })}
             className="form-input w-full"

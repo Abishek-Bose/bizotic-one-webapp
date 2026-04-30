@@ -94,11 +94,11 @@ export async function POST(req) {
 
     const body = await req.json()
     const { clientName } = body
-    // BDMs can only create clients assigned to themselves; admins choose any BDM
-    const bdmId = user.role === 'bdm' ? user.id : body.bdmId
+    // BDMs always own the clients they create; other roles may leave bdmId unset
+    const bdmId = user.role === 'bdm' ? user.id : (body.bdmId || null)
 
-    if (!clientName || !bdmId) {
-      return NextResponse.json({ error: 'clientName and bdmId are required' }, { status: 400 })
+    if (!clientName) {
+      return NextResponse.json({ error: 'clientName is required' }, { status: 400 })
     }
 
     // Auto-generate serial short code: C0001, C0002, ...
@@ -115,10 +115,11 @@ export async function POST(req) {
     }
     const clientShortCode = `C${String(nextNum).padStart(4, '0')}`
 
-    // Verify BDM exists and has the bdm role
-    const bdm = await prisma.user.findUnique({ where: { id: bdmId } })
-    if (!bdm || bdm.role !== 'bdm') {
-      return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
+    if (bdmId) {
+      const bdm = await prisma.user.findUnique({ where: { id: bdmId } })
+      if (!bdm || bdm.role !== 'bdm') {
+        return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
+      }
     }
 
     const client = await prisma.client.create({

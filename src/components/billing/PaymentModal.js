@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X, Search, Upload } from 'lucide-react'
 import { useToast } from '@/components/Toast'
+import DateInput from '@/components/DateInput'
 
 const PAYMENT_TYPES = ['Cash', 'UPI', 'Bank Transfer', 'Cheque']
 
@@ -212,8 +213,7 @@ export default function PaymentModal({
             {/* Date */}
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label>
-              <input
-                type="date"
+              <DateInput
                 value={form.paidAt}
                 onChange={e => setForm(prev => ({ ...prev, paidAt: e.target.value }))}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"

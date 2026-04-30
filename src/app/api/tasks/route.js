@@ -94,7 +94,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { clientId, category, description, deadline, teamLeaderId, bdmId } = await req.json()
+    const { clientId, category, description, deadline, teamLeaderId, bdmId, assignedAt } = await req.json()
 
     if (!clientId || !category || !description || !deadline || !teamLeaderId) {
       return NextResponse.json(
@@ -109,28 +109,25 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
-    // Determine the BDM (assignedBy) for this task
+    // Determine the assigner. Admin/sub-admin can pick anyone; BDMs implicitly
+    // assign as themselves (and can only act on their own clients).
     let assignedById
     if (isAdmin(user)) {
-      // Admin must specify a BDM, or we use the client's default BDM
-      assignedById = bdmId || client.bdmId
-      // Verify the BDM exists and has the right role
-      const bdm = await prisma.user.findUnique({ where: { id: assignedById } })
-      if (!bdm || bdm.role !== 'bdm') {
-        return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
+      assignedById = bdmId || client.bdmId || user.id
+      const assigner = await prisma.user.findUnique({ where: { id: assignedById } })
+      if (!assigner) {
+        return NextResponse.json({ error: 'Invalid assigner user' }, { status: 400 })
       }
     } else {
-      // BDM can only create tasks for their own clients
       if (client.bdmId !== user.id) {
         return NextResponse.json({ error: 'Client does not belong to you' }, { status: 403 })
       }
       assignedById = user.id
     }
 
-    // Verify team leader exists and has the right role
     const leader = await prisma.user.findUnique({ where: { id: teamLeaderId } })
-    if (!leader || leader.role !== 'team_leader') {
-      return NextResponse.json({ error: 'Invalid team leader' }, { status: 400 })
+    if (!leader) {
+      return NextResponse.json({ error: 'Invalid assignee user' }, { status: 400 })
     }
 
     const task = await prisma.task.create({
@@ -141,6 +138,7 @@ export async function POST(req) {
         deadline: new Date(deadline),
         assignedById,
         teamLeaderId: teamLeaderId,
+        assignedAt: assignedAt ? new Date(assignedAt) : new Date(),
         status: 'ASSIGNED'
       },
       include: {
@@ -196,7 +194,8 @@ export async function POST(req) {
     }).catch(() => {})
 
     return NextResponse.json({ task }, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+  } catch (err) {
+    console.error('POST /api/tasks failed:', err)
+    return NextResponse.json({ error: err?.message || 'Server error' }, { status: 500 })
   }
 }

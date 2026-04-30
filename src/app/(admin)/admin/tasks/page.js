@@ -2,140 +2,15 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus, Pencil, Search, FileText } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, FileText } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import GstDetailModal from '@/components/GstDetailModal'
-import GstFilingsTable from '@/components/gst-filings/GstFilingsTable'
-import GstSuspendTable from '@/components/gst-suspend/GstSuspendTable'
-import GstNoticeTable from '@/components/gst-notice/GstNoticeTable'
-import GstWorkflowTable from '@/components/gst-workflow/GstWorkflowTable'
+import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
 import PageHeader from '@/components/PageHeader'
-
-// These GST sub-categories use the dedicated GST Filings model + UI
-// instead of the generic Tasks table.
-const GST_FILING_CATEGORY_MAP = {
-  'GSTR1 Filling': 'GSTR1',
-  'GSTR1(QRMP)': 'GSTR1_QRMP',
-  'GSTR3B Filling': 'GSTR3B',
-  'GSTR3B(QRMP)': 'GSTR3B_QRMP',
-  'GST Composition Filling': 'GST_COMPOSITION',
-  'GSTR 9': 'GSTR9',
-  'GSTR 9C': 'GSTR9C',
-  'TDS-GST': 'TDS_GST',
-}
-
-// GST Suspend uses its own model + UI.
-const GST_SUSPEND_CATEGORY = 'GST Suspend'
-
-// GST Notice uses its own model + UI.
-const GST_NOTICE_CATEGORY = 'GST Notice'
-
-// Lightweight workflow trackers (registration / cancel / form 10) share a
-// single GstWorkflowTable; their per-category configs follow.
-const GST_REGISTRATION_CATEGORY = 'GST Registration'
-const GST_CANCEL_CATEGORY = 'GST Cancel'
-const FORM_10_CATEGORY = 'Form 10'
-
-const GST_REGISTRATION_CONFIG = {
-  title: 'GST Registration',
-  breadcrumb: ['Home', 'GST', 'Registration'],
-  apiBase: '/api/gst-registrations',
-  statuses: ['PENDING', 'ARN_GENERATED', 'APPROVED', 'REJECTED', 'CLARIFICATION_SOUGHT'],
-  columns: [
-    { key: 'clientName', label: 'Client Name', cellClassName: 'font-medium text-[var(--foreground)]' },
-    { key: 'firmName', label: 'Firm Name' },
-    { key: 'arn', label: 'ARN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
-    { key: 'gstNo', label: 'GSTIN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
-    { key: 'mobileNo', label: 'Mobile' },
-    { key: 'businessType', label: 'Business Type' },
-    { key: 'applicationDate', label: 'Applied On', type: 'date' },
-    { key: 'approvalDate', label: 'Approved On', type: 'date' },
-    { key: 'status', label: 'Status', type: 'status' },
-  ],
-  fields: [
-    { name: 'clientName', label: 'Client Name', required: true, placeholder: 'e.g. Acme Traders' },
-    { name: 'firmName', label: 'Firm Name' },
-    { name: 'mobileNo', label: 'Mobile No.' },
-    { name: 'email', label: 'Email' },
-    { name: 'arn', label: 'ARN', mono: true, placeholder: 'AA0000…' },
-    { name: 'gstNo', label: 'GSTIN (once approved)', mono: true },
-    { name: 'businessType', label: 'Business Type', placeholder: 'Proprietorship / Partnership / Pvt Ltd …' },
-    { name: 'state', label: 'State' },
-    { name: 'principalPlace', label: 'Principal Place of Business', fullWidth: true },
-    { name: 'applicationDate', label: 'Application Date', type: 'date', required: true },
-    { name: 'approvalDate', label: 'Approval Date', type: 'date' },
-    { name: 'rejectionDate', label: 'Rejection Date', type: 'date' },
-    { name: 'status', label: 'Status', type: 'select', required: true,
-      options: ['PENDING', 'ARN_GENERATED', 'APPROVED', 'REJECTED', 'CLARIFICATION_SOUGHT'] },
-    { name: 'notes', label: 'Notes', type: 'textarea', fullWidth: true },
-  ],
-}
-
-const GST_CANCEL_CONFIG = {
-  title: 'GST Cancel',
-  breadcrumb: ['Home', 'GST', 'Cancel'],
-  apiBase: '/api/gst-cancels',
-  statuses: ['REQUESTED', 'ARN_GENERATED', 'CANCELLED', 'REJECTED', 'REVOKED'],
-  columns: [
-    { key: 'clientName', label: 'Client Name', cellClassName: 'font-medium text-[var(--foreground)]' },
-    { key: 'firmName', label: 'Firm Name' },
-    { key: 'gstNo', label: 'GSTIN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
-    { key: 'arn', label: 'Cancel ARN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
-    { key: 'requestDate', label: 'Requested On', type: 'date' },
-    { key: 'effectiveDate', label: 'Effective On', type: 'date' },
-    { key: 'revokedDate', label: 'Revoked On', type: 'date' },
-    { key: 'status', label: 'Status', type: 'status' },
-  ],
-  fields: [
-    { name: 'clientName', label: 'Client Name', required: true },
-    { name: 'firmName', label: 'Firm Name' },
-    { name: 'gstNo', label: 'GSTIN', mono: true, required: false },
-    { name: 'mobileNo', label: 'Mobile No.' },
-    { name: 'arn', label: 'Cancel ARN', mono: true },
-    { name: 'requestDate', label: 'Request Date', type: 'date', required: true },
-    { name: 'effectiveDate', label: 'Effective Date', type: 'date' },
-    { name: 'revokedDate', label: 'Revoked Date', type: 'date' },
-    { name: 'reason', label: 'Reason', fullWidth: true,
-      placeholder: 'e.g. Business closed, Voluntary, Non-compliance, …' },
-    { name: 'status', label: 'Status', type: 'select', required: true,
-      options: ['REQUESTED', 'ARN_GENERATED', 'CANCELLED', 'REJECTED', 'REVOKED'] },
-    { name: 'notes', label: 'Notes', type: 'textarea', fullWidth: true },
-  ],
-}
-
-const FORM_10_CONFIG = {
-  title: 'GST Form 10',
-  breadcrumb: ['Home', 'GST', 'Form 10'],
-  apiBase: '/api/form10',
-  statuses: ['PENDING', 'FILED', 'APPROVED', 'REJECTED'],
-  columns: [
-    { key: 'clientName', label: 'Client Name', cellClassName: 'font-medium text-[var(--foreground)]' },
-    { key: 'firmName', label: 'Firm Name' },
-    { key: 'gstNo', label: 'GSTIN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
-    { key: 'cancelledOn', label: 'Cancelled On', type: 'date' },
-    { key: 'dueDate', label: 'Due Date', type: 'date' },
-    { key: 'filedDate', label: 'Filed Date', type: 'date' },
-    { key: 'arn', label: 'ARN', cellClassName: 'text-[var(--gray-500)] font-mono text-xs' },
-    { key: 'status', label: 'Status', type: 'status' },
-  ],
-  fields: [
-    { name: 'clientName', label: 'Client Name', required: true },
-    { name: 'firmName', label: 'Firm Name' },
-    { name: 'gstNo', label: 'GSTIN', mono: true },
-    { name: 'mobileNo', label: 'Mobile No.' },
-    { name: 'cancelledOn', label: 'Cancelled On', type: 'date', required: true },
-    { name: 'dueDate', label: 'Due Date', type: 'date', required: true,
-      placeholder: '3 months after cancellation' },
-    { name: 'filedDate', label: 'Filed Date', type: 'date' },
-    { name: 'arn', label: 'ARN', mono: true },
-    { name: 'status', label: 'Status', type: 'select', required: true,
-      options: ['PENDING', 'FILED', 'APPROVED', 'REJECTED'] },
-    { name: 'notes', label: 'Notes', type: 'textarea', fullWidth: true },
-  ],
-}
+import DateInput from '@/components/DateInput'
 
 const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
@@ -144,7 +19,8 @@ const EXPORT_COLUMNS = [
   { label: 'Description', accessor: t => t.description },
   { label: 'Assigned By', accessor: t => t.assignedBy?.name || '' },
   { label: 'Team Leader', accessor: t => t.teamLeader?.name || '' },
-  { label: 'Deadline', accessor: t => new Date(t.deadline).toLocaleDateString() },
+  { label: 'Assigned Date', accessor: t => t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB') : '' },
+  { label: 'Deadline', accessor: t => new Date(t.deadline).toLocaleDateString('en-GB') },
   { label: 'Status', accessor: t => t.status },
   { label: 'Files', accessor: t => t._count?.files || 0 },
 ]
@@ -160,32 +36,11 @@ const STATUS_COLORS = {
 function AdminTasksPageInner() {
   const searchParams = useSearchParams()
   const categoryParam = searchParams.get('category') || ''
-  const gstFilingType = GST_FILING_CATEGORY_MAP[categoryParam]
 
-  // GST filing categories use a completely different UI (own data model + Excel import)
-  if (gstFilingType) {
-    return <GstFilingsTable filingType={gstFilingType} title={`${categoryParam} Tasks`} />
-  }
-
-  // GST Suspend has its own dedicated model + UI
-  if (categoryParam === GST_SUSPEND_CATEGORY) {
-    return <GstSuspendTable title="GST Suspend" />
-  }
-
-  // GST Notice has its own dedicated model + UI
-  if (categoryParam === GST_NOTICE_CATEGORY) {
-    return <GstNoticeTable title="GST Notice" />
-  }
-
-  // Lightweight workflow trackers — registration / cancel / form 10
-  if (categoryParam === GST_REGISTRATION_CATEGORY) {
-    return <GstWorkflowTable config={GST_REGISTRATION_CONFIG} />
-  }
-  if (categoryParam === GST_CANCEL_CATEGORY) {
-    return <GstWorkflowTable config={GST_CANCEL_CONFIG} />
-  }
-  if (categoryParam === FORM_10_CATEGORY) {
-    return <GstWorkflowTable config={FORM_10_CONFIG} />
+  // GST categories render dedicated tables; everything else falls through
+  // to the generic Tasks list below.
+  if (isGstCategory(categoryParam)) {
+    return <GstCategoryView category={categoryParam} />
   }
 
   return <AdminTasksPageBody categoryParam={categoryParam} />
@@ -194,8 +49,7 @@ function AdminTasksPageInner() {
 function AdminTasksPageBody({ categoryParam }) {
   const [tasks, setTasks] = useState([])
   const [clients, setClients] = useState([])
-  const [bdms, setBdms] = useState([])
-  const [leaders, setLeaders] = useState([])
+  const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editingTask, setEditingTask] = useState(null)
@@ -203,7 +57,7 @@ function AdminTasksPageBody({ categoryParam }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [form, setForm] = useState({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '' })
+  const [form, setForm] = useState({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [error, setError] = useState('')
   const [showGstModal, setShowGstModal] = useState(false)
   const [gstLockedClientId, setGstLockedClientId] = useState('')
@@ -216,21 +70,18 @@ function AdminTasksPageBody({ categoryParam }) {
     if (categoryParam) params.set('category', categoryParam)
     params.set('page', String(page))
     params.set('limit', '10')
-    const [tasksRes, clientsRes, bdmRes, leadersRes] = await Promise.all([
+    const [tasksRes, clientsRes, usersRes] = await Promise.all([
       fetch(`/api/tasks?${params}`),
       fetch('/api/clients?limit=100'),
-      fetch('/api/users?role=bdm&limit=100'),
-      fetch('/api/users?role=team_leader&limit=100'),
+      fetch('/api/users?limit=200'),
     ])
     const tasksData = await tasksRes.json()
     const clientsData = await clientsRes.json()
-    const bdmData = await bdmRes.json()
-    const leadersData = await leadersRes.json()
+    const usersData = await usersRes.json()
     setTasks(tasksData.tasks || [])
     setTotalPages(tasksData.totalPages || 1)
     setClients(clientsData.clients || [])
-    setBdms(bdmData.users || [])
-    setLeaders(leadersData.users || [])
+    setUsers(usersData.users || [])
     setLoading(false)
   }
 
@@ -238,7 +89,7 @@ function AdminTasksPageBody({ categoryParam }) {
   useEffect(() => { setPage(1) }, [filter, search, categoryParam])
 
   function resetForm() {
-    setForm({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '' })
+    setForm({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
     setEditingTask(null)
     setShowForm(false)
     setError('')
@@ -252,6 +103,7 @@ function AdminTasksPageBody({ categoryParam }) {
       description: task.description,
       deadline: task.deadline?.split('T')[0] || '',
       teamLeaderId: task.teamLeader?.id || '',
+      assignedAt: task.assignedAt ? String(task.assignedAt).slice(0, 10) : '',
     })
     setEditingTask(task)
     setShowForm(true)
@@ -279,6 +131,19 @@ function AdminTasksPageBody({ categoryParam }) {
 
     toast.success(editingTask ? 'Task updated' : 'Task created successfully')
     resetForm()
+    fetchData()
+  }
+
+  async function handleDelete(task) {
+    const ok = window.confirm(`Delete task "${task.category}" for ${task.client?.clientName || 'this client'}? This cannot be undone.`)
+    if (!ok) return
+    const res = await fetch(`/api/tasks/${task.id}`, { method: 'DELETE' })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      toast.error(data.error || 'Failed to delete')
+      return
+    }
+    toast.success('Task deleted')
     fetchData()
   }
 
@@ -391,9 +256,9 @@ function AdminTasksPageBody({ categoryParam }) {
               onChange={e => setForm({ ...form, bdmId: e.target.value })}
               className="form-input"
             >
-              <option value="">Assign BDM</option>
-              {bdms.map(b => (
-                <option key={b.id} value={b.id}>{b.name}</option>
+              <option value="">Assigned By</option>
+              {users.map(u => (
+                <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
               ))}
             </select>
             <input
@@ -409,9 +274,9 @@ function AdminTasksPageBody({ categoryParam }) {
               onChange={e => setForm({ ...form, teamLeaderId: e.target.value })}
               className="form-input"
             >
-              <option value="">Assign Team Leader</option>
-              {leaders.map(l => (
-                <option key={l.id} value={l.id}>{l.name}</option>
+              <option value="">Assign To</option>
+              {users.map(u => (
+                <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
               ))}
             </select>
             <textarea
@@ -422,11 +287,17 @@ function AdminTasksPageBody({ categoryParam }) {
               className="form-input sm:col-span-2 placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
               rows={3}
             />
-            <input
-              type="date"
+            <DateInput
               required
               value={form.deadline}
               onChange={e => setForm({ ...form, deadline: e.target.value })}
+              placeholder="Deadline (DD-MM-YYYY)"
+              className="form-input"
+            />
+            <DateInput
+              value={form.assignedAt}
+              onChange={e => setForm({ ...form, assignedAt: e.target.value })}
+              placeholder="Assigned Date (DD-MM-YYYY)"
               className="form-input"
             />
             <div className="flex gap-2 sm:col-span-2">
@@ -451,6 +322,7 @@ function AdminTasksPageBody({ categoryParam }) {
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Description</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Assigned By</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Team Leader</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Assigned Date</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Deadline</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Status</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Files</th>
@@ -470,8 +342,11 @@ function AdminTasksPageBody({ categoryParam }) {
                   <td className="px-4 py-3 text-[var(--gray-500)] max-w-[200px] truncate">{t.description}</td>
                   <td className="px-4 py-3 text-[var(--gray-500)]">{t.assignedBy?.name}</td>
                   <td className="px-4 py-3 text-[var(--gray-500)]">{t.teamLeader?.name}</td>
-                  <td className={`px-4 py-3 ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
-                    {new Date(t.deadline).toLocaleDateString()}
+                  <td className="px-4 py-3 text-[var(--gray-500)] whitespace-nowrap">
+                    {t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB') : '—'}
+                  </td>
+                  <td className={`px-4 py-3 whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
+                    {new Date(t.deadline).toLocaleDateString('en-GB')}
                     {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
                   </td>
                   <td className="px-4 py-3">
@@ -481,17 +356,22 @@ function AdminTasksPageBody({ categoryParam }) {
                   </td>
                   <td className="px-4 py-3 text-[var(--gray-500)]">{t._count?.files || 0}</td>
                   <td className="px-4 py-3 text-right">
-                    {t.status !== 'COMPLETED' && (
-                      <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
-                        <Pencil size={15} />
+                    <div className="flex justify-end gap-1">
+                      {t.status !== 'COMPLETED' && (
+                        <button onClick={() => handleEdit(t)} title="Edit" className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
+                          <Pencil size={15} />
+                        </button>
+                      )}
+                      <button onClick={() => handleDelete(t)} title="Delete" className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400">
+                        <Trash2 size={15} />
                       </button>
-                    )}
+                    </div>
                   </td>
                 </tr>
               )
             })}
             {tasks.length === 0 && (
-              <tr><td colSpan={9} className="px-4 py-8 text-center text-[var(--gray-500)]">No tasks found</td></tr>
+              <tr><td colSpan={10} className="px-4 py-8 text-center text-[var(--gray-500)]">No tasks found</td></tr>
             )}
           </tbody>
         </table>

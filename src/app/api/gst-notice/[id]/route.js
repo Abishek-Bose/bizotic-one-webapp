@@ -1,16 +1,25 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
+import { logGstActivitySafe } from '@/lib/gstActivity'
 const ALLOWED_ACTIONS = ['SUBMITTED', 'REPLY', 'IS_DEPARTMENT', 'NOTICE', 'HEARING', 'DROP', 'OTHER']
+
+function diffSummary(prev, next, fields) {
+  const changes = []
+  for (const f of fields) {
+    const a = prev?.[f]
+    const b = next?.[f]
+    const aStr = a instanceof Date ? a.toISOString() : (a == null ? '' : String(a))
+    const bStr = b instanceof Date ? b.toISOString() : (b == null ? '' : String(b))
+    if (aStr !== bStr) changes.push(`${f}: "${aStr}" → "${bStr}"`)
+  }
+  return changes.join('; ')
+}
 
 export async function GET(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user) && user.role !== 'bdm') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
     const { id } = await params
     const entry = await prisma.gstNoticeEntry.findUnique({
       where: { id },
@@ -28,7 +37,6 @@ export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const { id } = await params
     const body = await req.json()
@@ -60,6 +68,19 @@ export async function PUT(req, { params }) {
     if (body.notes !== undefined) data.notes = body.notes || null
 
     const entry = await prisma.gstNoticeEntry.update({ where: { id }, data })
+
+    const summary = diffSummary(existing, entry, ['action', 'actionOther', 'noticeDate', 'lastReplyDate', 'year', 'month', 'noticeType', 'clientName', 'gstNo', 'notes'])
+    logGstActivitySafe({
+      userId: user.id,
+      action: 'UPDATE',
+      entityType: 'GstNoticeEntry',
+      entityId: entry.id,
+      entityLabel: `GST Notice ${entry.year}${entry.month ? `/${entry.month}` : ''} for ${entry.clientName}`,
+      clientName: entry.clientName,
+      gstNo: entry.gstNo,
+      details: summary || 'No-op update',
+    })
+
     return NextResponse.json({ entry })
   } catch (err) {
     console.error('PUT /api/gst-notice/[id] error:', err)
@@ -71,10 +92,23 @@ export async function DELETE(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const { id } = await params
+    const existing = await prisma.gstNoticeEntry.findUnique({ where: { id } })
+    if (!existing) return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
     await prisma.gstNoticeEntry.delete({ where: { id } })
+
+    logGstActivitySafe({
+      userId: user.id,
+      action: 'DELETE',
+      entityType: 'GstNoticeEntry',
+      entityId: existing.id,
+      entityLabel: `GST Notice ${existing.year}${existing.month ? `/${existing.month}` : ''} for ${existing.clientName}`,
+      clientName: existing.clientName,
+      gstNo: existing.gstNo,
+      details: `Deleted GST notice entry for ${existing.clientName}${existing.gstNo ? ` (${existing.gstNo})` : ''}, action ${existing.action}.`,
+    })
+
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('DELETE /api/gst-notice/[id] error:', err)

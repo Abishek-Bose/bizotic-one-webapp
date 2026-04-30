@@ -209,7 +209,7 @@ export default function GstTaxpayerPage() {
                 placeholder="e.g. 27AAAAA0000A1Z5"
                 maxLength={15}
                 disabled={unavailable}
-                className="form-input w-full pl-9 font-mono uppercase"
+                className="form-input w-full pl-9! font-mono uppercase"
               />
             </div>
           </div>

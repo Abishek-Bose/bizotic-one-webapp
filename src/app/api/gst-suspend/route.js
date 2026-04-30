@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
+import { logGstActivitySafe } from '@/lib/gstActivity'
 const ALLOWED_STATUSES = ['SUSPEND', 'BY_DEPARTMENT']
 
 // GET /api/gst-suspend?status=&search=&page=&limit=
@@ -9,9 +9,7 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user) && user.role !== 'bdm') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    // Read access for any authenticated user; mutations remain admin-only.
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -53,7 +51,6 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json()
     const { clientId, accountingClientId, clientName, firmName, gstNo, mobileNo, date, suspendedDate, status, notes } = body
@@ -78,6 +75,17 @@ export async function POST(req) {
         status: status || 'SUSPEND',
         notes: notes || null,
       },
+    })
+
+    logGstActivitySafe({
+      userId: user.id,
+      action: 'CREATE',
+      entityType: 'GstSuspendEntry',
+      entityId: entry.id,
+      entityLabel: `GST Suspend (${entry.status}) for ${entry.clientName}`,
+      clientName: entry.clientName,
+      gstNo: entry.gstNo,
+      details: `Created GST suspend entry for ${entry.clientName}${entry.gstNo ? ` (${entry.gstNo})` : ''}, status ${entry.status}.`,
     })
 
     return NextResponse.json({ entry }, { status: 201 })

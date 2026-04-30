@@ -9,13 +9,16 @@ import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import PageHeader from '@/components/PageHeader'
+import DateInput from '@/components/DateInput'
+import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
 
 const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
   { label: 'Code', accessor: t => t.client?.clientShortCode || '' },
   { label: 'Category', accessor: t => t.category },
   { label: 'Team Leader', accessor: t => t.teamLeader?.name || '' },
-  { label: 'Deadline', accessor: t => new Date(t.deadline).toLocaleDateString() },
+  { label: 'Assigned Date', accessor: t => t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB') : '' },
+  { label: 'Deadline', accessor: t => new Date(t.deadline).toLocaleDateString('en-GB') },
   { label: 'Status', accessor: t => t.status },
   { label: 'Files', accessor: t => t._count?.files || 0 },
 ]
@@ -31,9 +34,17 @@ const STATUS_COLORS = {
 function BdmTasksPageInner() {
   const searchParams = useSearchParams()
   const categoryParam = searchParams.get('category') || ''
+
+  if (isGstCategory(categoryParam)) {
+    return <GstCategoryView category={categoryParam} />
+  }
+  return <BdmTasksPageBody categoryParam={categoryParam} />
+}
+
+function BdmTasksPageBody({ categoryParam }) {
   const [tasks, setTasks] = useState([])
   const [clients, setClients] = useState([])
-  const [leaders, setLeaders] = useState([])
+  const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editingTask, setEditingTask] = useState(null)
@@ -41,7 +52,7 @@ function BdmTasksPageInner() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '' })
+  const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [error, setError] = useState('')
   const toast = useToast()
 
@@ -60,7 +71,7 @@ function BdmTasksPageInner() {
     const [tasksRes, clientsRes, usersRes] = await Promise.all([
       fetch(`/api/tasks?${taskParams}`),
       fetch('/api/clients?limit=100'),
-      fetch('/api/users?role=team_leader&limit=100'),
+      fetch('/api/users?limit=200'),
     ])
     const tasksData = await tasksRes.json()
     const clientsData = await clientsRes.json()
@@ -68,7 +79,7 @@ function BdmTasksPageInner() {
     setTasks(tasksData.tasks || [])
     setTotalPages(tasksData.totalPages || 1)
     setClients(clientsData.clients || [])
-    setLeaders(usersData.users || [])
+    setUsers(usersData.users || [])
     setLoading(false)
   }
 
@@ -76,7 +87,7 @@ function BdmTasksPageInner() {
   useEffect(() => { setPage(1) }, [filter, search, categoryParam])
 
   function resetForm() {
-    setForm({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '' })
+    setForm({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
     setEditingTask(null)
     setShowForm(false)
     setError('')
@@ -89,6 +100,7 @@ function BdmTasksPageInner() {
       description: task.description,
       deadline: task.deadline?.split('T')[0] || '',
       teamLeaderId: task.teamLeader?.id || '',
+      assignedAt: task.assignedAt ? String(task.assignedAt).slice(0, 10) : '',
     })
     setEditingTask(task)
     setShowForm(true)
@@ -223,11 +235,11 @@ function BdmTasksPageInner() {
               className="form-input sm:col-span-2 placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
               rows={3}
             />
-            <input
-              type="date"
+            <DateInput
               required
               value={form.deadline}
               onChange={e => setForm({ ...form, deadline: e.target.value })}
+              placeholder="Deadline (DD-MM-YYYY)"
               className="form-input"
             />
             <select
@@ -236,11 +248,17 @@ function BdmTasksPageInner() {
               onChange={e => setForm({ ...form, teamLeaderId: e.target.value })}
               className="form-input"
             >
-              <option value="">Assign Team Leader</option>
-              {leaders.map(l => (
-                <option key={l.id} value={l.id}>{l.name}</option>
+              <option value="">Assign To</option>
+              {users.map(u => (
+                <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
               ))}
             </select>
+            <DateInput
+              value={form.assignedAt}
+              onChange={e => setForm({ ...form, assignedAt: e.target.value })}
+              placeholder="Assigned Date (DD-MM-YYYY)"
+              className="form-input"
+            />
             <div className="flex gap-2 sm:col-span-2">
               <button type="submit" className="btn btn-primary">
                 {editingTask ? 'Update' : 'Assign'}
@@ -261,6 +279,7 @@ function BdmTasksPageInner() {
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Client</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Category</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Team Leader</th>
+              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Assigned Date</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Deadline</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Status</th>
               <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Files</th>
@@ -278,8 +297,11 @@ function BdmTasksPageInner() {
                   </td>
                   <td className="px-4 py-3 text-[var(--gray-500)]">{t.category}</td>
                   <td className="px-4 py-3 text-[var(--gray-500)]">{t.teamLeader?.name}</td>
-                  <td className={`px-4 py-3 ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
-                    {new Date(t.deadline).toLocaleDateString()}
+                  <td className="px-4 py-3 text-[var(--gray-500)] whitespace-nowrap">
+                    {t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB') : '—'}
+                  </td>
+                  <td className={`px-4 py-3 whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
+                    {new Date(t.deadline).toLocaleDateString('en-GB')}
                     {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
                   </td>
                   <td className="px-4 py-3">
@@ -323,7 +345,7 @@ function BdmTasksPageInner() {
               )
             })}
             {tasks.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-8 text-center text-[var(--gray-500)]">No tasks found</td></tr>
+              <tr><td colSpan={8} className="px-4 py-8 text-center text-[var(--gray-500)]">No tasks found</td></tr>
             )}
           </tbody>
         </table>

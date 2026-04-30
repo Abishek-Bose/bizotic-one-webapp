@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { X } from 'lucide-react'
 import Alert from '@/components/Alert'
+import DateInput from '@/components/DateInput'
 
 const STATUSES = ['PENDING', 'FILED', 'OVERDUE', 'SKIPPED']
 
@@ -350,10 +351,9 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
                       : 'fixed'
                 })</span>
               </label>
-              <input
-                type="date"
+              <DateInput
                 value={form.dueDate}
-                readOnly
+                disabled
                 className="form-input w-full bg-[var(--background)] text-[var(--gray-500)] cursor-not-allowed"
               />
             </div>
@@ -369,8 +369,7 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Filed Date</label>
-              <input
-                type="date"
+              <DateInput
                 value={form.filedDate}
                 onChange={e => setForm({ ...form, filedDate: e.target.value })}
                 className="form-input w-full"

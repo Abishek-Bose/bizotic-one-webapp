@@ -10,6 +10,7 @@ import { UserProvider, useUser } from './UserContext'
 import ThemeCustomizer from './ThemeCustomizer'
 import GlobalSearch from './GlobalSearch'
 import ReminderWatcher from './calendar/ReminderWatcher'
+import { isAdmin } from '@/lib/roles'
 
 function ShellInner({ role: explicitRole, children }) {
   const { user } = useUser()
@@ -28,7 +29,7 @@ function ShellInner({ role: explicitRole, children }) {
         style={{ marginLeft: hidden ? 0 : collapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)' }}
       >
         <Header user={user} />
-        <AttendanceCheckIn />
+        {!isAdmin(user) && <AttendanceCheckIn />}
         <main className="p-3 md:p-5 lg:p-6">
           {children}
         </main>

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import { Search, Filter, RefreshCw } from 'lucide-react'
+import DateInput from '@/components/DateInput'
 
 const ACTION_COLORS = {
   TASK_CREATED: 'bg-blue-50 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
@@ -176,8 +177,7 @@ export default function AuditLogPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">From Date</label>
-              <input
-                type="date"
+              <DateInput
                 value={from}
                 onChange={(e) => { setFrom(e.target.value); setPage(1) }}
                 className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] py-1.5 px-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100"
@@ -185,8 +185,7 @@ export default function AuditLogPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">To Date</label>
-              <input
-                type="date"
+              <DateInput
                 value={to}
                 onChange={(e) => { setTo(e.target.value); setPage(1) }}
                 className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] py-1.5 px-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100"
