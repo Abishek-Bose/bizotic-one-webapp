@@ -1,26 +1,23 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { Upload, Download } from 'lucide-react'
+import { Upload } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 
 /**
- * Pair of buttons: Import (XLSX upload) + Export (XLSX download).
+ * Excel import button (XLSX upload). The matching Excel export now lives in
+ * ExportButton's dropdown via the `excelUrl` prop, so this component renders
+ * Import only — avoids the duplicated "Export" button next to ExportButton.
  *
  * Props:
- *   exportUrl  e.g. "/api/items/export"
  *   importUrl  e.g. "/api/items/import"
  *   label      e.g. "Items"
  *   onImported optional callback after successful import (refresh list)
  */
-export default function ExcelImportExport({ exportUrl, importUrl, label = 'Data', onImported }) {
+export default function ExcelImportExport({ importUrl, label = 'Data', onImported }) {
   const [busy, setBusy] = useState(false)
   const fileRef = useRef(null)
   const toast = useToast()
-
-  function handleExport() {
-    window.open(exportUrl, '_blank')
-  }
 
   async function handleFile(e) {
     const file = e.target.files?.[0]
@@ -61,14 +58,6 @@ export default function ExcelImportExport({ exportUrl, importUrl, label = 'Data'
       >
         <Upload size={13} />
         {busy ? 'Importing...' : 'Import'}
-      </button>
-      <button
-        onClick={handleExport}
-        className="flex items-center gap-1.5 rounded-md border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--background)]"
-        title={`Export ${label} to Excel`}
-      >
-        <Download size={13} />
-        Export
       </button>
       <input
         ref={fileRef}

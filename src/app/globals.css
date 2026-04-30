@@ -483,66 +483,80 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ═══════════════════════════════════════════════
    Form Inputs — Bootstrap .form-control match
+   Wrapped in @layer components so Tailwind utility
+   classes (pl-9, pr-9, etc.) win when stacked on
+   .form-input / .form-select. Without this, an
+   unlayered `padding: 6px 12px` shorthand beats any
+   layered utility regardless of source order, which
+   causes search-icon overlap with placeholder text.
    ═══════════════════════════════════════════════ */
 
-.form-input {
-  width: 100%;
-  padding: 6px 12px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--foreground);
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 6px;
-  outline: none;
-  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-}
+@layer components {
+  .form-input {
+    width: 100%;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 12px;
+    padding-right: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--foreground);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+  }
 
-.form-input::placeholder {
-  color: var(--gray-500);
-}
+  .form-input::placeholder {
+    color: var(--gray-500);
+  }
 
-.form-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 0.25rem rgba(var(--primary-rgb), 0.15);
-}
+  .form-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 0.25rem rgba(var(--primary-rgb), 0.15);
+  }
 
-.form-input:disabled {
-  background: var(--background);
-  opacity: 0.7;
-  cursor: not-allowed;
-}
+  .form-input:disabled {
+    background: var(--background);
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
 
-.form-label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--heading-color);
-}
+  .form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--heading-color);
+  }
 
-.form-select {
-  width: 100%;
-  padding: 6px 12px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--foreground);
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 6px;
-  outline: none;
-  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-}
+  .form-select {
+    width: 100%;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 12px;
+    padding-right: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--foreground);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+  }
 
-.form-select:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 0.25rem rgba(var(--primary-rgb), 0.15);
-}
+  .form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 0.25rem rgba(var(--primary-rgb), 0.15);
+  }
 
-.form-text {
-  font-size: 12px;
-  color: var(--gray-500);
-  margin-top: 4px;
+  .form-text {
+    font-size: 12px;
+    color: var(--gray-500);
+    margin-top: 4px;
+  }
 }
 
 /* ═══════════════════════════════════════════════

@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server'
 import { jwtVerify } from 'jose'
 
+// sub-admin acts on admin's behalf, so it gets the same URL prefix.
+// Permission-level differences (admin-only ops) are still enforced inside
+// each handler via isAdmin / userHasPermission.
 const roleRoutes = {
   admin: ['/admin'],
+  'sub-admin': ['/admin'],
   bdm: ['/bdm'],
   team_leader: ['/leader'],
   team_member: ['/member'],
@@ -88,6 +92,7 @@ export async function proxy(request) {
 function getDashboard(role) {
   const map = {
     admin: '/admin/dashboard',
+    'sub-admin': '/admin/dashboard',
     bdm: '/bdm/dashboard',
     team_leader: '/leader/dashboard',
     team_member: '/member/dashboard',

@@ -192,13 +192,18 @@ export default function AdminClientsPage() {
       <PageHeader breadcrumb={['Home', 'CRM', 'Clients']} title="Parties" count={clients.length}>
         {can('clients.create') && can('clients.edit') && (
           <ExcelImportExport
-            exportUrl="/api/clients/export"
             importUrl="/api/clients/import"
             label="Parties"
             onImported={fetchClients}
           />
         )}
-        <ExportButton columns={EXPORT_COLUMNS} rows={clients} filename="clients" title="Clients Report" />
+        <ExportButton
+          columns={EXPORT_COLUMNS}
+          rows={clients}
+          filename="clients"
+          title="Clients Report"
+          excelUrl="/api/clients/export"
+        />
         {can('clients.create') && (
           <button
             onClick={handleAddParty}

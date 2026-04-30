@@ -5,6 +5,7 @@ import { Search, Package, ShoppingCart, Wrench, IndianRupee } from 'lucide-react
 import { SkeletonTable } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import ExcelImportExport from '@/components/ExcelImportExport'
 
 const TABS = ['PRODUCTS', 'SERVICES']
 
@@ -133,7 +134,20 @@ export default function BdmItemsPage() {
             className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-56"
           />
         </div>
-        <ExportButton columns={EXPORT_COLUMNS} rows={items} filename={`items-${tab.toLowerCase()}`} title={`${tab} Report`} />
+        <div className="flex items-center gap-3">
+          <ExcelImportExport
+            importUrl="/api/items/import"
+            label="Items"
+            onImported={fetchItems}
+          />
+          <ExportButton
+            columns={EXPORT_COLUMNS}
+            rows={items}
+            filename={`items-${tab.toLowerCase()}`}
+            title={`${tab} Report`}
+            excelUrl="/api/items/export"
+          />
+        </div>
       </div>
 
       {/* Master-Detail Layout */}
