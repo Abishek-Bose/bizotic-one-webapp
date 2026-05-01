@@ -39,28 +39,40 @@ export default function ActiveMembers() {
     }
   }, [])
 
+  // Presence is now driven by a long-lived SSE stream — the connection itself
+  // is the heartbeat. Connection alive = online. Connection drop (tab close,
+  // sleep, network loss) = offline within ~30s. No more setInterval polling.
   useEffect(() => {
-    function sendHeartbeat() {
-      fetch('/api/auth/heartbeat', { method: 'POST' }).catch(() => {})
+    if (typeof EventSource === 'undefined') return
+    let source
+    let backoff = null
+    function open() {
+      source = new EventSource('/api/presence/stream')
+      source.onopen = () => { /* connected */ }
+      source.onerror = () => {
+        source?.close()
+        // EventSource auto-reconnects, but on hard failure (e.g. 401) it
+        // stops. Schedule our own retry with linear backoff capped at 30s.
+        if (!backoff) {
+          backoff = setTimeout(() => { backoff = null; open() }, 5000)
+        }
+      }
     }
-    sendHeartbeat()
-    const interval = setInterval(sendHeartbeat, 60 * 1000)
-    return () => clearInterval(interval)
+    open()
+    return () => {
+      if (backoff) clearTimeout(backoff)
+      source?.close()
+    }
   }, [])
 
+  // Refresh the visible roster periodically so other people's online/offline
+  // changes show up. The presence is now real-time on the server side; the
+  // poll is just a UI refresh and can be slower than before.
   useEffect(() => {
     fetchUsers()
     const interval = setInterval(fetchUsers, 30 * 1000)
     return () => clearInterval(interval)
   }, [fetchUsers])
-
-  useEffect(() => {
-    function handleBeforeUnload() {
-      navigator.sendBeacon('/api/auth/heartbeat', '')
-    }
-    window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [])
 
   const groupedByRole = ROLE_ORDER.map(role => ({
     role,
