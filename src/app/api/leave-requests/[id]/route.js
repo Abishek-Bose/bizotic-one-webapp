@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
+import { createNotification } from '@/lib/notifications'
+
 const ADMIN_STATUSES = ['APPROVED', 'REJECTED']
 
 export async function GET(_req, { params }) {
@@ -81,6 +83,22 @@ export async function PUT(req, { params }) {
         user: { select: { id: true, name: true, email: true, role: true, employeeId: true } },
         reviewedBy: { select: { id: true, name: true } },
       },
+    })
+
+    // Notify the applicant of the decision. Profile pages aren't role-aware
+    // for leave-requests; admin sends them back to their role's leave page.
+    const applicantRole = request.user.role
+    const applicantLink =
+      applicantRole === 'bdm' ? '/bdm/leave-requests' :
+      applicantRole === 'team_leader' ? '/leader/leave-requests' :
+      applicantRole === 'team_member' ? '/member/leave-requests' :
+      '/admin/leave-requests'
+    createNotification({
+      userId: request.userId,
+      type: status === 'APPROVED' ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED',
+      title: status === 'APPROVED' ? 'Leave Approved' : 'Leave Rejected',
+      message: `Your ${request.leaveType.toLowerCase()} leave request was ${status.toLowerCase()}${reviewNotes?.trim() ? `: ${reviewNotes.trim()}` : ''}`,
+      link: applicantLink,
     })
 
     return NextResponse.json({ request })

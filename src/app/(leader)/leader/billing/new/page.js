@@ -268,13 +268,13 @@ function LeaderNewInvoiceForm() {
 
       <div className="card p-5">
         <div className="max-w-xs ml-auto space-y-2">
-          <div className="flex justify-between text-sm"><span className="text-[var(--gray-500)]">Subtotal</span><span className="text-[var(--foreground)]">Rs.{totals.subtotal.toFixed(2)}</span></div>
-          <div className="flex justify-between text-sm"><span className="text-[var(--gray-500)]">GST</span><span className="text-[var(--foreground)]">Rs.{totals.totalGst.toFixed(2)}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-[var(--gray-500)]">Subtotal</span><span className="text-[var(--foreground)]">₹{totals.subtotal.toFixed(2)}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-[var(--gray-500)]">GST</span><span className="text-[var(--foreground)]">₹{totals.totalGst.toFixed(2)}</span></div>
           <div className="flex items-center justify-between border-t border-[var(--card-border)] pt-2">
             <label className="flex items-center gap-2"><input type="checkbox" checked={form.roundOff} onChange={e => setForm(prev => ({ ...prev, roundOff: e.target.checked }))} className="rounded border-[var(--card-border)]" /><span className="text-sm text-[var(--gray-500)]">Round Off</span></label>
-            {form.roundOff && <span className="text-sm text-[var(--gray-500)]">Rs.{totals.roundOff.toFixed(2)}</span>}
+            {form.roundOff && <span className="text-sm text-[var(--gray-500)]">₹{totals.roundOff.toFixed(2)}</span>}
           </div>
-          <div className="flex justify-between border-t border-[var(--card-border)] pt-2"><span className="text-base font-semibold text-[var(--foreground)]">Total</span><span className="text-base font-semibold text-[var(--foreground)]">Rs.{totals.grandTotal.toFixed(2)}</span></div>
+          <div className="flex justify-between border-t border-[var(--card-border)] pt-2"><span className="text-base font-semibold text-[var(--foreground)]">Total</span><span className="text-base font-semibold text-[var(--foreground)]">₹{totals.grandTotal.toFixed(2)}</span></div>
 
           {/* Received */}
           <div className="flex items-center justify-between border-t border-[var(--card-border)] pt-2">
@@ -293,7 +293,7 @@ function LeaderNewInvoiceForm() {
             <div className="flex justify-between pt-1">
               <span className="text-base font-semibold text-[var(--foreground)]">Balance</span>
               <span className={`text-base font-bold ${(totals.grandTotal - (parseFloat(form.received) || 0)) > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
-                Rs.{(totals.grandTotal - (parseFloat(form.received) || 0)).toFixed(2)}
+                ₹{(totals.grandTotal - (parseFloat(form.received) || 0)).toFixed(2)}
               </span>
             </div>
           )}

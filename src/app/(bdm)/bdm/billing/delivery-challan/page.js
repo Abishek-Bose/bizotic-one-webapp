@@ -46,7 +46,7 @@ export default function BdmDeliveryChallanPage() {
                     <td className="px-4 py-3 font-mono text-xs text-[var(--foreground)]">{inv.invoiceNumber}</td>
                     <td className="px-4 py-3 font-medium text-[var(--foreground)]">{inv.client?.clientName || '—'}</td>
                     <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>
-                    <td className="px-4 py-3 text-right font-medium">Rs.{(inv.grandTotal || 0).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-right font-medium">₹{(inv.grandTotal || 0).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>

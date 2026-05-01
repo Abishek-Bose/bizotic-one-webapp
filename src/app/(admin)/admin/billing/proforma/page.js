@@ -137,7 +137,7 @@ export default function AdminProformaPage() {
                       <td className="px-4 py-3 font-mono text-xs font-medium text-[var(--foreground)]">{inv.invoiceNumber}</td>
                       <td className="px-4 py-3 font-medium text-[var(--foreground)]">{inv.client?.clientName || '—'}</td>
                       <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>
-                      <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">Rs.{(inv.grandTotal || 0).toLocaleString()}</td>
+                      <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">₹{(inv.grandTotal || 0).toLocaleString()}</td>
                       <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                         {(inv.status === 'DRAFT' || inv.status === 'SENT') && (
                           <button

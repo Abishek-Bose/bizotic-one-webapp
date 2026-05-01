@@ -12,7 +12,7 @@ export default function InvoiceSummaryCard({ total = 0, received = 0, balance = 
           </div>
           <div>
             <p className="text-xs" style={{ color: 'var(--gray-500)' }}>Total Sales</p>
-            <p className="text-lg font-semibold" style={{ color: 'var(--foreground)' }}>Rs.{fmt(total)}</p>
+            <p className="text-lg font-semibold" style={{ color: 'var(--foreground)' }}>₹{fmt(total)}</p>
           </div>
         </div>
       </div>
@@ -24,7 +24,7 @@ export default function InvoiceSummaryCard({ total = 0, received = 0, balance = 
           </div>
           <div>
             <p className="text-xs" style={{ color: 'var(--gray-500)' }}>Total Paid</p>
-            <p className="text-lg font-semibold" style={{ color: 'var(--success)' }}>Rs.{fmt(received)}</p>
+            <p className="text-lg font-semibold" style={{ color: 'var(--success)' }}>₹{fmt(received)}</p>
           </div>
         </div>
       </div>
@@ -36,7 +36,7 @@ export default function InvoiceSummaryCard({ total = 0, received = 0, balance = 
           </div>
           <div>
             <p className="text-xs" style={{ color: 'var(--gray-500)' }}>Total Due</p>
-            <p className="text-lg font-semibold" style={{ color: 'var(--warning)' }}>Rs.{fmt(balance)}</p>
+            <p className="text-lg font-semibold" style={{ color: 'var(--warning)' }}>₹{fmt(balance)}</p>
           </div>
         </div>
       </div>
@@ -48,7 +48,7 @@ export default function InvoiceSummaryCard({ total = 0, received = 0, balance = 
           </div>
           <div>
             <p className="text-xs" style={{ color: 'var(--gray-500)' }}>Overdue</p>
-            <p className="text-lg font-semibold" style={{ color: 'var(--danger)' }}>Rs.{fmt(overdue)}</p>
+            <p className="text-lg font-semibold" style={{ color: 'var(--danger)' }}>₹{fmt(overdue)}</p>
           </div>
         </div>
       </div>

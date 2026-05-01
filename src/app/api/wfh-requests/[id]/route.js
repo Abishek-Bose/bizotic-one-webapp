@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
+import { createNotification } from '@/lib/notifications'
+
 const ADMIN_STATUSES = ['APPROVED', 'REJECTED']
 
 export async function GET(_req, { params }) {
@@ -78,6 +80,21 @@ export async function PUT(req, { params }) {
         user: { select: { id: true, name: true, email: true, role: true, employeeId: true } },
         reviewedBy: { select: { id: true, name: true } },
       },
+    })
+
+    // Notify the applicant of the decision
+    const applicantRole = request.user.role
+    const applicantLink =
+      applicantRole === 'bdm' ? '/bdm/wfh-requests' :
+      applicantRole === 'team_leader' ? '/leader/wfh-requests' :
+      applicantRole === 'team_member' ? '/member/wfh-requests' :
+      '/admin/wfh-requests'
+    createNotification({
+      userId: request.userId,
+      type: status === 'APPROVED' ? 'WFH_APPROVED' : 'WFH_REJECTED',
+      title: status === 'APPROVED' ? 'WFH Approved' : 'WFH Rejected',
+      message: `Your work-from-home request was ${status.toLowerCase()}${reviewNotes?.trim() ? `: ${reviewNotes.trim()}` : ''}`,
+      link: applicantLink,
     })
 
     return NextResponse.json({ request })

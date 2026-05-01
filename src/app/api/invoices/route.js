@@ -246,7 +246,7 @@ export async function POST(req) {
 
     await logBillingActivity(
       'INVOICE_CREATED',
-      `Created ${documentType} ${invoiceNumber} for Rs.${grandTotal.toFixed(2)}`,
+      `Created ${documentType} ${invoiceNumber} for ₹${grandTotal.toFixed(2)}`,
       user.id
     )
 

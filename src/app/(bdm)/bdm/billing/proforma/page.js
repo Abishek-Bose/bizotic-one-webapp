@@ -55,7 +55,7 @@ export default function BdmProformaPage() {
                     <td className="px-4 py-3 font-mono text-xs text-[var(--foreground)]">{inv.invoiceNumber}</td>
                     <td className="px-4 py-3 font-medium text-[var(--foreground)]">{inv.client?.clientName || '—'}</td>
                     <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>
-                    <td className="px-4 py-3 text-right font-medium">Rs.{(inv.grandTotal || 0).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-right font-medium">₹{(inv.grandTotal || 0).toLocaleString()}</td>
                     <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                       {(inv.status === 'DRAFT' || inv.status === 'SENT') && <button onClick={() => convert(inv.id)} className="inline-flex items-center gap-1 rounded-lg bg-blue-50 dark:bg-blue-900 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-300"><ArrowUpRight size={14} /> Convert</button>}
                     </td>

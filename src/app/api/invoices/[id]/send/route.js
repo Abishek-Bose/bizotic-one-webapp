@@ -63,8 +63,8 @@ export async function POST(req, { params }) {
       subject: `${docTitle} ${invoice.invoiceNumber} from Bizotic`,
       html: `
         <p>Dear ${invoice.client.clientName},</p>
-        <p>Please find attached ${docTitle.toLowerCase()} <strong>${invoice.invoiceNumber}</strong> for Rs.${invoice.grandTotal.toFixed(2)}.</p>
-        ${balance > 0 ? `<p>Outstanding balance: <strong>Rs.${balance.toFixed(2)}</strong></p>` : '<p>This invoice has been fully paid.</p>'}
+        <p>Please find attached ${docTitle.toLowerCase()} <strong>${invoice.invoiceNumber}</strong> for ₹${invoice.grandTotal.toFixed(2)}.</p>
+        ${balance > 0 ? `<p>Outstanding balance: <strong>₹${balance.toFixed(2)}</strong></p>` : '<p>This invoice has been fully paid.</p>'}
         <p>Thank you for your business.</p>
         <br>
         <p>Best regards,<br>Bizotic Team</p>

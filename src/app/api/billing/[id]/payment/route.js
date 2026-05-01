@@ -48,7 +48,7 @@ export async function POST(req, { params }) {
 
     if (amount > remaining + 0.01) {
       return NextResponse.json(
-        { error: `Payment exceeds outstanding balance. Remaining: â‚¹${remaining.toFixed(2)}` },
+        { error: `Payment exceeds outstanding balance. Remaining: ₹${remaining.toFixed(2)}` },
         { status: 400 }
       )
     }
@@ -88,7 +88,7 @@ export async function POST(req, { params }) {
 
     await logBillingActivity(
       'PAYMENT_RECORDED',
-      `Payment of Rs.${amount.toFixed(2)} via ${mode} recorded for invoice ${invoice.invoiceNumber} (${receiptNo})`,
+      `Payment of ₹${amount.toFixed(2)} via ${mode} recorded for invoice ${invoice.invoiceNumber} (${receiptNo})`,
       user.id
     )
 

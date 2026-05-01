@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
+import { createNotification } from '@/lib/notifications'
+
 const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']
 
 export async function GET(req) {
@@ -72,6 +74,24 @@ export async function POST(req) {
         user: { select: { id: true, name: true, email: true, role: true, employeeId: true } },
       },
     })
+
+    // Notify all admins so they can approve/reject from /admin/wfh-requests
+    const admins = await prisma.user.findMany({
+      where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
+      select: { id: true },
+    })
+    const startStr = start.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })
+    const endStr = end.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })
+    const dateRange = startStr === endStr ? startStr : `${startStr} – ${endStr}`
+    for (const admin of admins) {
+      createNotification({
+        userId: admin.id,
+        type: 'WFH_APPLIED',
+        title: 'New WFH Request',
+        message: `${user.name} requested to work from home: ${dateRange}`,
+        link: '/admin/wfh-requests',
+      })
+    }
 
     return NextResponse.json({ request }, { status: 201 })
   } catch (err) {

@@ -48,7 +48,7 @@ export default function BdmPaymentInPage() {
                     <td className="px-4 py-3 font-mono text-xs">{p.receiptNo || '—'}</td>
                     <td className="px-4 py-3 font-medium text-[var(--foreground)]">{p.client?.clientName || '—'}</td>
                     <td className="px-4 py-3"><span className="rounded bg-[var(--background)] px-2 py-0.5 text-xs text-[var(--gray-500)]">{p.mode}</span></td>
-                    <td className="px-4 py-3 text-right font-medium text-green-700 dark:text-green-400">Rs.{(p.amount || 0).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-right font-medium text-green-700 dark:text-green-400">₹{(p.amount || 0).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>

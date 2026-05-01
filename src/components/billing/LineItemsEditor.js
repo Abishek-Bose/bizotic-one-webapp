@@ -163,7 +163,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
                       className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--primary-light)] flex justify-between"
                     >
                       <span className="text-[var(--foreground)]">{item.name}</span>
-                      <span className="text-[var(--gray-500)] text-xs">{item.hsnCode || ''} | Rs.{item.salePrice}</span>
+                      <span className="text-[var(--gray-500)] text-xs">{item.hsnCode || ''} | ₹{item.salePrice}</span>
                     </button>
                   ))}
                 </div>
@@ -251,7 +251,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
 
             {/* Total */}
             <span className="flex items-center text-sm font-medium text-[var(--foreground)] pt-2">
-              Rs.{tax.total.toFixed(2)}
+              ₹{tax.total.toFixed(2)}
             </span>
 
             {/* Remove */}

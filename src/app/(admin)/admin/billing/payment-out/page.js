@@ -71,7 +71,7 @@ export default function AdminPaymentOutPage() {
           {/* Summary */}
           <div className="card p-4">
             <p className="text-sm text-[var(--gray-500)]">Total Paid Out</p>
-            <p className="text-lg font-bold text-red-600 dark:text-red-400">Rs.{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+            <p className="text-lg font-bold text-red-600 dark:text-red-400">₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
           </div>
 
           {/* Filters */}
@@ -121,7 +121,7 @@ export default function AdminPaymentOutPage() {
                           {p.mode}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right font-medium text-red-600 dark:text-red-400">Rs.{(p.amount || 0).toLocaleString()}</td>
+                      <td className="px-4 py-3 text-right font-medium text-red-600 dark:text-red-400">₹{(p.amount || 0).toLocaleString()}</td>
                     </tr>
                   ))
                 )}

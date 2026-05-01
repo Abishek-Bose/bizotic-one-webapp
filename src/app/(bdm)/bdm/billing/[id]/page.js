@@ -91,9 +91,9 @@ export default function BdmInvoiceDetailPage() {
                     <td className="px-4 py-3 text-[var(--gray-500)]">{idx + 1}</td>
                     <td className="px-4 py-3 text-[var(--foreground)]">{item.description}</td>
                     <td className="px-4 py-3 text-right">{item.qty}</td>
-                    <td className="px-4 py-3 text-right">Rs.{item.rate.toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right">₹{item.rate.toFixed(2)}</td>
                     <td className="px-4 py-3 text-right text-[var(--gray-500)]">{item.taxPercent}%</td>
-                    <td className="px-4 py-3 text-right font-medium">Rs.{item.total.toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right font-medium">₹{item.total.toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -102,11 +102,11 @@ export default function BdmInvoiceDetailPage() {
 
           <div className="card p-5">
             <div className="max-w-xs ml-auto space-y-2">
-              <div className="flex justify-between text-sm"><span className="text-[var(--gray-500)]">Subtotal</span><span>Rs.{invoice.subtotal.toFixed(2)}</span></div>
-              <div className="flex justify-between text-sm"><span className="text-[var(--gray-500)]">GST</span><span>Rs.{invoice.totalGst.toFixed(2)}</span></div>
-              <div className="flex justify-between text-base font-semibold border-t border-[var(--card-border)] pt-2"><span>Grand Total</span><span>Rs.{invoice.grandTotal.toFixed(2)}</span></div>
-              {totalPaid > 0 && <div className="flex justify-between text-sm text-green-600"><span>Paid</span><span>Rs.{totalPaid.toFixed(2)}</span></div>}
-              {balance > 0 && <div className="flex justify-between text-sm text-amber-600 font-medium"><span>Balance</span><span>Rs.{balance.toFixed(2)}</span></div>}
+              <div className="flex justify-between text-sm"><span className="text-[var(--gray-500)]">Subtotal</span><span>₹{invoice.subtotal.toFixed(2)}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-[var(--gray-500)]">GST</span><span>₹{invoice.totalGst.toFixed(2)}</span></div>
+              <div className="flex justify-between text-base font-semibold border-t border-[var(--card-border)] pt-2"><span>Grand Total</span><span>₹{invoice.grandTotal.toFixed(2)}</span></div>
+              {totalPaid > 0 && <div className="flex justify-between text-sm text-green-600"><span>Paid</span><span>₹{totalPaid.toFixed(2)}</span></div>}
+              {balance > 0 && <div className="flex justify-between text-sm text-amber-600 font-medium"><span>Balance</span><span>₹{balance.toFixed(2)}</span></div>}
             </div>
           </div>
         </div>
@@ -118,7 +118,7 @@ export default function BdmInvoiceDetailPage() {
               {invoice.payments?.map(p => (
                 <div key={p.id} className="relative pl-4 border-l-2 border-[var(--card-border)]">
                   <div className="absolute -left-1.5 top-1 h-3 w-3 rounded-full bg-green-500" />
-                  <p className="text-sm font-medium text-[var(--foreground)]">Rs.{p.amount.toFixed(2)}</p>
+                  <p className="text-sm font-medium text-[var(--foreground)]">₹{p.amount.toFixed(2)}</p>
                   <p className="text-xs text-[var(--gray-500)]">{p.mode} | {p.receiptNo || '-'}</p>
                   <p className="text-xs text-[var(--gray-500)]">{new Date(p.paidAt).toLocaleDateString('en-IN')}</p>
                 </div>

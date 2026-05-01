@@ -8,6 +8,7 @@ import ActivityLog from '@/components/ActivityLog'
 import Alert from '@/components/Alert'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
+import { useUser } from '@/components/UserContext'
 import Pagination from '@/components/Pagination'
 import PageHeader from '@/components/PageHeader'
 import DateInput from '@/components/DateInput'
@@ -54,6 +55,7 @@ function LeaderTasksPageBody({ categoryParam }) {
   const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [formError, setFormError] = useState('')
   const toast = useToast()
+  const { user: currentUser } = useUser()
 
   // File upload state
   const [uploadTaskId, setUploadTaskId] = useState(null)
@@ -277,7 +279,10 @@ function LeaderTasksPageBody({ categoryParam }) {
       <div className="space-y-3">
         {tasks.map(t => {
           const isOverdue = new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
-          const nextStatuses = ALLOWED_TRANSITIONS[t.status] || []
+          // Only show status-change buttons when the current leader is the
+          // assignee of this task (matches BDM/member gating).
+          const isAssignee = currentUser?.id === t.teamLeaderId
+          const nextStatuses = isAssignee ? (ALLOWED_TRANSITIONS[t.status] || []) : []
           const isExpanded = expandedTask === t.id
           const files = taskFiles[t.id] || []
 

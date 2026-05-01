@@ -107,7 +107,7 @@ export default function AdminExpensesPage() {
       {/* Summary */}
       <div className="card p-4">
         <p className="text-sm text-[var(--gray-500)]">Total Expenses</p>
-        <p className="text-lg font-bold text-[var(--foreground)]">Rs.{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+        <p className="text-lg font-bold text-[var(--foreground)]">₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
       </div>
 
       {/* Filters */}
@@ -151,7 +151,7 @@ export default function AdminExpensesPage() {
                     <td className="px-4 py-3 text-[var(--foreground)] max-w-xs truncate">{exp.description || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{exp.user?.name || '—'}</td>
                     <td className="px-4 py-3">{exp.receiptUrl ? <a href={exp.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 text-xs hover:underline">View</a> : <span className="text-[var(--gray-500)] text-xs">—</span>}</td>
-                    <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">Rs.{(exp.amount || 0).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">₹{(exp.amount || 0).toLocaleString()}</td>
                   </tr>
                 ))
               )}

@@ -296,9 +296,9 @@ export default function InvoiceDetailPage() {
                     <td className="px-4 py-3 text-[var(--gray-500)]">{item.hsnCode || '-'}</td>
                     <td className="px-4 py-3 text-right text-[var(--foreground)]">{item.qty}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{item.unit || '-'}</td>
-                    <td className="px-4 py-3 text-right text-[var(--foreground)]">Rs.{item.rate.toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right text-[var(--foreground)]">₹{item.rate.toFixed(2)}</td>
                     <td className="px-4 py-3 text-right text-[var(--gray-500)]">{item.taxPercent}%</td>
-                    <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">Rs.{item.total.toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">₹{item.total.toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -310,30 +310,30 @@ export default function InvoiceDetailPage() {
             <div className="max-w-xs ml-auto space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--gray-500)]">Subtotal</span>
-                <span className="text-[var(--foreground)]">Rs.{invoice.subtotal.toFixed(2)}</span>
+                <span className="text-[var(--foreground)]">₹{invoice.subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--gray-500)]">GST</span>
-                <span className="text-[var(--foreground)]">Rs.{invoice.totalGst.toFixed(2)}</span>
+                <span className="text-[var(--foreground)]">₹{invoice.totalGst.toFixed(2)}</span>
               </div>
               {invoice.roundOff !== 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--gray-500)]">Round Off</span>
-                  <span className="text-[var(--foreground)]">Rs.{invoice.roundOff.toFixed(2)}</span>
+                  <span className="text-[var(--foreground)]">₹{invoice.roundOff.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between text-base font-semibold border-t border-[var(--card-border)] pt-2">
                 <span className="text-[var(--foreground)]">Grand Total</span>
-                <span className="text-[var(--foreground)]">Rs.{invoice.grandTotal.toFixed(2)}</span>
+                <span className="text-[var(--foreground)]">₹{invoice.grandTotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm text-green-600 dark:text-green-400">
                 <span>Paid</span>
-                <span>Rs.{totalPaid.toFixed(2)}</span>
+                <span>₹{totalPaid.toFixed(2)}</span>
               </div>
               {balance > 0 && (
                 <div className="flex justify-between text-sm text-amber-600 dark:text-amber-400 font-medium">
                   <span>Balance Due</span>
-                  <span>Rs.{balance.toFixed(2)}</span>
+                  <span>₹{balance.toFixed(2)}</span>
                 </div>
               )}
             </div>
@@ -359,7 +359,7 @@ export default function InvoiceDetailPage() {
                 {invoice.payments?.map(p => (
                   <div key={p.id} className="relative pl-4 border-l-2 border-[var(--card-border)]">
                     <div className="absolute -left-1.5 top-1 h-3 w-3 rounded-full bg-green-500" />
-                    <p className="text-sm font-medium text-[var(--foreground)]">Rs.{p.amount.toFixed(2)}</p>
+                    <p className="text-sm font-medium text-[var(--foreground)]">₹{p.amount.toFixed(2)}</p>
                     <p className="text-xs text-[var(--gray-500)]">{p.mode} | {p.receiptNo || 'No receipt'}</p>
                     <p className="text-xs text-[var(--gray-500)]">{new Date(p.paidAt).toLocaleDateString('en-IN')}</p>
                     {p.description && <p className="text-xs text-[var(--gray-500)] mt-1">{p.description}</p>}

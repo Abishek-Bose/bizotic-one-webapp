@@ -707,29 +707,29 @@ function NewInvoiceForm() {
           <div className="space-y-3">
             <div className="flex justify-between text-sm">
               <span className="text-[var(--gray-500)]">Subtotal</span>
-              <span className="text-[var(--foreground)] font-medium">Rs.{totals.subtotal.toFixed(2)}</span>
+              <span className="text-[var(--foreground)] font-medium">₹{totals.subtotal.toFixed(2)}</span>
             </div>
             {form.gstType === 'CGST_SGST' && (
               <>
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--gray-500)]">CGST</span>
-                  <span className="text-[var(--foreground)]">Rs.{(totals.totalCgst || 0).toFixed(2)}</span>
+                  <span className="text-[var(--foreground)]">₹{(totals.totalCgst || 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--gray-500)]">SGST</span>
-                  <span className="text-[var(--foreground)]">Rs.{(totals.totalSgst || 0).toFixed(2)}</span>
+                  <span className="text-[var(--foreground)]">₹{(totals.totalSgst || 0).toFixed(2)}</span>
                 </div>
               </>
             )}
             {form.gstType === 'IGST' && (
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--gray-500)]">IGST</span>
-                <span className="text-[var(--foreground)]">Rs.{(totals.totalIgst || 0).toFixed(2)}</span>
+                <span className="text-[var(--foreground)]">₹{(totals.totalIgst || 0).toFixed(2)}</span>
               </div>
             )}
             <div className="flex justify-between text-sm">
               <span className="text-[var(--gray-500)]">Total GST</span>
-              <span className="text-[var(--foreground)]">Rs.{totals.totalGst.toFixed(2)}</span>
+              <span className="text-[var(--foreground)]">₹{totals.totalGst.toFixed(2)}</span>
             </div>
 
             {/* Round Off */}
@@ -744,13 +744,13 @@ function NewInvoiceForm() {
                 <span className="text-sm text-[var(--gray-500)]">Round Off</span>
               </label>
               {form.roundOff && (
-                <span className="text-sm text-[var(--gray-500)]">Rs.{totals.roundOff.toFixed(2)}</span>
+                <span className="text-sm text-[var(--gray-500)]">₹{totals.roundOff.toFixed(2)}</span>
               )}
             </div>
 
             <div className="flex justify-between border-t border-[var(--card-border)] pt-3">
               <span className="text-base font-semibold text-[var(--foreground)]">Total</span>
-              <span className="text-base font-semibold text-[var(--foreground)]">Rs.{totals.grandTotal.toFixed(2)}</span>
+              <span className="text-base font-semibold text-[var(--foreground)]">₹{totals.grandTotal.toFixed(2)}</span>
             </div>
 
             {/* Received */}
@@ -782,7 +782,7 @@ function NewInvoiceForm() {
               <div className="flex justify-between pt-1">
                 <span className="text-base font-semibold text-[var(--foreground)]">Balance</span>
                 <span className={`text-base font-bold ${(totals.grandTotal - (parseFloat(form.received) || 0)) > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
-                  Rs.{(totals.grandTotal - (parseFloat(form.received) || 0)).toFixed(2)}
+                  ₹{(totals.grandTotal - (parseFloat(form.received) || 0)).toFixed(2)}
                 </span>
               </div>
             )}
