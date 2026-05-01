@@ -2,12 +2,13 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Upload, Download, ChevronDown, ChevronUp, Search, Plus, ListTodo } from 'lucide-react'
+import { Upload, Download, ChevronDown, ChevronUp, Search, Plus, ListTodo, Clock as ClockIcon, CheckCircle2 as CheckCircle2Icon } from 'lucide-react'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import ActivityLog from '@/components/ActivityLog'
 import Alert from '@/components/Alert'
 import DateInput from '@/components/DateInput'
 import EmptyState from '@/components/EmptyState'
+import StatsCard from '@/components/StatsCard'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import { useUser } from '@/components/UserContext'
@@ -234,18 +235,9 @@ function MemberTasksPageBody({ categoryParam }) {
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="card p-4">
-          <p className="text-sm text-[var(--gray-500)]">Total Tasks</p>
-          <p className="text-lg font-bold text-[var(--foreground)]">{tasks.length}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-sm text-[var(--gray-500)]">Processing</p>
-          <p className="text-lg font-bold text-yellow-700 dark:text-yellow-400">{processing}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-sm text-[var(--gray-500)]">Completed</p>
-          <p className="text-lg font-bold text-green-700 dark:text-green-400">{completed}</p>
-        </div>
+        <StatsCard label="Total Tasks" value={tasks.length} icon={ListTodo} />
+        <StatsCard label="Processing" value={processing} icon={ClockIcon} iconBg="#d97706" />
+        <StatsCard label="Completed" value={completed} icon={CheckCircle2Icon} iconBg="#16a34a" />
       </div>
 
       <DeadlineAlerts tasks={tasks} />

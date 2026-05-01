@@ -9,6 +9,7 @@ import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import HolidayFormModal from '@/components/holidays/HolidayFormModal'
 import PageHeader from '@/components/PageHeader'
+import StatsCard from '@/components/StatsCard'
 
 const TYPE_LABEL = {
   GAZETTED: 'Gazetted',
@@ -131,46 +132,11 @@ export default function HolidaysPage() {
 
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4">
-          <div className="card p-4">
-            <div className="flex items-center gap-2 text-[var(--primary)] mb-1">
-              <CalendarDays size={16} />
-              <span className="text-xs font-medium uppercase tracking-wide">Total Holidays</span>
-            </div>
-            <p className="text-2xl font-bold text-[var(--foreground)]">{summary.total}</p>
-            <p className="text-xs text-[var(--gray-500)] mt-0.5">All time</p>
-          </div>
-          <div className="card p-4">
-            <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mb-1">
-              <Calendar size={16} />
-              <span className="text-xs font-medium uppercase tracking-wide">Active in {summary.currentYear}</span>
-            </div>
-            <p className="text-2xl font-bold text-[var(--foreground)]">{summary.activeThisYear}</p>
-            <p className="text-xs text-[var(--gray-500)] mt-0.5">Observed this year</p>
-          </div>
-          <div className="card p-4">
-            <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 mb-1">
-              <Flag size={16} />
-              <span className="text-xs font-medium uppercase tracking-wide">Gazetted</span>
-            </div>
-            <p className="text-2xl font-bold text-[var(--foreground)]">{summary.byType.gazetted}</p>
-            <p className="text-xs text-[var(--gray-500)] mt-0.5">National</p>
-          </div>
-          <div className="card p-4">
-            <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 mb-1">
-              <Landmark size={16} />
-              <span className="text-xs font-medium uppercase tracking-wide">Company</span>
-            </div>
-            <p className="text-2xl font-bold text-[var(--foreground)]">{summary.byType.company}</p>
-            <p className="text-xs text-[var(--gray-500)] mt-0.5">Organization-specific</p>
-          </div>
-          <div className="card p-4">
-            <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400 mb-1">
-              <Star size={16} />
-              <span className="text-xs font-medium uppercase tracking-wide">Optional</span>
-            </div>
-            <p className="text-2xl font-bold text-[var(--foreground)]">{summary.byType.optional}</p>
-            <p className="text-xs text-[var(--gray-500)] mt-0.5">Employee choice</p>
-          </div>
+          <StatsCard label="Total Holidays" value={summary.total} subtitle="All time" icon={CalendarDays} />
+          <StatsCard label={`Active in ${summary.currentYear}`} value={summary.activeThisYear} subtitle="Observed this year" icon={Calendar} iconBg="#16a34a" />
+          <StatsCard label="Gazetted" value={summary.byType.gazetted} subtitle="National" icon={Flag} iconBg="#4f46e5" />
+          <StatsCard label="Company" value={summary.byType.company} subtitle="Organization-specific" icon={Landmark} iconBg="#2563eb" />
+          <StatsCard label="Optional" value={summary.byType.optional} subtitle="Employee choice" icon={Star} iconBg="#d97706" />
         </div>
       )}
 

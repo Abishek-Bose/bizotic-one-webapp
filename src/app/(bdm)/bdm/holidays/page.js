@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, Calendar, CalendarDays, Flag, Star } from 'lucide-react'
+import StatsCard from '@/components/StatsCard'
 import Pagination from '@/components/Pagination'
 
 const TYPE_LABEL = { GAZETTED: 'Gazetted', RESTRICTED: 'Restricted', COMPANY: 'Company', OPTIONAL: 'Optional' }
@@ -59,22 +60,10 @@ export default function EmployeeHolidaysPage() {
 
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="card p-4">
-            <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mb-1"><Calendar size={16} /><span className="text-xs font-medium uppercase tracking-wide">Active {summary.currentYear}</span></div>
-            <p className="text-2xl font-bold text-[var(--foreground)]">{summary.activeThisYear}</p>
-          </div>
-          <div className="card p-4">
-            <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 mb-1"><Flag size={16} /><span className="text-xs font-medium uppercase tracking-wide">Gazetted</span></div>
-            <p className="text-2xl font-bold text-[var(--foreground)]">{summary.byType.gazetted}</p>
-          </div>
-          <div className="card p-4">
-            <div className="flex items-center gap-2 text-[var(--primary)] mb-1"><CalendarDays size={16} /><span className="text-xs font-medium uppercase tracking-wide">Total</span></div>
-            <p className="text-2xl font-bold text-[var(--foreground)]">{summary.total}</p>
-          </div>
-          <div className="card p-4">
-            <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400 mb-1"><Star size={16} /><span className="text-xs font-medium uppercase tracking-wide">Optional</span></div>
-            <p className="text-2xl font-bold text-[var(--foreground)]">{summary.byType.optional}</p>
-          </div>
+          <StatsCard label={`Active ${summary.currentYear}`} value={summary.activeThisYear} icon={Calendar} iconBg="#16a34a" />
+          <StatsCard label="Gazetted" value={summary.byType.gazetted} icon={Flag} iconBg="#4f46e5" />
+          <StatsCard label="Total" value={summary.total} icon={CalendarDays} />
+          <StatsCard label="Optional" value={summary.byType.optional} icon={Star} iconBg="#d97706" />
         </div>
       )}
 

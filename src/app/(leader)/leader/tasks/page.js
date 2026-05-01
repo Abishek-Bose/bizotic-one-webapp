@@ -2,11 +2,12 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Upload, Download, ChevronDown, ChevronUp, Search, Plus, ListTodo } from 'lucide-react'
+import { Upload, Download, ChevronDown, ChevronUp, Search, Plus, ListTodo, Clock as ClockIcon, CheckCircle2 as CheckCircle2Icon, AlertTriangle as AlertTriangleIcon } from 'lucide-react'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import ActivityLog from '@/components/ActivityLog'
 import Alert from '@/components/Alert'
 import EmptyState from '@/components/EmptyState'
+import StatsCard from '@/components/StatsCard'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import { useUser } from '@/components/UserContext'
@@ -232,22 +233,10 @@ function LeaderTasksPageBody({ categoryParam }) {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="card p-4">
-          <p className="text-sm text-[var(--gray-500)]">Assigned</p>
-          <p className="text-lg font-bold text-blue-700 dark:text-blue-400">{assigned}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-sm text-[var(--gray-500)]">Processing</p>
-          <p className="text-lg font-bold text-yellow-700 dark:text-yellow-400">{processing}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-sm text-[var(--gray-500)]">Completed</p>
-          <p className="text-lg font-bold text-green-700 dark:text-green-400">{completed}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-sm text-[var(--gray-500)]">Overdue</p>
-          <p className={`text-lg font-bold ${overdue > 0 ? 'text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>{overdue}</p>
-        </div>
+        <StatsCard label="Assigned" value={assigned} icon={ListTodo} iconBg="#2563eb" />
+        <StatsCard label="Processing" value={processing} icon={ClockIcon} iconBg="#d97706" />
+        <StatsCard label="Completed" value={completed} icon={CheckCircle2Icon} iconBg="#16a34a" />
+        <StatsCard label="Overdue" value={overdue} icon={AlertTriangleIcon} iconBg={overdue > 0 ? '#dc2626' : '#9ca3af'} />
       </div>
 
       <DeadlineAlerts tasks={tasks} />
