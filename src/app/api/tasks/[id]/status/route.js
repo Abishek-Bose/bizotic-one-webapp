@@ -4,6 +4,7 @@ import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { sendStatusChangeEmail } from '@/lib/email'
 import { createNotification } from '@/lib/notifications'
+import { tasksLink } from '@/lib/notificationLinks'
 
 const VALID_STATUSES = ['ASSIGNED', 'PROCESSING', 'COMPLETED', 'ON_HOLD', 'REVISION']
 
@@ -92,19 +93,18 @@ export async function PUT(req, { params }) {
       }
     })
 
-    // In-app notification to BDM
+    // Send email notification + in-app to the task creator (BDM/leader/member)
+    const bdm = await prisma.user.findUnique({
+      where: { id: task.assignedById },
+      select: { email: true, name: true, role: true }
+    })
+
     createNotification({
       userId: task.assignedById,
       type: 'STATUS_CHANGED',
       title: 'Task Status Updated',
       message: `${user.name} changed task status from ${task.status} to ${status}`,
-      link: '/bdm/tasks',
-    })
-
-    // Send email notification to BDM (non-blocking)
-    const bdm = await prisma.user.findUnique({
-      where: { id: task.assignedById },
-      select: { email: true, name: true }
+      link: tasksLink(bdm?.role || 'admin'),
     })
     if (bdm) {
       const client = updated.client

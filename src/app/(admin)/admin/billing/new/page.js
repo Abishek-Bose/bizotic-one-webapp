@@ -106,7 +106,7 @@ function NewInvoiceForm() {
       .then(d => setUnits(d.units || []))
       .catch(() => {})
 
-    fetch('/api/clients?limit=6')
+    fetch('/api/clients?limit=6&picker=true')
       .then(r => r.json())
       .then(d => setRecentClients(d.clients || []))
       .catch(() => {})
@@ -179,7 +179,7 @@ function NewInvoiceForm() {
       return
     }
     try {
-      const res = await fetch(`/api/clients?search=${encodeURIComponent(term)}&limit=8`)
+      const res = await fetch(`/api/clients?search=${encodeURIComponent(term)}&limit=8&picker=true`)
       const data = await res.json()
       setClients(data.clients || [])
       setShowClients(true)

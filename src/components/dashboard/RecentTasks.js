@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { SkeletonTableCard } from '@/components/Skeleton'
+import { useUser } from '@/components/UserContext'
+import { isAdmin } from '@/lib/roles'
 
 const STATUS_BADGE = {
   ASSIGNED: { label: 'Assigned', cls: 'badge-info' },
@@ -11,9 +13,19 @@ const STATUS_BADGE = {
   REVISION: { label: 'Revision', cls: 'badge-danger' },
 }
 
+function tasksHrefForRole(user) {
+  if (!user) return '/admin/tasks'
+  if (isAdmin(user)) return '/admin/tasks'
+  if (user.role === 'bdm') return '/bdm/tasks'
+  if (user.role === 'team_leader') return '/leader/tasks'
+  if (user.role === 'team_member') return '/member/tasks'
+  return '/admin/tasks'
+}
+
 export default function RecentTasks() {
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
+  const { user } = useUser()
 
   useEffect(() => {
     fetch('/api/tasks?limit=8')
@@ -31,7 +43,7 @@ export default function RecentTasks() {
     <div className="card card-body">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Recent Tasks</h3>
-        <a href="/admin/tasks" className="text-xs font-medium" style={{ color: 'var(--primary)' }}>View All</a>
+        <a href={tasksHrefForRole(user)} className="text-xs font-medium" style={{ color: 'var(--primary)' }}>View All</a>
       </div>
 
       {loading ? (

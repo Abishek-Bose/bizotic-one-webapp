@@ -56,7 +56,7 @@ export default function AttendanceCheckIn() {
         if (data.isAbsent) {
           alert('You checked in after 2:00 PM. As per policy, you have been marked ABSENT for today.')
         } else if (data.isLate) {
-          alert('You checked in after 10:15 AM. You have been marked as LATE.')
+          alert('You checked in after 9:15 AM. You have been marked as LATE.')
         }
         setStatus('checked_in')
         setCheckInTime(new Date(data.attendance.checkIn))

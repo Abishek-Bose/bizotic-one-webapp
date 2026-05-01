@@ -73,7 +73,7 @@ function MemberTasksPageBody({ categoryParam }) {
     params.set('limit', '10')
     const [tasksRes, clientsRes, usersRes] = await Promise.all([
       fetch(`/api/tasks?${params}`),
-      fetch('/api/clients?limit=200'),
+      fetch('/api/clients?limit=200&picker=true'),
       fetch('/api/users?limit=200&excludeAdmin=true'),
     ])
     const tasksData = await tasksRes.json()
@@ -191,7 +191,7 @@ function MemberTasksPageBody({ categoryParam }) {
       {showForm && (
         <div className="card p-4">
           <p className="mb-3 text-sm font-semibold text-[var(--foreground)]">Create &amp; Assign a Task</p>
-          {formError && <Alert type="error" message={formError} className="mb-3" />}
+          {formError && <Alert variant="danger" className="mb-3">{formError}</Alert>}
           <form onSubmit={handleCreateTask} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client *</label>
@@ -239,11 +239,11 @@ function MemberTasksPageBody({ categoryParam }) {
         </div>
         <div className="card p-4">
           <p className="text-sm text-[var(--gray-500)]">Processing</p>
-          <p className="text-lg font-bold text-yellow-700">{processing}</p>
+          <p className="text-lg font-bold text-yellow-700 dark:text-yellow-400">{processing}</p>
         </div>
         <div className="card p-4">
           <p className="text-sm text-[var(--gray-500)]">Completed</p>
-          <p className="text-lg font-bold text-green-700">{completed}</p>
+          <p className="text-lg font-bold text-green-700 dark:text-green-400">{completed}</p>
         </div>
       </div>
 

@@ -72,7 +72,7 @@ function AdminTasksPageBody({ categoryParam }) {
     params.set('limit', '10')
     const [tasksRes, clientsRes, usersRes] = await Promise.all([
       fetch(`/api/tasks?${params}`),
-      fetch('/api/clients?limit=100'),
+      fetch('/api/clients?limit=100&picker=true'),
       fetch('/api/users?limit=200&excludeAdmin=true'),
     ])
     const tasksData = await tasksRes.json()

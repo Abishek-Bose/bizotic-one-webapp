@@ -5,6 +5,7 @@ import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
 import { sendTaskAssignedEmail } from '@/lib/email'
 import { createNotification } from '@/lib/notifications'
+import { tasksLink } from '@/lib/notificationLinks'
 
 // GET /api/tasks â€” List tasks (filtered by role)
 export async function GET(req) {
@@ -115,14 +116,16 @@ export async function POST(req) {
     // team_leader / team_member is allowed — the only hard constraint is
     // that admins/sub-admins cannot be the assignee.
     let assignedById
+    let assigner = null
     if (isAdmin(user)) {
       assignedById = bdmId || client.bdmId || user.id
-      const assigner = await prisma.user.findUnique({ where: { id: assignedById } })
+      assigner = await prisma.user.findUnique({ where: { id: assignedById } })
       if (!assigner) {
         return NextResponse.json({ error: 'Invalid assigner user' }, { status: 400 })
       }
     } else {
       assignedById = user.id
+      assigner = { id: user.id, role: user.role, name: user.name }
     }
 
     const leader = await prisma.user.findUnique({ where: { id: teamLeaderId } })
@@ -164,25 +167,25 @@ export async function POST(req) {
       }
     })
 
-    // In-app notification to team leader (skip if the creator IS the leader)
+    // In-app notification to assignee (skip if the creator IS the assignee)
     if (teamLeaderId !== user.id) {
       createNotification({
         userId: teamLeaderId,
         type: 'TASK_ASSIGNED',
         title: 'New Task Assigned',
         message: `${user.name} assigned you a task: ${category} for ${client.clientName}`,
-        link: '/leader/tasks',
+        link: tasksLink(leader.role),
       })
     }
 
-    // Notify BDM if admin created the task
-    if (isAdmin(user)) {
+    // Notify the BDM/owner the task is logged against if admin created the task
+    if (isAdmin(user) && assigner && assigner.id !== user.id) {
       createNotification({
         userId: assignedById,
         type: 'TASK_ASSIGNED',
         title: 'New Task Assigned to Your Client',
         message: `Admin assigned a task: ${category} for ${client.clientName}`,
-        link: '/bdm/tasks',
+        link: tasksLink(assigner.role),
       })
     }
 

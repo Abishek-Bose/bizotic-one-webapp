@@ -70,7 +70,7 @@ function BdmNewInvoiceForm() {
   useEffect(() => {
     fetch(`/api/invoices/next-number?type=${documentType}`).then(r => r.json()).then(d => setInvoiceNumber(d.number || 'N/A')).catch(() => {})
     fetch('/api/items/units').then(r => r.json()).then(d => setUnits(d.units || [])).catch(() => {})
-    fetch('/api/clients?limit=6').then(r => r.json()).then(d => setRecentClients(d.clients || [])).catch(() => {})
+    fetch('/api/clients?limit=6&picker=true').then(r => r.json()).then(d => setRecentClients(d.clients || [])).catch(() => {})
     fetch('/api/company-settings').then(r => r.json()).then(data => {
       const profs = data.profiles || []
       setCompanyProfiles(profs)
@@ -119,7 +119,7 @@ function BdmNewInvoiceForm() {
     setForm(prev => ({ ...prev, clientSearch: term, clientId: '' }))
     setSelectedClient(null)
     if (term.length < 2) { setClients([]); setShowClients(false); return }
-    const res = await fetch(`/api/clients?search=${encodeURIComponent(term)}&limit=8`)
+    const res = await fetch(`/api/clients?search=${encodeURIComponent(term)}&limit=8&picker=true`)
     const data = await res.json()
     setClients(data.clients || [])
     setShowClients(true)

@@ -4,6 +4,7 @@ import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { createNotification } from '@/lib/notifications'
 import { logBillingActivity } from '@/lib/billingActivity'
+import { billingLink } from '@/lib/notificationLinks'
 
 // POST /api/billing/[id]/payment â€” Record a payment against an invoice
 export async function POST(req, { params }) {
@@ -91,14 +92,18 @@ export async function POST(req, { params }) {
       user.id
     )
 
-    // Notify invoice creator
+    // Notify invoice creator (look up role to route to the right billing page)
     if (invoice.createdById !== user.id) {
+      const creator = await prisma.user.findUnique({
+        where: { id: invoice.createdById },
+        select: { role: true },
+      })
       createNotification({
         userId: invoice.createdById,
         type: 'PAYMENT_RECEIVED',
         title: 'Payment Recorded',
-        message: `â‚¹${amount.toLocaleString()} received for invoice ${invoice.invoiceNumber} (${invoice.client.clientName})`,
-        link: '/admin/billing',
+        message: `₹${amount.toLocaleString()} received for invoice ${invoice.invoiceNumber} (${invoice.client.clientName})`,
+        link: billingLink(creator?.role || 'admin'),
       })
     }
 

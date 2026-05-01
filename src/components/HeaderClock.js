@@ -206,7 +206,7 @@ export default function HeaderClock() {
 
       {/* Calendar dropdown */}
       {showCalendar && (
-        <div className="absolute left-0 top-full mt-2 dropdown-menu p-3 z-50" style={{ width: selectedDay ? '400px' : '272px' }}>
+        <div className="absolute left-0 top-full mt-2 dropdown-menu p-3 z-50" style={{ width: selectedDay ? '400px' : '272px', maxWidth: 'calc(100vw - 1rem)' }}>
           <div className="flex gap-3">
             {/* Calendar grid */}
             <div className="flex-shrink-0" style={{ width: '248px' }}>

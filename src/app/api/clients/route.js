@@ -20,21 +20,46 @@ export async function GET(req) {
     const search = searchParams.get('search')
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '10', 10)
+    // Picker mode: relax the ownership filter so non-admin users can see
+    // every client they could plausibly need to log a task/invoice against.
+    // Without this, leader/member users have an empty client dropdown on
+    // Create Task / New Invoice forms.
+    const picker = searchParams.get('picker') === 'true'
 
     const where = {}
 
-    // Non-admin scope: own clients only.
+    // Non-admin scope:
+    //   - default list views: own clients only (where I'm the bdmId)
+    //   - picker mode: own clients OR clients I have a task on (created or
+    //     assigned). Admin/sub-admin always see all.
     if (!isAdmin(user)) {
-      where.bdmId = user.id
+      if (picker) {
+        where.OR = [
+          { bdmId: user.id },
+          { tasks: { some: { OR: [{ assignedById: user.id }, { teamLeaderId: user.id }] } } },
+        ]
+      } else {
+        where.bdmId = user.id
+      }
     }
 
-    // Search by client name or short code
+    // Search by client name or short code. Wrap in AND to compose with the
+    // picker-mode OR clause above without clobbering it.
     if (search) {
-      where.OR = [
-        { clientName: { contains: search, mode: 'insensitive' } },
-        { clientShortCode: { contains: search, mode: 'insensitive' } },
-        { phone: { contains: search } },
-      ]
+      const searchClause = {
+        OR: [
+          { clientName: { contains: search, mode: 'insensitive' } },
+          { clientShortCode: { contains: search, mode: 'insensitive' } },
+          { phone: { contains: search } },
+        ],
+      }
+      if (where.OR) {
+        const ownerClause = { OR: where.OR }
+        delete where.OR
+        where.AND = [ownerClause, searchClause]
+      } else {
+        where.OR = searchClause.OR
+      }
     }
 
     const [clients, total] = await Promise.all([

@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { createNotification } from '@/lib/notifications'
+import { billingLink } from '@/lib/notificationLinks'
 
 // GET /api/billing/[id] â€” Get single invoice
 export async function GET(req, { params }) {
@@ -112,22 +113,23 @@ export async function PUT(req, { params }) {
         taskId: existing.taskId,
         userId: user.id,
         action: 'PAYMENT_UPDATED',
-        details: `Payment status changed from ${existing.paymentStatus} to ${paymentStatus} (â‚¹${existing.amount.toLocaleString()})`
+        details: `Payment status changed from ${existing.paymentStatus} to ${paymentStatus} (₹${existing.amount.toLocaleString()})`
       }
     })
 
-    // Notify the BDM who created the task about payment update
+    // Notify the task creator (could be BDM/leader/member after cross-role
+    // assignment) about the payment update.
     const taskOwner = await prisma.task.findUnique({
       where: { id: existing.taskId },
-      select: { assignedById: true },
+      select: { assignedBy: { select: { id: true, role: true } } },
     })
-    if (taskOwner) {
+    if (taskOwner?.assignedBy) {
       createNotification({
-        userId: taskOwner.assignedById,
+        userId: taskOwner.assignedBy.id,
         type: 'PAYMENT_UPDATED',
         title: `Payment ${paymentStatus === 'PAID' ? 'Received' : 'Reverted'}`,
-        message: `Payment of â‚¹${existing.amount.toLocaleString()} marked as ${paymentStatus}`,
-        link: '/bdm/billing',
+        message: `Payment of ₹${existing.amount.toLocaleString()} marked as ${paymentStatus}`,
+        link: billingLink(taskOwner.assignedBy.role),
       })
     }
 

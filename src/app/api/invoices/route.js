@@ -6,6 +6,7 @@ import { generateInvoiceNumber } from '@/lib/invoiceNumber'
 import { calcInvoiceTotals } from '@/lib/gst'
 import { logBillingActivity } from '@/lib/billingActivity'
 import { createNotification } from '@/lib/notifications'
+import { isAdmin } from '@/lib/roles'
 
 // GET /api/invoices — List invoices (new Invoice model)
 export async function GET(req) {
@@ -47,8 +48,8 @@ export async function GET(req) {
       ]
     }
 
-    // BDM sees only invoices they created; admin sees all
-    if (user.role === 'bdm') {
+    // Non-admin sees only invoices they created. Admin/sub-admin see all.
+    if (!isAdmin(user)) {
       where.createdById = user.id
     }
 
@@ -249,8 +250,10 @@ export async function POST(req) {
       user.id
     )
 
-    // Notify admin users about new invoice (if created by BDM)
-    if (user.role === 'bdm') {
+    // Notify admin users about new invoice when a non-admin creates it.
+    // After cross-role billing access lands, leader/member could also create
+    // invoices; admins are still the recipient for visibility.
+    if (!['admin', 'sub-admin'].includes(user.role)) {
       const admins = await prisma.user.findMany({
         where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
         select: { id: true },
@@ -260,7 +263,7 @@ export async function POST(req) {
           userId: admin.id,
           type: 'INVOICE_CREATED',
           title: 'New Invoice Created',
-          message: `${user.name} created ${documentType.replace(/_/g, ' ')} ${invoiceNumber} for Rs.${grandTotal.toFixed(2)} (${client.clientName})`,
+          message: `${user.name} created ${documentType.replace(/_/g, ' ')} ${invoiceNumber} for ₹${grandTotal.toFixed(2)} (${client.clientName})`,
           link: '/admin/billing',
         })
       }

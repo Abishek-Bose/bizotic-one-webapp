@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { createNotification } from '@/lib/notifications'
+import { isAdmin } from '@/lib/roles'
 
 // GET /api/billing â€” List all invoices (Admin, BDM)
 export async function GET(req) {
@@ -38,9 +39,15 @@ export async function GET(req) {
       if (to) where.invoiceDate.lte = new Date(to + 'T23:59:59.999Z')
     }
 
-    // BDM sees only invoices for their tasks
-    if (user.role === 'bdm') {
-      where.task = { assignedById: user.id }
+    // Non-admin sees only invoices for tasks they created OR were assigned to.
+    // Admin/sub-admin see every billing row.
+    if (!isAdmin(user)) {
+      where.task = {
+        OR: [
+          { assignedById: user.id },
+          { teamLeaderId: user.id },
+        ],
+      }
     }
 
     const [invoices, total] = await Promise.all([
@@ -141,11 +148,12 @@ export async function POST(req) {
         taskId,
         userId: user.id,
         action: 'INVOICE_CREATED',
-        details: `Invoice created for â‚¹${amount.toLocaleString()}`
+        details: `Invoice created for ₹${amount.toLocaleString()}`
       }
     })
 
-    // Notify all admins about new invoice
+    // Notify all admins about new invoice. Admin recipients always go to
+    // /admin/billing.
     const admins = await prisma.user.findMany({
       where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
       select: { id: true },
@@ -155,7 +163,7 @@ export async function POST(req) {
         userId: admin.id,
         type: 'INVOICE_CREATED',
         title: 'New Invoice Created',
-        message: `${user.name} created an invoice of â‚¹${amount.toLocaleString()} for ${invoice.client.clientName}`,
+        message: `${user.name} created an invoice of ₹${amount.toLocaleString()} for ${invoice.client.clientName}`,
         link: '/admin/billing',
       })
     }

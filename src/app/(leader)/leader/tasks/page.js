@@ -72,7 +72,7 @@ function LeaderTasksPageBody({ categoryParam }) {
     params.set('limit', '10')
     const [tasksRes, clientsRes, usersRes] = await Promise.all([
       fetch(`/api/tasks?${params}`),
-      fetch('/api/clients?limit=200'),
+      fetch('/api/clients?limit=200&picker=true'),
       fetch('/api/users?limit=200&excludeAdmin=true'),
     ])
     const tasksData = await tasksRes.json()
@@ -231,15 +231,15 @@ function LeaderTasksPageBody({ categoryParam }) {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="card p-4">
           <p className="text-sm text-[var(--gray-500)]">Assigned</p>
-          <p className="text-lg font-bold text-blue-700">{assigned}</p>
+          <p className="text-lg font-bold text-blue-700 dark:text-blue-400">{assigned}</p>
         </div>
         <div className="card p-4">
           <p className="text-sm text-[var(--gray-500)]">Processing</p>
-          <p className="text-lg font-bold text-yellow-700">{processing}</p>
+          <p className="text-lg font-bold text-yellow-700 dark:text-yellow-400">{processing}</p>
         </div>
         <div className="card p-4">
           <p className="text-sm text-[var(--gray-500)]">Completed</p>
-          <p className="text-lg font-bold text-green-700">{completed}</p>
+          <p className="text-lg font-bold text-green-700 dark:text-green-400">{completed}</p>
         </div>
         <div className="card p-4">
           <p className="text-sm text-[var(--gray-500)]">Overdue</p>
