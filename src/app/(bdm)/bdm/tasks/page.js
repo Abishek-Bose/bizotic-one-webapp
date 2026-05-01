@@ -2,13 +2,14 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus, Pencil, Upload, Search } from 'lucide-react'
+import { Plus, Pencil, Upload, Search, ListTodo } from 'lucide-react'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import { useUser } from '@/components/UserContext'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import EmptyState from '@/components/EmptyState'
 import PageHeader from '@/components/PageHeader'
 import DateInput from '@/components/DateInput'
 import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
@@ -393,7 +394,23 @@ function BdmTasksPageBody({ categoryParam }) {
               )
             })}
             {tasks.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-[var(--gray-500)]">No tasks found</td></tr>
+              <tr>
+                <td colSpan={8} className="px-4">
+                  <EmptyState
+                    inline
+                    icon={ListTodo}
+                    title={filter ? `No ${filter.replace('_', ' ').toLowerCase()} tasks` : 'No tasks yet'}
+                    description={filter
+                      ? 'Try clearing the status filter to see other tasks.'
+                      : 'Create a task to delegate work or track deliverables for a client.'}
+                    action={!filter && (
+                      <button onClick={() => setShowForm(true)} className="btn btn-primary">
+                        <Plus size={16} /> Assign Task
+                      </button>
+                    )}
+                  />
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

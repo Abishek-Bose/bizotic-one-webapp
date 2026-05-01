@@ -2,11 +2,12 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus, Pencil, Trash2, Search, FileText } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, FileText, ListTodo } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import EmptyState from '@/components/EmptyState'
 import GstDetailModal from '@/components/GstDetailModal'
 import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
 import PageHeader from '@/components/PageHeader'
@@ -371,7 +372,23 @@ function AdminTasksPageBody({ categoryParam }) {
               )
             })}
             {tasks.length === 0 && (
-              <tr><td colSpan={10} className="px-4 py-8 text-center text-[var(--gray-500)]">No tasks found</td></tr>
+              <tr>
+                <td colSpan={10} className="px-4">
+                  <EmptyState
+                    inline
+                    icon={ListTodo}
+                    title={filter ? `No ${filter.replace('_', ' ').toLowerCase()} tasks` : 'No tasks yet'}
+                    description={filter
+                      ? 'Try clearing the status filter to see other tasks.'
+                      : 'Create a task to assign work to a team leader, BDM or member.'}
+                    action={!filter && (
+                      <button onClick={() => setShowForm(true)} className="btn btn-primary">
+                        <Plus size={16} /> Create Task
+                      </button>
+                    )}
+                  />
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

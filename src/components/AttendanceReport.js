@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toast'
 import { SkeletonTable, SkeletonTableCard } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import Avatar from '@/components/Avatar'
 import { isAdmin as checkIsAdmin } from '@/lib/roles'
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const OFFICE_HOURS = 9 // 10:00 AM to 7:00 PM
@@ -46,45 +47,11 @@ function formatHours(h) {
   return `${hrs}h ${mins}m`
 }
 
-// 32px circular avatar matching the reference — image if available, otherwise
-// a coloured initials bubble derived from the name so the column never shows a
-// broken image icon.
+// 32px circular avatar — image if available, otherwise a coloured initials
+// bubble derived from the name. Delegated to <Avatar /> so the same person
+// renders the same colour everywhere they appear in the app.
 function UserAvatar({ name, src, size = 32 }) {
-  const initials = (name || '?')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(w => w[0]?.toUpperCase())
-    .join('') || '?'
-  // Stable pastel from the name — keeps the same colour across renders.
-  const hue = Array.from(name || '?').reduce((a, c) => (a + c.charCodeAt(0)) % 360, 0)
-  if (src) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={src}
-        alt={name || ''}
-        width={size}
-        height={size}
-        className="rounded-full border border-[var(--card-border)] object-cover shrink-0"
-        style={{ width: size, height: size }}
-      />
-    )
-  }
-  return (
-    <span
-      className="inline-flex items-center justify-center rounded-full border border-[var(--card-border)] text-xs font-semibold shrink-0"
-      style={{
-        width: size,
-        height: size,
-        background: `hsl(${hue}, 70%, 90%)`,
-        color: `hsl(${hue}, 55%, 30%)`,
-      }}
-      aria-hidden="true"
-    >
-      {initials}
-    </span>
-  )
+  return <Avatar name={name} src={src} size={size} />
 }
 
 const EXPORT_COLUMNS = [

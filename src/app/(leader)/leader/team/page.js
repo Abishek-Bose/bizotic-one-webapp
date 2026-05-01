@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Users, Mail, Phone, Hash, Shield } from 'lucide-react'
 import { SkeletonCard } from '@/components/Skeleton'
+import Avatar from '@/components/Avatar'
 
 const ROLE_LABELS = { team_leader: 'Team Leader', team_member: 'Team Member' }
 
@@ -66,13 +67,7 @@ export default function LeaderTeamPage() {
         {team.members?.map(m => (
           <div key={m.id} className="card p-4">
             <div className="flex items-center gap-3">
-              {m.profilePicture ? (
-                <img src={m.profilePicture} alt="" className="h-10 w-10 rounded-full object-cover" />
-              ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--background)] text-sm font-bold text-[var(--gray-500)] dark:text-[var(--foreground)]">
-                  {m.name?.charAt(0)?.toUpperCase()}
-                </div>
-              )}
+              <Avatar name={m.name} src={m.profilePicture} size="lg" />
               <div>
                 <p className="font-medium text-[var(--foreground)]">{m.name}</p>
                 <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${

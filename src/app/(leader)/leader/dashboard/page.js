@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import StatsCard from '@/components/StatsCard'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import RecentActivity from '@/components/RecentActivity'
+import Avatar from '@/components/Avatar'
 import { SkeletonCard, SkeletonChart } from '@/components/Skeleton'
 import { ListTodo, Clock, CheckCircle2, AlertTriangle, UsersRound, Pause } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
@@ -169,9 +170,7 @@ export default function LeaderDashboard() {
               {teamMembers.map(m => (
                 <div key={m.id} className="flex items-center justify-between rounded-lg bg-[var(--background)] px-3 py-2.5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--background)] text-xs font-bold text-[var(--gray-500)] dark:text-[var(--foreground)]">
-                      {m.name?.charAt(0)?.toUpperCase()}
-                    </div>
+                    <Avatar name={m.name} src={m.profilePicture} size="sm" />
                     <div>
                       <p className="text-sm font-medium text-[var(--foreground)]">{m.name}</p>
                       <p className="text-xs text-[var(--gray-500)]">{m.email}</p>

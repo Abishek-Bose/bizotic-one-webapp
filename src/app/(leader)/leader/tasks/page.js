@@ -2,10 +2,11 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Upload, Download, ChevronDown, ChevronUp, Search, Plus } from 'lucide-react'
+import { Upload, Download, ChevronDown, ChevronUp, Search, Plus, ListTodo } from 'lucide-react'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import ActivityLog from '@/components/ActivityLog'
 import Alert from '@/components/Alert'
+import EmptyState from '@/components/EmptyState'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import { useUser } from '@/components/UserContext'
@@ -402,9 +403,18 @@ function LeaderTasksPageBody({ categoryParam }) {
         })}
 
         {tasks.length === 0 && (
-          <div className="card px-5 py-8 text-center text-sm text-[var(--gray-500)]">
-            No tasks found
-          </div>
+          <EmptyState
+            icon={ListTodo}
+            title={filter ? `No ${filter.replace('_', ' ').toLowerCase()} tasks` : 'No tasks yet'}
+            description={filter
+              ? 'Try clearing the status filter to see other tasks.'
+              : 'Create a task to delegate work to your team or track your own.'}
+            action={!filter && (
+              <button onClick={() => { setShowForm(true); setFormError('') }} className="btn btn-primary">
+                <Plus size={16} /> Create Task
+              </button>
+            )}
+          />
         )}
       </div>
 
