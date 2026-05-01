@@ -2,8 +2,14 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-const OFFLINE_THRESHOLD_MS = 3 * 60 * 1000        // 3 minutes — presence only
-const AUTO_CHECKOUT_THRESHOLD_MS = 3 * 60 * 60 * 1000 // 3 hours — auto-checkout safety net
+const OFFLINE_THRESHOLD_MS = 3 * 60 * 1000         // 3 minutes — presence only
+// Auto-checkout safety net: only fire after a full workday's worth of silence.
+// Lower thresholds (e.g. 3h) caused false positives when Chrome froze a
+// minimized tab — the heartbeat stopped, lastSeen went stale, and an active
+// user got auto-checked-out with only a few minutes logged. 9h matches the
+// REQUIRED_HOURS workday in /api/attendance/check-out, so the safety net now
+// only kicks in the next morning when someone genuinely forgot to sign out.
+const AUTO_CHECKOUT_THRESHOLD_MS = 9 * 60 * 60 * 1000 // 9 hours
 const HALF_DAY_MIN_HOURS = 4
 
 export async function POST() {
