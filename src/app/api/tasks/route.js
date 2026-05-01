@@ -27,38 +27,38 @@ export async function GET(req) {
 
     // Base filter
     const where = {}
+    const ands = []
 
     if (status) where.status = status
     if (clientId) where.clientId = clientId
     if (category) where.category = category
 
-    // Search by client name or category
+    // Search by client name or category — wrapped in its own OR group.
     if (search) {
-      where.OR = [
-        { category: { contains: search } },
-        { client: { clientName: { contains: search } } },
-        { client: { clientShortCode: { contains: search } } },
-      ]
+      ands.push({
+        OR: [
+          { category: { contains: search } },
+          { client: { clientName: { contains: search } } },
+          { client: { clientShortCode: { contains: search } } },
+        ],
+      })
     }
 
-    // Role-based filtering
-    switch (user.role) {
-      case 'admin':
-      case 'sub-admin':
-        // Admin / Sub-admin see all tasks
-        break
-      case 'bdm':
-        where.assignedById = user.id
-        break
-      case 'team_leader':
-        where.teamLeaderId = user.id
-        break
-      case 'team_member':
-        where.teamLeaderId = user.id // members see their leader's tasks
-        break
-      default:
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    // Role-based filtering. Admin/sub-admin see everything. Everyone else
+    // sees tasks they created (assignedById) AND tasks assigned to them
+    // (teamLeaderId — the column name is historical; semantically it is the
+    // assignee on the task). This lets BDM/leader/member assign tasks to
+    // each other and have both sides see the work.
+    if (!isAdmin(user)) {
+      ands.push({
+        OR: [
+          { assignedById: user.id },
+          { teamLeaderId: user.id },
+        ],
+      })
     }
+
+    if (ands.length) where.AND = ands
 
     const [tasks, total] = await Promise.all([
       prisma.task.findMany({
@@ -109,8 +109,11 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
-    // Determine the assigner. Admin/sub-admin can pick anyone; BDMs implicitly
-    // assign as themselves (and can only act on their own clients).
+    // Determine the assigner (the BDM/owner the task is logged against).
+    // Admin/sub-admin can override by passing bdmId; everyone else implicitly
+    // logs themselves as the assigner. Cross-role assignment between BDM /
+    // team_leader / team_member is allowed — the only hard constraint is
+    // that admins/sub-admins cannot be the assignee.
     let assignedById
     if (isAdmin(user)) {
       assignedById = bdmId || client.bdmId || user.id
@@ -119,15 +122,18 @@ export async function POST(req) {
         return NextResponse.json({ error: 'Invalid assigner user' }, { status: 400 })
       }
     } else {
-      if (client.bdmId !== user.id) {
-        return NextResponse.json({ error: 'Client does not belong to you' }, { status: 403 })
-      }
       assignedById = user.id
     }
 
     const leader = await prisma.user.findUnique({ where: { id: teamLeaderId } })
     if (!leader) {
       return NextResponse.json({ error: 'Invalid assignee user' }, { status: 400 })
+    }
+    if (leader.role === 'admin' || leader.role === 'sub-admin') {
+      return NextResponse.json(
+        { error: 'Tasks cannot be assigned to admin or sub-admin users' },
+        { status: 400 },
+      )
     }
 
     const task = await prisma.task.create({

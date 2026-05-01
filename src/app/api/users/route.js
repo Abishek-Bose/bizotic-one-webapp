@@ -14,24 +14,23 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    const isAdmin = checkIsAdmin(user)
     const { searchParams } = new URL(req.url)
     const role = searchParams.get('role')
     const active = searchParams.get('active')
+    const excludeAdmin = searchParams.get('excludeAdmin') === 'true'
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '10', 10)
 
-    // Non-admin users may only fetch when filtering by a specific role
-    // (e.g. BDM fetching team_leader list for task assignment).
-    if (!isAdmin && !role) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
-
+    // Authenticated users can list users so the task-assignment picker, chat,
+    // and team views can populate. Sensitive fields are not selected below.
     const where = { isDeleted: false }
 
     if (role) where.role = role
     if (active === 'true') where.isActive = true
     if (active === 'false') where.isActive = false
+    // Used by the task-assignment picker — admins/sub-admins are never
+    // valid assignees, so callers can drop them at the source.
+    if (excludeAdmin) where.role = { notIn: ['admin', 'sub-admin'] }
 
     const [users, total] = await Promise.all([
       prisma.user.findMany({

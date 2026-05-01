@@ -49,9 +49,9 @@ export const PERMISSION_CATALOG = [
 
   // Tasks
   { key: 'tasks.view',          label: 'View Tasks',               module: 'Tasks',       defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-  { key: 'tasks.create',        label: 'Create Tasks',             module: 'Tasks',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'tasks.edit',          label: 'Edit Tasks',               module: 'Tasks',       defaults: ['team_leader', 'bdm', 'admin'] },
-  { key: 'tasks.assign',        label: 'Assign Tasks',             module: 'Tasks',       defaults: ['team_leader', 'bdm', 'admin'] },
+  { key: 'tasks.create',        label: 'Create Tasks',             module: 'Tasks',       defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
+  { key: 'tasks.edit',          label: 'Edit Tasks',               module: 'Tasks',       defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
+  { key: 'tasks.assign',        label: 'Assign Tasks',             module: 'Tasks',       defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
   { key: 'tasks.delete',        label: 'Delete Tasks',             module: 'Tasks',       defaults: ['admin'] },
 
   // Billing
