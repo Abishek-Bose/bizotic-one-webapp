@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
 const ALLOWED_STATUSES = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'CONVERTED', 'LOST']
 
@@ -21,6 +22,10 @@ export async function GET(_req, { params }) {
       },
     })
     if (!lead) return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
+    // Non-admin users can only view leads assigned to them.
+    if (!isAdmin(user) && lead.assignedToId !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     return NextResponse.json({ lead })
   } catch (err) {
     console.error('GET /api/leads/[id] error:', err)

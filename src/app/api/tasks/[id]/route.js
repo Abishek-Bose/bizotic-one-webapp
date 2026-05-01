@@ -31,17 +31,16 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
 
-    // Permission gate (admin grants tasks.view via Roles & Permissions UI),
-    // followed by ownership scoping so a BDM/leader/member only sees their
-    // own tasks even with the permission.
+    // Permission gate, then ownership scoping. Admin/sub-admin see every task.
+    // Everyone else sees a task they created (assignedById) or that was
+    // assigned to them (teamLeaderId — semantically the assignee).
     if (!(await userHasPermission(user, 'tasks.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
     const ownsTask =
       isAdmin(user) ||
-      (user.role === 'bdm' && task.assignedById === user.id) ||
-      (user.role === 'team_leader' && task.teamLeaderId === user.id) ||
-      (user.role === 'team_member' && task.teamLeaderId === user.id)
+      task.assignedById === user.id ||
+      task.teamLeaderId === user.id
     if (!ownsTask) {
       return NextResponse.json({ error: 'This task is not assigned to you' }, { status: 403 })
     }

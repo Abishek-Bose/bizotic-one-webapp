@@ -6,11 +6,20 @@ import { Plus, Pencil, Upload, Search } from 'lucide-react'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
+import { useUser } from '@/components/UserContext'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import PageHeader from '@/components/PageHeader'
 import DateInput from '@/components/DateInput'
 import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
+
+const ALLOWED_TRANSITIONS = {
+  ASSIGNED: ['PROCESSING'],
+  PROCESSING: ['COMPLETED', 'ON_HOLD', 'REVISION'],
+  ON_HOLD: ['PROCESSING'],
+  REVISION: ['PROCESSING'],
+  COMPLETED: [],
+}
 
 const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
@@ -54,12 +63,31 @@ function BdmTasksPageBody({ categoryParam }) {
   const [totalPages, setTotalPages] = useState(1)
   const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [error, setError] = useState('')
+  const [updating, setUpdating] = useState(null)
   const toast = useToast()
+  const { user: currentUser } = useUser()
 
   // File upload state
   const [uploadTaskId, setUploadTaskId] = useState(null)
   const [uploadFile, setUploadFile] = useState(null)
   const [uploading, setUploading] = useState(false)
+
+  async function handleStatusChange(taskId, newStatus) {
+    setUpdating(taskId)
+    const res = await fetch(`/api/tasks/${taskId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      toast.error(data.error || 'Failed to update status')
+    } else {
+      toast.success(`Task status updated to ${newStatus}`)
+    }
+    setUpdating(null)
+    fetchData()
+  }
 
   async function fetchData() {
     const taskParams = new URLSearchParams()
@@ -311,8 +339,28 @@ function BdmTasksPageBody({ categoryParam }) {
                   </td>
                   <td className="px-4 py-3 text-[var(--gray-500)]">{t._count?.files || 0}</td>
                   <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-1">
-                      {t.status === 'ASSIGNED' && (
+                    <div className="flex flex-wrap justify-end items-center gap-1">
+                      {/* Status-change buttons only when the current BDM is the
+                          assignee of this task (someone else delegated work to me). */}
+                      {currentUser?.id === t.teamLeaderId && (ALLOWED_TRANSITIONS[t.status] || []).map(status => (
+                        <button
+                          key={status}
+                          onClick={() => handleStatusChange(t.id, status)}
+                          disabled={updating === t.id}
+                          className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
+                            status === 'COMPLETED'
+                              ? 'bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-900 dark:text-green-300 dark:hover:bg-green-800'
+                              : status === 'PROCESSING'
+                              ? 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100 dark:bg-yellow-900 dark:text-yellow-300 dark:hover:bg-yellow-800'
+                              : status === 'ON_HOLD'
+                              ? 'bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-900 dark:text-orange-300 dark:hover:bg-orange-800'
+                              : 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900 dark:text-red-300 dark:hover:bg-red-800'
+                          }`}
+                        >
+                          {status === 'PROCESSING' && t.status === 'ASSIGNED' ? 'Start' : status.replace('_', ' ')}
+                        </button>
+                      ))}
+                      {t.status === 'ASSIGNED' && currentUser?.id === t.assignedById && (
                         <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
                           <Pencil size={15} />
                         </button>

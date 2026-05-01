@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
 // GET /api/clients/[id] â€” Get single client (Admin, BDM)
 export async function GET(req, { params }) {
@@ -57,8 +58,8 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
-    // BDM can only see their own clients
-    if (user.role === 'bdm' && client.bdmId !== user.id) {
+    // Non-admin users can only view their own clients (where they are bdmId).
+    if (!isAdmin(user) && client.bdmId !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 

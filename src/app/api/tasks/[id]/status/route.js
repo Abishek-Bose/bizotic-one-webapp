@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { sendStatusChangeEmail } from '@/lib/email'
 import { createNotification } from '@/lib/notifications'
 
@@ -15,7 +16,11 @@ const ALLOWED_TRANSITIONS = {
   COMPLETED: [] // final state
 }
 
-// PUT /api/tasks/[id]/status — Update task status (Team Leader)
+// PUT /api/tasks/[id]/status — Update task status. Any non-admin user can call
+// this provided they are the assignee (teamLeaderId — historically named, now
+// holds whichever non-admin user the task was assigned to). Admins/sub-admins
+// don't execute work, so they're rejected; ownership of the task is enforced
+// by the teamLeaderId === user.id check below.
 export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
@@ -23,8 +28,11 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (user.role !== 'team_leader') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    if (isAdmin(user)) {
+      return NextResponse.json(
+        { error: 'Admins do not execute tasks; edit the task instead' },
+        { status: 403 },
+      )
     }
 
     const { id } = await params

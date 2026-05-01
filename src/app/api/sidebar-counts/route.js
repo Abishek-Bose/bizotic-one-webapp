@@ -25,25 +25,23 @@ export async function GET() {
       counts.wfhRequests = pendingWfh
       counts.profileRequests = pendingProfile
       counts.tasks = pendingTasks
-    } else if (user.role === 'bdm') {
-      const [myTasks, myPendingLeave] = await Promise.all([
-        prisma.task.count({ where: { assignedById: user.id, status: { in: ['ASSIGNED', 'PROCESSING'] } } }),
-        prisma.leaveRequest.count({ where: { userId: user.id, status: 'PENDING' } }),
-      ])
-      counts.tasks = myTasks
-      counts.leaveRequests = myPendingLeave
-    } else if (user.role === 'team_leader') {
-      const [myTasks, myPendingLeave] = await Promise.all([
-        prisma.task.count({ where: { teamLeaderId: user.id, status: { in: ['ASSIGNED', 'PROCESSING'] } } }),
-        prisma.leaveRequest.count({ where: { userId: user.id, status: 'PENDING' } }),
-      ])
-      counts.tasks = myTasks
-      counts.leaveRequests = myPendingLeave
     } else {
-      const [myTasks] = await Promise.all([
-        prisma.task.count({ where: { teamLeaderId: user.id, status: { in: ['ASSIGNED', 'PROCESSING'] } } }),
+      // Non-admin: my open tasks are anything I created OR was assigned, in
+      // ASSIGNED/PROCESSING. Mirrors the /api/tasks GET scoping.
+      const [myTasks, myPendingLeave] = await Promise.all([
+        prisma.task.count({
+          where: {
+            status: { in: ['ASSIGNED', 'PROCESSING'] },
+            OR: [
+              { assignedById: user.id },
+              { teamLeaderId: user.id },
+            ],
+          },
+        }),
+        prisma.leaveRequest.count({ where: { userId: user.id, status: 'PENDING' } }),
       ])
       counts.tasks = myTasks
+      counts.leaveRequests = myPendingLeave
     }
 
     return NextResponse.json({ counts })

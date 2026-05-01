@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
-// GET /api/clients — List with role-aware scoping (BDM sees only their own).
+// GET /api/clients — List with role-aware scoping. Admin/sub-admin see every
+// client; everyone else (BDM, team_leader, team_member) sees only the
+// clients where they are the bdmId owner.
 export async function GET(req) {
   try {
     const user = await getAuthUser()
@@ -20,8 +23,8 @@ export async function GET(req) {
 
     const where = {}
 
-    // BDM sees only their own clients; admin sees all
-    if (user.role === 'bdm') {
+    // Non-admin scope: own clients only.
+    if (!isAdmin(user)) {
       where.bdmId = user.id
     }
 

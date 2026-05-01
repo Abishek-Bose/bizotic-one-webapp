@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
 const ALLOWED_STATUSES = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'CONVERTED', 'LOST']
 
@@ -23,8 +24,9 @@ export async function GET(req) {
 
     const where = {}
 
-    // BDM sees only leads assigned to them; admin sees all
-    if (user.role === 'bdm') {
+    // Non-admin scope: only leads assigned to me. Admin/sub-admin see all
+    // and can optionally filter by assignedToId.
+    if (!isAdmin(user)) {
       where.assignedToId = user.id
     } else if (assignedToId) {
       where.assignedToId = assignedToId

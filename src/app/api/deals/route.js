@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
 const ALLOWED_STAGES = ['PROSPECTING', 'QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSING', 'WON', 'LOST']
 const ALLOWED_PIPELINES = ['SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL', 'OTHER']
@@ -25,8 +26,9 @@ export async function GET(req) {
 
     const where = {}
 
-    // BDM sees only their own deals; admin sees all
-    if (user.role === 'bdm') {
+    // Non-admin scope: own deals only. Admin/sub-admin see everything and
+    // can optionally filter by ownerId.
+    if (!isAdmin(user)) {
       where.ownerId = user.id
     } else if (ownerId) {
       where.ownerId = ownerId

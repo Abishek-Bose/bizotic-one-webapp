@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
 const ALLOWED_STAGES = ['PROSPECTING', 'QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSING', 'WON', 'LOST']
 const ALLOWED_PIPELINES = ['SALES', 'MARKETING', 'EMAIL', 'CHATS', 'OPERATIONAL', 'OTHER']
@@ -22,6 +23,10 @@ export async function GET(_req, { params }) {
       },
     })
     if (!deal) return NextResponse.json({ error: 'Deal not found' }, { status: 404 })
+    // Non-admin users can only view deals they own.
+    if (!isAdmin(user) && deal.ownerId !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
     return NextResponse.json({ deal })
   } catch (err) {
     console.error('GET /api/deals/[id] error:', err)

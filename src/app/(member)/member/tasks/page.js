@@ -9,6 +9,7 @@ import Alert from '@/components/Alert'
 import DateInput from '@/components/DateInput'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
+import { useUser } from '@/components/UserContext'
 import Pagination from '@/components/Pagination'
 import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
 
@@ -18,6 +19,14 @@ const STATUS_COLORS = {
   COMPLETED: 'badge-success',
   ON_HOLD: 'badge-secondary',
   REVISION: 'badge-danger',
+}
+
+const ALLOWED_TRANSITIONS = {
+  ASSIGNED: ['PROCESSING'],
+  PROCESSING: ['COMPLETED', 'ON_HOLD', 'REVISION'],
+  ON_HOLD: ['PROCESSING'],
+  REVISION: ['PROCESSING'],
+  COMPLETED: [],
 }
 
 function MemberTasksPageInner() {
@@ -43,7 +52,9 @@ function MemberTasksPageBody({ categoryParam }) {
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [formError, setFormError] = useState('')
+  const [updating, setUpdating] = useState(null)
   const toast = useToast()
+  const { user: currentUser } = useUser()
 
   // File upload state
   const [uploadTaskId, setUploadTaskId] = useState(null)
@@ -91,6 +102,23 @@ function MemberTasksPageBody({ categoryParam }) {
     toast.success('Task created')
     setForm({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
     setShowForm(false)
+    fetchTasks()
+  }
+
+  async function handleStatusChange(taskId, newStatus) {
+    setUpdating(taskId)
+    const res = await fetch(`/api/tasks/${taskId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      toast.error(data.error || 'Failed to update status')
+    } else {
+      toast.success(`Task status updated to ${newStatus}`)
+    }
+    setUpdating(null)
     fetchTasks()
   }
 
@@ -251,12 +279,14 @@ function MemberTasksPageBody({ categoryParam }) {
           const isOverdue = new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
           const isExpanded = expandedTask === t.id
           const files = taskFiles[t.id] || []
+          const isAssignee = currentUser?.id === t.teamLeaderId
+          const nextStatuses = isAssignee ? (ALLOWED_TRANSITIONS[t.status] || []) : []
 
           return (
             <div key={t.id} className="card">
               {/* Task Header */}
               <div
-                className="flex items-center justify-between px-5 py-4 cursor-pointer"
+                className="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-4 cursor-pointer gap-3"
                 onClick={() => toggleExpand(t.id)}
               >
                 <div className="flex-1 min-w-0">
@@ -267,7 +297,7 @@ function MemberTasksPageBody({ categoryParam }) {
                   </div>
                   <p className="text-sm text-[var(--foreground)]"><span className="font-medium">{t.category}</span> — {t.description}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--gray-500)]">
-                    <span>Leader: {t.teamLeader?.name}</span>
+                    <span>Assigned by: {t.assignedBy?.name}</span>
                     <span className={isOverdue ? 'font-medium text-red-600 dark:text-red-400' : ''}>
                       Deadline: {new Date(t.deadline).toLocaleDateString()}
                       {isOverdue && ' (overdue)'}
@@ -276,8 +306,29 @@ function MemberTasksPageBody({ categoryParam }) {
                   </div>
                 </div>
 
-                <div className="ml-4 text-[var(--gray-500)]">
-                  {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                <div className="flex flex-wrap items-center gap-2 sm:ml-4">
+                  {/* Status-change buttons only when this member is the assignee. */}
+                  {nextStatuses.map(status => (
+                    <button
+                      key={status}
+                      onClick={(e) => { e.stopPropagation(); handleStatusChange(t.id, status) }}
+                      disabled={updating === t.id}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
+                        status === 'COMPLETED'
+                          ? 'bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-900 dark:text-green-300 dark:hover:bg-green-800'
+                          : status === 'PROCESSING'
+                          ? 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100 dark:bg-yellow-900 dark:text-yellow-300 dark:hover:bg-yellow-800'
+                          : status === 'ON_HOLD'
+                          ? 'bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-900 dark:text-orange-300 dark:hover:bg-orange-800'
+                          : 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900 dark:text-red-300 dark:hover:bg-red-800'
+                      }`}
+                    >
+                      {status === 'PROCESSING' && t.status === 'ASSIGNED' ? 'Start' : status.replace('_', ' ')}
+                    </button>
+                  ))}
+                  <span className="text-[var(--gray-500)]">
+                    {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  </span>
                 </div>
               </div>
 
