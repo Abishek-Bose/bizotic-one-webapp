@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-const REQUIRED_HOURS = 9 // Official workday: 9 hours (e.g. 10am-7pm or 9am-6pm)
+const REQUIRED_HOURS = 9 // Official workday: 9am–6pm IST (9 hours, includes 1h of breaks)
 const HALF_DAY_MIN_HOURS = 4 // Below this counts as half-day
 
 function getTodayIST() {

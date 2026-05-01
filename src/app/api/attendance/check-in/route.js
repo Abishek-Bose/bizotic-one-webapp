@@ -3,8 +3,9 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 
-const LATE_HOUR = 10
-const LATE_MINUTE = 15 // 10:15 AM IST
+// Office hours: 9:00 AM – 6:00 PM IST. 15-minute grace before LATE kicks in.
+const LATE_HOUR = 9
+const LATE_MINUTE = 15 // 9:15 AM IST — past this is marked LATE
 const ABSENT_CUTOFF_HOUR = 14 // 2:00 PM IST — check-in after this marks ABSENT
 const WARNING_DAYS = 3 // warn for first 3 consecutive late days
 
@@ -38,7 +39,7 @@ export async function POST() {
       return NextResponse.json({ attendance: existing, message: 'Already checked in' })
     }
 
-    // Check if late (after 10:15 AM IST) or past absent cutoff (2 PM IST)
+    // Check if late (after 9:15 AM IST) or past absent cutoff (2 PM IST)
     const isLate = nowIST.getHours() > LATE_HOUR || (nowIST.getHours() === LATE_HOUR && nowIST.getMinutes() >= LATE_MINUTE)
     const isAbsent = nowIST.getHours() >= ABSENT_CUTOFF_HOUR
     const status = isAbsent ? 'ABSENT' : 'PRESENT'
@@ -91,7 +92,7 @@ export async function POST() {
           userId: user.id,
           type: 'LATE_WARNING',
           title: 'Late Check-in Warning',
-          message: `You checked in late today (after 10:15 AM). Late streak: ${streak} day${streak > 1 ? 's' : ''}. ${WARNING_DAYS - streak > 0 ? `${WARNING_DAYS - streak} more will trigger salary deduction.` : 'Next late will trigger salary deduction.'}`,
+          message: `You checked in late today (after 9:15 AM). Late streak: ${streak} day${streak > 1 ? 's' : ''}. ${WARNING_DAYS - streak > 0 ? `${WARNING_DAYS - streak} more will trigger salary deduction.` : 'Next late will trigger salary deduction.'}`,
           link: null,
         })
         // Notify admins on every late

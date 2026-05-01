@@ -353,7 +353,7 @@ export default function AttendanceReport() {
             <span className="text-xs font-medium uppercase tracking-wide">Workday</span>
           </div>
           <p className="text-lg font-bold text-[var(--foreground)]">{OFFICE_HOURS}h / day</p>
-          <p className="text-xs text-[var(--gray-500)]">Flexible: 10–7 or 9–6</p>
+          <p className="text-xs text-[var(--gray-500)]">9 AM – 6 PM (incl. 1h breaks)</p>
         </div>
       </div>
 
@@ -372,10 +372,13 @@ export default function AttendanceReport() {
           <div className="text-sm">
             <p className="font-medium text-[var(--foreground)] mb-1">Attendance Policy</p>
             <ul className="space-y-0.5 text-xs text-[var(--gray-500)] list-disc list-inside">
-              <li>Check in by <strong>10:15 AM</strong> to avoid being marked Late.</li>
+              <li>Office hours: <strong>9:00 AM – 6:00 PM</strong> (entry 9 AM, exit 6 PM).</li>
+              <li>Check in by <strong>9:15 AM</strong> to avoid being marked <strong>Late</strong>.</li>
               <li>Check-ins after <strong>2:00 PM</strong> are marked <strong>Absent</strong> for the day.</li>
-              <li>Complete <strong>9 hours</strong> of work per day (e.g. 10–7 or 9–6).</li>
-              <li>Working less than 9 hours will be counted as <strong>Half Day</strong>.</li>
+              <li>Lunch break: <strong>1:30 PM – 2:00 PM</strong> (30 minutes).</li>
+              <li>Refreshment breaks: <strong>15 minutes before lunch</strong> and <strong>15 minutes after lunch</strong>.</li>
+              <li>Complete <strong>9 hours</strong> on the clock (9 AM – 6 PM, including breaks).</li>
+              <li>Working less than 9 hours on the clock counts as <strong>Half Day</strong>.</li>
             </ul>
           </div>
         </div>
