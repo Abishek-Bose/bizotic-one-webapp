@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
 import Alert from '@/components/Alert'
 import DateInput from '@/components/DateInput'
+import BottomSheet from '@/components/mobile/BottomSheet'
 
 export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
   const [form, setForm] = useState({ startDate: '', endDate: '', reason: '' })
@@ -48,68 +48,63 @@ export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
     }
   }
 
-  if (!open) return null
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="card w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 flex items-center justify-between border-b border-[var(--card-border)] bg-[var(--card-bg)] px-5 py-3">
-          <h2 className="text-base font-bold text-[var(--foreground)]">Request Work From Home</h2>
-          <button onClick={onClose} className="rounded p-1 text-[var(--gray-500)] hover:bg-[var(--background)]">
-            <X size={18} />
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title="Request Work From Home"
+      footer={(
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
+          >
+            Cancel
           </button>
-        </div>
+          <button type="submit" form="apply-wfh-form" disabled={submitting} className="btn btn-primary disabled:opacity-50">
+            {submitting ? 'Submitting…' : 'Submit Request'}
+          </button>
+        </>
+      )}
+    >
+      <form id="apply-wfh-form" onSubmit={handleSubmit} className="space-y-4 p-5">
+        {error && <Alert variant="danger">{error}</Alert>}
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-5">
-          {error && <Alert variant="danger">{error}</Alert>}
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Start Date *</label>
-              <DateInput
-                required
-                value={form.startDate}
-                onChange={e => setForm({ ...form, startDate: e.target.value })}
-                className="form-input w-full"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">End Date *</label>
-              <DateInput
-                required
-                value={form.endDate}
-                onChange={e => setForm({ ...form, endDate: e.target.value })}
-                className="form-input w-full"
-              />
-            </div>
-          </div>
-
+        <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Reason *</label>
-            <textarea
-              rows={3}
+            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Start Date *</label>
+            <DateInput
               required
-              value={form.reason}
-              onChange={e => setForm({ ...form, reason: e.target.value })}
+              value={form.startDate}
+              onChange={e => setForm({ ...form, startDate: e.target.value })}
               className="form-input w-full"
-              placeholder="Why do you need to work from home on these days?"
             />
           </div>
-
-          <div className="flex justify-end gap-2 border-t border-[var(--card-border)] pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
-            >
-              Cancel
-            </button>
-            <button type="submit" disabled={submitting} className="btn btn-primary disabled:opacity-50">
-              {submitting ? 'Submitting…' : 'Submit Request'}
-            </button>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">End Date *</label>
+            <DateInput
+              required
+              value={form.endDate}
+              onChange={e => setForm({ ...form, endDate: e.target.value })}
+              className="form-input w-full"
+            />
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Reason *</label>
+          <textarea
+            rows={3}
+            required
+            value={form.reason}
+            onChange={e => setForm({ ...form, reason: e.target.value })}
+            className="form-input w-full"
+            placeholder="Why do you need to work from home on these days?"
+          />
+        </div>
+      </form>
+    </BottomSheet>
   )
 }

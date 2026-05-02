@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Plus, CheckCircle2, XCircle, Ban, Users, X, Search, Trash2 } from 'lucide-react'
+import BottomSheet from '@/components/mobile/BottomSheet'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import WfhRequestApplyModal from './WfhRequestApplyModal'
@@ -387,18 +388,37 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
         onSaved={() => { fetchRequests(); toast.success('WFH request submitted') }}
       />
 
-      {showGrantAll && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <form onSubmit={submitGrantAll} className="card w-full max-w-lg max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-3">
-              <h2 className="text-base font-bold text-[var(--foreground)] flex items-center gap-2">
-                <Users size={16} /> Grant WFH
-              </h2>
-              <button type="button" onClick={() => setShowGrantAll(false)} className="rounded p-1 text-[var(--gray-500)] hover:bg-[var(--background)]">
-                <X size={18} />
-              </button>
-            </div>
-            <div className="space-y-4 p-5 overflow-y-auto">
+      <BottomSheet
+        open={showGrantAll}
+        onClose={() => setShowGrantAll(false)}
+        size="lg"
+        title={<span className="flex items-center gap-2"><Users size={16} /> Grant WFH</span>}
+        footer={(
+          <>
+            <button
+              type="button"
+              onClick={() => setShowGrantAll(false)}
+              className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="grant-wfh-form"
+              disabled={grantLoading || grantSelected.size === 0}
+              className="btn btn-primary disabled:opacity-50"
+            >
+              {grantLoading
+                ? 'Granting…'
+                : grantSelected.size === grantUsers.length && grantUsers.length > 0
+                  ? `Grant WFH to All (${grantUsers.length})`
+                  : `Grant WFH (${grantSelected.size})`}
+            </button>
+          </>
+        )}
+      >
+        <form id="grant-wfh-form" onSubmit={submitGrantAll}>
+            <div className="space-y-4 p-5">
               <p className="text-xs text-[var(--gray-500)]">
                 Creates an <strong className="text-[var(--foreground)]">APPROVED</strong> WFH entry for the selected employees
                 in the date range below. Anyone who already has a pending or approved
@@ -532,29 +552,8 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
                 </div>
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-[var(--card-border)] p-4">
-              <button
-                type="button"
-                onClick={() => setShowGrantAll(false)}
-                className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={grantLoading || grantSelected.size === 0}
-                className="btn btn-primary disabled:opacity-50"
-              >
-                {grantLoading
-                  ? 'Granting…'
-                  : grantSelected.size === grantUsers.length && grantUsers.length > 0
-                    ? `Grant WFH to All (${grantUsers.length})`
-                    : `Grant WFH (${grantSelected.size})`}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+        </form>
+      </BottomSheet>
 
       {decisionFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">

@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { X, Plus, Trash2, MapPin, Star } from 'lucide-react'
+import { Plus, Trash2, MapPin, Star } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import { validatePhone, validateGstin, normalisePhone, normaliseGstin } from '@/lib/validation'
+import BottomSheet from '@/components/mobile/BottomSheet'
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -191,22 +192,42 @@ export default function AddClientForm({ client, onClose, onSaved }) {
   const labelClass = 'block text-sm font-medium text-[var(--foreground)] mb-1.5'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
-      <div
-        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl"
-        onClick={e => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-3.5">
-          <h3 className="text-sm font-semibold text-[var(--foreground)]">
-            {isEdit ? 'Edit Party' : 'Add New Party'}
-          </h3>
-          <button onClick={onClose} className="rounded p-1 text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
-            <X size={18} />
+    <BottomSheet
+      open={true}
+      onClose={onClose}
+      size="xl"
+      title={isEdit ? 'Edit Party' : 'Add New Party'}
+      footer={(
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
+          >
+            Cancel
           </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-5 space-y-5">
+          {!isEdit && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={e => handleSubmit(e, true)}
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:bg-[var(--primary-light)] disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save & New'}
+            </button>
+          )}
+          <button
+            type="submit"
+            form="add-client-form"
+            disabled={saving}
+            className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : isEdit ? 'Update' : 'Save'}
+          </button>
+        </>
+      )}
+    >
+        <form id="add-client-form" onSubmit={handleSubmit} className="p-5 space-y-5">
           {error && (
             <div className="rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-600 dark:text-red-400">
               {error}
@@ -475,34 +496,7 @@ export default function AddClientForm({ client, onClose, onSaved }) {
           )}
 
 {/* Footer Buttons */}
-          <div className="flex justify-end gap-2 pt-4 border-t border-[var(--card-border)]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
-            >
-              Cancel
-            </button>
-            {!isEdit && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={e => handleSubmit(e, true)}
-                className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--background)] dark:hover:bg-[var(--primary-light)] disabled:opacity-50"
-              >
-                {saving ? 'Saving...' : 'Save & New'}
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
-            >
-              {saving ? 'Saving...' : isEdit ? 'Update' : 'Save'}
-            </button>
-          </div>
         </form>
-      </div>
-    </div>
+    </BottomSheet>
   )
 }
