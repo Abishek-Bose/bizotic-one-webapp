@@ -190,6 +190,7 @@ export default function NotificationBell() {
           className="absolute right-0 top-full mt-2 z-50 overflow-hidden"
           style={{
             width: 320,
+            maxWidth: 'calc(100vw - 2rem)',
             background: 'var(--card-bg)',
             border: '1px solid var(--border-color)',
             borderRadius: 'var(--card-radius)',

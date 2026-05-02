@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
-import { Maximize, Minimize, Command, LogOut, UserCircle, Settings } from 'lucide-react'
+import { Maximize, Minimize, Command, LogOut, UserCircle, Settings, Search } from 'lucide-react'
 import { useTheme } from '@/components/ThemeProvider'
 import NotificationBell from '@/components/NotificationBell'
 import HeaderClock from '@/components/HeaderClock'
@@ -105,6 +105,27 @@ export default function Header({ user }) {
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <HeaderClock />
 
+        {/* Mobile-only search trigger — full search bar is hidden below md
+            so we surface a small icon button that opens the same modal. */}
+        <button
+          onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
+          className="md:hidden flex items-center justify-center transition-colors"
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 5,
+            border: '1px solid var(--border-color)',
+            color: 'var(--foreground)',
+            background: 'transparent',
+          }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'var(--gray-100)'; e.currentTarget.style.borderColor = 'var(--gray-100)' }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'var(--border-color)' }}
+          title="Search"
+          aria-label="Search"
+        >
+          <Search size={18} />
+        </button>
+
         {/* Search bar — opens global search modal on click/focus */}
         <button
           onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
@@ -181,6 +202,7 @@ export default function Header({ user }) {
               className="absolute right-0 mt-1 z-50"
               style={{
                 width: 280,
+                maxWidth: 'calc(100vw - 2rem)',
                 background: 'var(--card-bg)',
                 border: '1px solid var(--border-color)',
                 borderRadius: 8,

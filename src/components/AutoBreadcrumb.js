@@ -78,11 +78,18 @@ export default function AutoBreadcrumb() {
     })
   }
 
+  // Collapse the middle when very deep (> 4 crumbs) so the trail doesn't
+  // wrap to 3 lines on phones. Keep first 2 (Home + section) and last 2
+  // (parent of current + current); replace everything in between with "…".
+  const visible = crumbs.length > 5
+    ? [...crumbs.slice(0, 2), { label: '…', href: null, ellipsis: true }, ...crumbs.slice(-2)]
+    : crumbs
+
   return (
     <nav aria-label="Breadcrumb" className="mb-4">
       <ol className="flex items-center gap-1 text-xs flex-wrap" style={{ color: 'var(--gray-500)' }}>
-        {crumbs.map((c, i) => {
-          const isLast = i === crumbs.length - 1
+        {visible.map((c, i) => {
+          const isLast = i === visible.length - 1
           return (
             <li key={i} className="flex items-center gap-1">
               {i > 0 && <ChevronRight size={12} style={{ color: 'var(--gray-400)' }} />}
