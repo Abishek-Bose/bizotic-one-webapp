@@ -14,6 +14,7 @@ import FilterPills from '@/components/FilterPills'
 import SortableHeader from '@/components/SortableHeader'
 import InlineStatusSelect from '@/components/InlineStatusSelect'
 import { useHasPermission, useUser } from '@/components/UserContext'
+import ResponsiveTable from '@/components/mobile/ResponsiveTable'
 
 const EXPORT_COLUMNS = [
   { label: 'Name', accessor: d => d.name || '' },
@@ -130,81 +131,64 @@ export default function DealsListPage() {
         </select>
       </div>
 
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="table-header">
-                <SortableHeader label="Name" field="name" sort={sort} onSort={setSort} />
-                <th className="px-4 py-3 text-left">Stage</th>
-                <th className="px-4 py-3 text-left">Pipeline</th>
-                <SortableHeader label="Value" field="value" sort={sort} onSort={setSort} align="right" />
-                <th className="px-4 py-3 text-left">Owner</th>
-                <th className="px-4 py-3 text-left">Client</th>
-                <SortableHeader label="Close Date" field="expectedCloseDate" sort={sort} onSort={setSort} />
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, r) => (
-                  <tr key={r} className="animate-pulse" style={{ borderBottom: '1px solid var(--table-border)' }}>
-                    {Array.from({ length: 8 }).map((_, c) => (
-                      <td key={c} className="px-4 py-3.5">
-                        <div className="h-3 w-24 rounded" style={{ background: 'var(--gray-100)', opacity: 0.6 }} />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : deals.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-sm text-[var(--gray-500)]">
-                    No deals found. Click <strong>Create Deal</strong> to add one.
-                  </td>
-                </tr>
-              ) : (
-                deals.map(d => (
-                  <tr key={d.id} className="table-row">
-                    <td className="px-4 py-3 font-medium text-[var(--foreground)]">{d.name}</td>
-                    <td className="px-4 py-3">
-                      <InlineStatusSelect
-                        value={d.stage}
-                        options={STAGES.filter(Boolean).map(s => ({
-                          value: s,
-                          label: s,
-                          className: STAGE_BADGE[s] || '',
-                        }))}
-                        onChange={async (newStage) => {
-                          const res = await fetch(`/api/deals/${d.id}`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ stage: newStage }),
-                          })
-                          if (res.ok) { toast.success('Stage updated'); fetchDeals() }
-                          else toast.error('Failed to update')
-                        }}
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{pipelineLabel(d)}</td>
-                    <td className="px-4 py-3 text-right text-[var(--foreground)]">{formatINR(d.value)}</td>
-                    <td className="px-4 py-3"><AvatarCell name={d.owner?.name} subtext={d.owner?.email} /></td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{d.client?.clientName || '—'}</td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">
-                      {d.expectedCloseDate ? new Date(d.expectedCloseDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <RowActions
-                        onView={() => { window.location.href = `/app/deals/${d.id}` }}
-                        onDelete={can('deals.delete') ? () => handleDelete(d.id) : undefined}
-                      />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <ResponsiveTable
+        rows={deals}
+        rowKey={d => d.id}
+        loading={loading}
+        columns={[
+          {
+            key: 'name', primary: true,
+            label: <SortableHeader bare field="name" sort={sort} onSort={setSort}>Name</SortableHeader>,
+            cell: d => <span className="font-medium text-[var(--foreground)]">{d.name}</span>,
+          },
+          {
+            key: 'stage', label: 'Stage', subtitle: true,
+            cell: d => (
+              <InlineStatusSelect
+                value={d.stage}
+                options={STAGES.filter(Boolean).map(s => ({ value: s, label: s, className: STAGE_BADGE[s] || '' }))}
+                onChange={async (newStage) => {
+                  const res = await fetch(`/api/deals/${d.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ stage: newStage }),
+                  })
+                  if (res.ok) { toast.success('Stage updated'); fetchDeals() }
+                  else toast.error('Failed to update')
+                }}
+              />
+            ),
+          },
+          { key: 'pipeline', label: 'Pipeline', cell: d => pipelineLabel(d), className: 'text-[var(--gray-500)]' },
+          {
+            key: 'value', align: 'right',
+            label: <SortableHeader bare field="value" sort={sort} onSort={setSort}>Value</SortableHeader>,
+            cell: d => <span className="text-[var(--foreground)]">{formatINR(d.value)}</span>,
+          },
+          {
+            key: 'owner', label: 'Owner',
+            cell: d => <AvatarCell name={d.owner?.name} subtext={d.owner?.email} />,
+          },
+          { key: 'client', label: 'Client', cell: d => d.client?.clientName || '—', className: 'text-[var(--gray-500)]' },
+          {
+            key: 'expectedCloseDate',
+            label: <SortableHeader bare field="expectedCloseDate" sort={sort} onSort={setSort}>Close Date</SortableHeader>,
+            cell: d => d.expectedCloseDate ? new Date(d.expectedCloseDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—',
+            className: 'text-[var(--gray-500)]',
+          },
+        ]}
+        actions={d => (
+          <RowActions
+            onView={() => { window.location.href = `/app/deals/${d.id}` }}
+            onDelete={can('deals.delete') ? () => handleDelete(d.id) : undefined}
+          />
+        )}
+        emptyState={(
+          <div className="card px-4 py-12 text-center text-sm text-[var(--gray-500)]">
+            No deals found. Click <strong>Create Deal</strong> to add one.
+          </div>
+        )}
+      />
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>

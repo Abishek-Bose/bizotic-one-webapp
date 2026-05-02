@@ -14,6 +14,7 @@ import FilterPills from '@/components/FilterPills'
 import SortableHeader from '@/components/SortableHeader'
 import InlineStatusSelect from '@/components/InlineStatusSelect'
 import { useHasPermission, useUser } from '@/components/UserContext'
+import ResponsiveTable from '@/components/mobile/ResponsiveTable'
 
 const EXPORT_COLUMNS = [
   { label: 'Name', accessor: l => l.name || '' },
@@ -113,77 +114,56 @@ export default function LeadsListPage() {
         />
       </div>
 
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="table-header">
-                <SortableHeader label="Name" field="name" sort={sort} onSort={setSort} />
-                <SortableHeader label="Company" field="company" sort={sort} onSort={setSort} />
-                <th className="px-4 py-3 text-left">Phone</th>
-                <th className="px-4 py-3 text-left">Email</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-left">Assigned To</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, r) => (
-                  <tr key={r} className="animate-pulse" style={{ borderBottom: '1px solid var(--table-border)' }}>
-                    {Array.from({ length: 7 }).map((_, c) => (
-                      <td key={c} className="px-4 py-3.5">
-                        <div className="h-3 w-24 rounded" style={{ background: 'var(--gray-100)', opacity: 0.6 }} />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              ) : leads.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-[var(--gray-500)]">
-                    No leads found. Click <strong>Create Lead</strong> to add one.
-                  </td>
-                </tr>
-              ) : (
-                leads.map(l => (
-                  <tr key={l.id} className="table-row">
-                    <td className="px-4 py-3"><AvatarCell name={l.name} subtext={l.email} /></td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{l.company || '—'}</td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{l.phone || '—'}</td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{l.email || '—'}</td>
-                    <td className="px-4 py-3">
-                      <InlineStatusSelect
-                        value={l.status}
-                        options={STATUSES.filter(Boolean).map(s => ({
-                          value: s,
-                          label: s,
-                          className: STATUS_BADGE[s] || '',
-                        }))}
-                        onChange={async (newStatus) => {
-                          const res = await fetch(`/api/leads/${l.id}`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ status: newStatus }),
-                          })
-                          if (res.ok) { toast.success('Status updated'); fetchLeads() }
-                          else toast.error('Failed to update')
-                        }}
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{l.assignedTo?.name || '—'}</td>
-                    <td className="px-4 py-3 text-right">
-                      <RowActions
-                        onView={() => { window.location.href = `/app/leads/${l.id}` }}
-                        onDelete={can('leads.delete') ? () => handleDelete(l.id) : undefined}
-                      />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <ResponsiveTable
+        rows={leads}
+        rowKey={l => l.id}
+        loading={loading}
+        columns={[
+          {
+            key: 'name', primary: true,
+            label: <SortableHeader bare field="name" sort={sort} onSort={setSort}>Name</SortableHeader>,
+            cell: l => <AvatarCell name={l.name} subtext={l.email} />,
+          },
+          {
+            key: 'company', subtitle: true,
+            label: <SortableHeader bare field="company" sort={sort} onSort={setSort}>Company</SortableHeader>,
+            cell: l => l.company || '—',
+            className: 'text-[var(--gray-500)]',
+          },
+          { key: 'phone', label: 'Phone', cell: l => l.phone || '—', className: 'text-[var(--gray-500)]' },
+          { key: 'email', label: 'Email', cell: l => l.email || '—', className: 'text-[var(--gray-500)]' },
+          {
+            key: 'status', label: 'Status',
+            cell: l => (
+              <InlineStatusSelect
+                value={l.status}
+                options={STATUSES.filter(Boolean).map(s => ({ value: s, label: s, className: STATUS_BADGE[s] || '' }))}
+                onChange={async (newStatus) => {
+                  const res = await fetch(`/api/leads/${l.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus }),
+                  })
+                  if (res.ok) { toast.success('Status updated'); fetchLeads() }
+                  else toast.error('Failed to update')
+                }}
+              />
+            ),
+          },
+          { key: 'assignedTo', label: 'Assigned To', cell: l => l.assignedTo?.name || '—', className: 'text-[var(--gray-500)]' },
+        ]}
+        actions={l => (
+          <RowActions
+            onView={() => { window.location.href = `/app/leads/${l.id}` }}
+            onDelete={can('leads.delete') ? () => handleDelete(l.id) : undefined}
+          />
+        )}
+        emptyState={(
+          <div className="card px-4 py-12 text-center text-sm text-[var(--gray-500)]">
+            No leads found. Click <strong>Create Lead</strong> to add one.
+          </div>
+        )}
+      />
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
