@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, CheckCircle2, XCircle, Ban, Users, X, Search } from 'lucide-react'
+import { Plus, CheckCircle2, XCircle, Ban, Users, X, Search, Trash2 } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import WfhRequestApplyModal from './WfhRequestApplyModal'
@@ -80,6 +80,35 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
     } else {
       const d = await res.json().catch(() => ({}))
       toast.error(d.error || 'Failed to cancel')
+    }
+  }
+
+  async function handleAdminCancel(req) {
+    const reason = prompt(`Cancel ${req.user?.name || 'employee'}'s approved WFH (${formatDate(req.startDate)} → ${formatDate(req.endDate)})?\n\nOptional reason (visible to the employee):`)
+    if (reason === null) return // user hit Cancel on the prompt
+    const res = await fetch(`/api/wfh-requests/${req.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'CANCELLED', reviewNotes: reason || undefined }),
+    })
+    if (res.ok) {
+      toast.success('WFH cancelled')
+      fetchRequests()
+    } else {
+      const d = await res.json().catch(() => ({}))
+      toast.error(d.error || 'Failed to cancel')
+    }
+  }
+
+  async function handleAdminDelete(req) {
+    if (!confirm(`Permanently delete this WFH entry for ${req.user?.name || 'this employee'}?\n\nThis removes the record entirely — use Cancel instead if you want to keep an audit trail.`)) return
+    const res = await fetch(`/api/wfh-requests/${req.id}`, { method: 'DELETE' })
+    if (res.ok) {
+      toast.success('WFH entry deleted')
+      fetchRequests()
+    } else {
+      const d = await res.json().catch(() => ({}))
+      toast.error(d.error || 'Failed to delete')
     }
   }
 
@@ -297,8 +326,33 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
                               <XCircle size={16} />
                             </button>
                           </div>
+                        ) : r.status === 'APPROVED' ? (
+                          <div className="flex justify-end gap-1">
+                            <button
+                              onClick={() => handleAdminCancel(r)}
+                              title="Cancel WFH (notifies employee, keeps audit record)"
+                              className="rounded p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950"
+                            >
+                              <Ban size={15} />
+                            </button>
+                            <button
+                              onClick={() => handleAdminDelete(r)}
+                              title="Delete permanently (no audit record)"
+                              className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
                         ) : (
-                          <span className="text-xs text-[var(--gray-500)]">—</span>
+                          <div className="flex justify-end">
+                            <button
+                              onClick={() => handleAdminDelete(r)}
+                              title="Delete permanently"
+                              className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
                         )
                       ) : r.status === 'PENDING' ? (
                         <button

@@ -60,9 +60,45 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ request })
     }
 
+    // Admin can also cancel an APPROVED entry (e.g. revoking an
+    // accidental office-wide grant). Pending → CANCELLED is the
+    // employee path above; this branch handles APPROVED → CANCELLED.
+    if (status === 'CANCELLED') {
+      if (existing.status !== 'APPROVED' && existing.status !== 'PENDING') {
+        return NextResponse.json({ error: `Cannot cancel a ${existing.status.toLowerCase()} request` }, { status: 400 })
+      }
+      const request = await prisma.wfhRequest.update({
+        where: { id },
+        data: {
+          status: 'CANCELLED',
+          reviewedById: user.id,
+          reviewedAt: new Date(),
+          reviewNotes: reviewNotes?.trim() || 'Cancelled by admin',
+        },
+        include: {
+          user: { select: { id: true, name: true, email: true, role: true, employeeId: true } },
+          reviewedBy: { select: { id: true, name: true } },
+        },
+      })
+      const applicantRole = request.user.role
+      const applicantLink =
+        applicantRole === 'bdm' ? '/bdm/wfh-requests' :
+        applicantRole === 'team_leader' ? '/leader/wfh-requests' :
+        applicantRole === 'team_member' ? '/member/wfh-requests' :
+        '/admin/wfh-requests'
+      createNotification({
+        userId: request.userId,
+        type: 'WFH_CANCELLED',
+        title: 'WFH Cancelled',
+        message: `Your work-from-home request was cancelled by an admin${reviewNotes?.trim() ? `: ${reviewNotes.trim()}` : ''}`,
+        link: applicantLink,
+      })
+      return NextResponse.json({ request })
+    }
+
     // Admin approve / reject.
     if (!ADMIN_STATUSES.includes(status)) {
-      return NextResponse.json({ error: 'status must be APPROVED or REJECTED' }, { status: 400 })
+      return NextResponse.json({ error: 'status must be APPROVED, REJECTED, or CANCELLED' }, { status: 400 })
     }
     if (existing.status !== 'PENDING') {
       return NextResponse.json({ error: 'This request has already been reviewed' }, { status: 400 })
