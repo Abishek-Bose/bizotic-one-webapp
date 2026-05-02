@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Users, ChevronRight, ChevronLeft } from 'lucide-react'
+import { Users, ChevronRight, ArrowLeftToLine, ArrowRightToLine } from 'lucide-react'
+import { useSidebar } from './SidebarContext'
 
 const ROLE_ORDER = ['admin', 'sub-admin', 'bdm', 'team_leader', 'team_member']
 
@@ -15,7 +16,7 @@ const ROLE_LABELS = {
 
 export default function ActiveMembers() {
   const [users, setUsers] = useState([])
-  const [collapsed, setCollapsed] = useState(false)
+  const { rightCollapsed: collapsed, toggleRightCollapsed } = useSidebar()
   const [loading, setLoading] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -120,8 +121,11 @@ export default function ActiveMembers() {
       >
         {/* Header */}
         <div
-          className="flex h-14 items-center justify-between px-3"
-          style={{ borderBottom: '1px solid var(--sidebar-border)' }}
+          className="flex h-14 items-center justify-between"
+          style={{
+            padding: collapsed ? '0 10px' : '0 15px',
+            borderBottom: '1px solid var(--sidebar-border)',
+          }}
         >
           {!collapsed && (
             <div className="flex items-center gap-2">
@@ -130,26 +134,33 @@ export default function ActiveMembers() {
               <span className="badge badge-success text-[10px] font-bold">{totalOnline}</span>
             </div>
           )}
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md p-1 transition-colors lg:hidden"
-              style={{ color: 'var(--menu-text)' }}
-              onMouseEnter={e => { e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.background = 'var(--primary-light)' }}
-              onMouseLeave={e => { e.currentTarget.style.color = 'var(--menu-text)'; e.currentTarget.style.background = '' }}
-            >
-              <ChevronRight size={16} />
-            </button>
-            <button
-              onClick={() => setCollapsed(!collapsed)}
-              className="rounded-md p-1 transition-colors hidden lg:block"
-              style={{ color: 'var(--menu-text)' }}
-              onMouseEnter={e => { e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.background = 'var(--primary-light)' }}
-              onMouseLeave={e => { e.currentTarget.style.color = 'var(--menu-text)'; e.currentTarget.style.background = '' }}
-            >
-              {collapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-            </button>
-          </div>
+
+          {/* Inline collapse toggle — ghost button matching the left sidebar */}
+          <button
+            onClick={toggleRightCollapsed}
+            className="hidden lg:inline-flex items-center justify-center rounded-md transition-colors"
+            style={{
+              width: 28,
+              height: 28,
+              color: 'var(--gray-500)',
+              background: 'transparent',
+              marginLeft: collapsed ? 0 : 'auto',
+            }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary-light)'; e.currentTarget.style.color = 'var(--primary)' }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--gray-500)' }}
+            title={collapsed ? 'Expand' : 'Collapse'}
+          >
+            {collapsed ? <ArrowLeftToLine size={16} /> : <ArrowRightToLine size={16} />}
+          </button>
+
+          {/* Mobile close */}
+          <button
+            onClick={() => setMobileOpen(false)}
+            className="rounded p-1 lg:hidden ml-auto"
+            style={{ color: 'var(--menu-text)' }}
+          >
+            <ChevronRight size={18} />
+          </button>
         </div>
 
         {/* Collapsed view */}

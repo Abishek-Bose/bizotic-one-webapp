@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt,
   LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText,
   Clock, Package, Wallet, CalendarCheck, MessageCircle, Bell, Settings,
-  ChevronDown, ChevronRight, PanelLeftClose, PanelLeft, Calendar,
+  ChevronDown, ChevronRight, ArrowLeftToLine, ArrowRightToLine, Calendar,
   Briefcase, UserPlus, CalendarOff, MapPin, Home, Plus, Minus,
   Calculator, Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
 } from 'lucide-react'
@@ -912,50 +912,43 @@ export default function Sidebar({ role }) {
       >
         {/* Logo + Collapse toggle */}
         <div
-          className="flex items-center justify-between flex-shrink-0 relative"
+          className="flex items-center justify-between flex-shrink-0"
           style={{
             minHeight: 'var(--topbar-height)',
             padding: displayedCollapsed ? '0 10px' : '0 15px',
             borderBottom: '1px solid var(--sidebar-border)',
           }}
         >
-          {!displayedCollapsed ? (
+          {!displayedCollapsed && (
             <img
               src="/logo.png"
               alt="Bizotic"
               className="h-10 w-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.15)] dark:invert dark:hue-rotate-180"
             />
-          ) : (
+          )}
+          {displayedCollapsed && (
             <img
-              src="/logo.png"
+              src="/apple-touch-icon.png"
               alt="Bizotic"
-              className="h-7 w-7 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.15)] dark:invert dark:hue-rotate-180 mx-auto"
+              className="h-7 w-7 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.15)]"
             />
           )}
 
-          {/* Collapse button — circular 22px, matching reference #toggle_btn */}
+          {/* Inline collapse toggle — ghost button, no border, sits in the header */}
           <button
             onClick={mobileOpen ? () => setMobileOpen(false) : toggleCollapsed}
-            className="hidden md:flex items-center justify-center transition-colors"
+            className="hidden md:inline-flex items-center justify-center rounded-md transition-colors"
             style={{
-              width: 22,
-              height: 22,
-              borderRadius: '50%',
-              border: '1px solid var(--sidebar-border)',
-              background: 'var(--card-bg)',
+              width: 28,
+              height: 28,
               color: 'var(--gray-500)',
-              position: 'absolute',
-              right: -11,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              zIndex: 60,
-              boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+              background: 'transparent',
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary)'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = 'var(--primary)' }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'var(--card-bg)'; e.currentTarget.style.color = 'var(--gray-500)'; e.currentTarget.style.borderColor = 'var(--sidebar-border)' }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary-light)'; e.currentTarget.style.color = 'var(--primary)' }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--gray-500)' }}
             title={collapsed ? 'Expand' : 'Collapse'}
           >
-            {collapsed ? <PanelLeft size={12} /> : <PanelLeftClose size={12} />}
+            {collapsed ? <ArrowRightToLine size={16} /> : <ArrowLeftToLine size={16} />}
           </button>
 
           {/* Mobile close */}

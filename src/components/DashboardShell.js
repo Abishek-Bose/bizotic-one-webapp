@@ -16,7 +16,7 @@ import { isAdmin } from '@/lib/roles'
 
 function ShellInner({ role: explicitRole, children }) {
   const { user } = useUser()
-  const { collapsed, hidden } = useSidebar()
+  const { collapsed, hidden, rightCollapsed } = useSidebar()
   // Pages mounted under the shared /app route space don't pass a role —
   // pick it up from the authenticated user. Falling back to 'admin' keeps
   // the very first paint reasonable while /api/auth/me is still loading.
@@ -27,8 +27,11 @@ function ShellInner({ role: explicitRole, children }) {
       {!hidden && <Sidebar role={role} />}
       <ActiveMembers />
       <div
-        className="transition-all duration-200 lg:mr-56 max-md:!ml-0"
-        style={{ marginLeft: hidden ? 0 : collapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)' }}
+        className="transition-all duration-200 max-md:!ml-0 max-md:!mr-0"
+        style={{
+          marginLeft: hidden ? 0 : collapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)',
+          marginRight: rightCollapsed ? '3rem' : '14rem',
+        }}
       >
         <Header user={user} />
         {!isAdmin(user) && <AttendanceCheckIn />}

@@ -197,11 +197,13 @@ h1, h2, h3, h4, h5, h6 {
 /* Global keyboard-focus indicator. Only fires on keyboard navigation
    (`:focus-visible`), so mouse clicks don't get an outline. Custom focus
    treatments on .btn / .form-input / .form-select still take precedence
-   because they override `outline` to 0 with their own box-shadow ring. */
+   because they override `outline` to 0 with their own box-shadow ring.
+   Note: do NOT set border-radius here — outline already follows the
+   element's own border-radius in modern browsers, and forcing 4px would
+   square off rounded-full buttons (chevron toggles, FABs, avatars). */
 *:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 1px;
-  border-radius: 4px;
+  outline-offset: 2px;
 }
 
 /* ═══════════════════════════════════════════════

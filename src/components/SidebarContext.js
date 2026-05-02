@@ -2,15 +2,18 @@
 
 import { createContext, useContext, useState, useEffect } from 'react'
 
-const SidebarContext = createContext({ collapsed: false, hidden: false, toggleCollapsed: () => {} })
+const SidebarContext = createContext({ collapsed: false, hidden: false, rightCollapsed: false, toggleCollapsed: () => {}, toggleRightCollapsed: () => {} })
 
 export function SidebarProvider({ children }) {
   const [collapsed, setCollapsed] = useState(false)
   const [hidden, setHidden] = useState(false)
+  const [rightCollapsed, setRightCollapsed] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem('bizotic-sidebar-collapsed')
     if (saved === 'true') setCollapsed(true)
+    const savedRight = localStorage.getItem('bizotic-right-sidebar-collapsed')
+    if (savedRight === 'true') setRightCollapsed(true)
 
     // Restore layout from customizer
     try {
@@ -43,8 +46,16 @@ export function SidebarProvider({ children }) {
     })
   }
 
+  function toggleRightCollapsed() {
+    setRightCollapsed(prev => {
+      const next = !prev
+      localStorage.setItem('bizotic-right-sidebar-collapsed', String(next))
+      return next
+    })
+  }
+
   return (
-    <SidebarContext.Provider value={{ collapsed, hidden, toggleCollapsed }}>
+    <SidebarContext.Provider value={{ collapsed, hidden, rightCollapsed, toggleCollapsed, toggleRightCollapsed }}>
       {children}
     </SidebarContext.Provider>
   )
