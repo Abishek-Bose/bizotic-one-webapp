@@ -214,7 +214,7 @@ function LeaderNewInvoiceForm() {
                 onClick={openAddParty}
                 className="cursor-pointer w-full flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--card-border)] py-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
               >
-                <Plus size={14} /> Add New Party
+                <Plus size={16} /> Add New Party
               </button>
             </div>
           ) : (

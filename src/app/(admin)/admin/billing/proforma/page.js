@@ -132,7 +132,7 @@ export default function AdminProformaPage() {
                       onClick={() => window.location.href = `/admin/billing/${inv.id}`}
                     >
                       <td className="px-4 py-3 text-[var(--gray-500)]">
-                        {inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                        {inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—'}
                       </td>
                       <td className="px-4 py-3 font-mono text-xs font-medium text-[var(--foreground)]">{inv.invoiceNumber}</td>
                       <td className="px-4 py-3 font-medium text-[var(--foreground)]">{inv.client?.clientName || '—'}</td>

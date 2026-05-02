@@ -22,7 +22,7 @@ const EXPORT_COLUMNS = [
   { label: 'Value', accessor: d => d.value ?? 0 },
   { label: 'Owner', accessor: d => d.owner?.name || '' },
   { label: 'Client', accessor: d => d.client?.clientName || '' },
-  { label: 'Expected Close', accessor: d => d.expectedCloseDate ? new Date(d.expectedCloseDate).toLocaleDateString('en-GB') : '' },
+  { label: 'Expected Close', accessor: d => d.expectedCloseDate ? new Date(d.expectedCloseDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '' },
 ]
 
 const STAGE_BADGE = {
@@ -190,7 +190,7 @@ export default function DealsListPage() {
                     <td className="px-4 py-3"><AvatarCell name={d.owner?.name} subtext={d.owner?.email} /></td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{d.client?.clientName || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">
-                      {d.expectedCloseDate ? new Date(d.expectedCloseDate).toLocaleDateString('en-GB') : '—'}
+                      {d.expectedCloseDate ? new Date(d.expectedCloseDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—'}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <RowActions

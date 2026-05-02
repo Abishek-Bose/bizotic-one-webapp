@@ -12,7 +12,7 @@ const EXPORT_COLUMNS = [
   { label: 'System',       accessor: r => r.isSystem ? 'Yes' : 'No' },
   { label: 'Permissions',  accessor: r => r._count?.permissions ?? 0 },
   { label: 'Users',        accessor: r => r._count?.users ?? 0 },
-  { label: 'Created',      accessor: r => new Date(r.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) },
+  { label: 'Created',      accessor: r => new Date(r.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) },
 ]
 
 export default function AdminRolesPermissionsPage() {
@@ -155,7 +155,7 @@ export default function AdminRolesPermissionsPage() {
               />
             </div>
             <button onClick={() => setShowAddModal(true)} className="btn btn-primary btn-sm shrink-0">
-              <Plus size={14} /> New
+              <Plus size={16} /> New
             </button>
           </div>
 
@@ -189,7 +189,7 @@ export default function AdminRolesPermissionsPage() {
                           className="p-1 rounded hover:bg-[var(--danger-light)]"
                           title="Delete role"
                         >
-                          <Trash2 size={13} style={{ color: 'var(--danger)' }} />
+                          <Trash2 size={15} style={{ color: 'var(--danger)' }} />
                         </button>
                       )}
                     </button>
@@ -367,7 +367,7 @@ function AddRoleModal({ grouped, onClose, onCreated, toast }) {
         <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-[var(--card-border)]">
           <button onClick={onClose} className="btn btn-sm" style={{ background: 'var(--background)', color: 'var(--foreground)' }}>Cancel</button>
           <button onClick={handleCreate} disabled={saving} className="btn btn-primary btn-sm">
-            <Plus size={14} /> {saving ? 'Creating...' : 'Create Role'}
+            <Plus size={16} /> {saving ? 'Creating...' : 'Create Role'}
           </button>
         </div>
       </div>

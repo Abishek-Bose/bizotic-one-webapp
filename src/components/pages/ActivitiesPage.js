@@ -31,7 +31,7 @@ function timeAgo(iso) {
   if (h < 24) return `${h} hr ago`
   const d = Math.floor(h / 24)
   if (d < 7) return `${d} day${d > 1 ? 's' : ''} ago`
-  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 }
 
 export default function ActivitiesPage() {

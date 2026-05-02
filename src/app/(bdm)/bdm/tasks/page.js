@@ -27,8 +27,8 @@ const EXPORT_COLUMNS = [
   { label: 'Code', accessor: t => t.client?.clientShortCode || '' },
   { label: 'Category', accessor: t => t.category },
   { label: 'Team Leader', accessor: t => t.teamLeader?.name || '' },
-  { label: 'Assigned Date', accessor: t => t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB') : '' },
-  { label: 'Deadline', accessor: t => new Date(t.deadline).toLocaleDateString('en-GB') },
+  { label: 'Assigned Date', accessor: t => t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '' },
+  { label: 'Deadline', accessor: t => new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) },
   { label: 'Status', accessor: t => t.status },
   { label: 'Files', accessor: t => t._count?.files || 0 },
 ]
@@ -327,10 +327,10 @@ function BdmTasksPageBody({ categoryParam }) {
                   <td className="px-4 py-3 text-[var(--gray-500)]">{t.category}</td>
                   <td className="px-4 py-3 text-[var(--gray-500)]">{t.teamLeader?.name}</td>
                   <td className="px-4 py-3 text-[var(--gray-500)] whitespace-nowrap">
-                    {t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB') : '—'}
+                    {t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—'}
                   </td>
                   <td className={`px-4 py-3 whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
-                    {new Date(t.deadline).toLocaleDateString('en-GB')}
+                    {new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}
                     {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
                   </td>
                   <td className="px-4 py-3">

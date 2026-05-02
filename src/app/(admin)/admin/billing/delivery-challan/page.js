@@ -93,7 +93,7 @@ export default function AdminDeliveryChallanPage() {
                   <tr><td colSpan={5} className="px-4 py-12 text-center text-[var(--gray-500)]"><Truck size={32} className="mx-auto mb-2" /><p>No delivery challans found</p></td></tr>
                 ) : invoices.map(inv => (
                   <tr key={inv.id} className="table-row hover:bg-[var(--primary-light)]/30 cursor-pointer transition-colors" onClick={() => window.location.href = `/admin/billing/${inv.id}`}>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</td>
+                    <td className="px-4 py-3 text-[var(--gray-500)]">{inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—'}</td>
                     <td className="px-4 py-3 font-mono text-xs font-medium text-[var(--foreground)]">{inv.invoiceNumber}</td>
                     <td className="px-4 py-3 font-medium text-[var(--foreground)]">{inv.client?.clientName || '—'}</td>
                     <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>

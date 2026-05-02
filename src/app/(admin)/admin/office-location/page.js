@@ -179,7 +179,7 @@ export default function OfficeLocationPage() {
               className="form-input flex-1"
             />
             <button type="button" onClick={addIp} className="flex items-center gap-1 btn btn-primary">
-              <Plus size={14} /> Add
+              <Plus size={16} /> Add
             </button>
           </div>
 
@@ -192,7 +192,7 @@ export default function OfficeLocationPage() {
                 >
                   {ip}
                   <button type="button" onClick={() => removeIp(ip)} className="text-[var(--gray-500)] hover:text-red-600">
-                    <Trash2 size={14} />
+                    <Trash2 size={15} />
                   </button>
                 </li>
               ))}

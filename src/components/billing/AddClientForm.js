@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X, Plus, Trash2, MapPin, Star } from 'lucide-react'
 import { useToast } from '@/components/Toast'
+import { validatePhone, validateGstin, normalisePhone, normaliseGstin } from '@/lib/validation'
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -123,6 +124,15 @@ export default function AddClientForm({ client, onClose, onSaved }) {
   const handleSubmit = async (e, saveAndNew = false) => {
     e.preventDefault()
     setError('')
+
+    // Format-validate before hitting the network. Phone and GSTIN are
+    // optional but must be valid if provided; show the error inline so
+    // the user knows which field to fix.
+    const phoneErr = validatePhone(form.phone)
+    if (phoneErr) { setError(phoneErr); return }
+    const gstinErr = validateGstin(form.gstin)
+    if (gstinErr) { setError(gstinErr); return }
+
     setSaving(true)
 
     try {
@@ -133,11 +143,11 @@ export default function AddClientForm({ client, onClose, onSaved }) {
 
       const body = {
         clientName: form.clientName.trim(),
-        gstin: form.gstin.trim() || null,
+        gstin: normaliseGstin(form.gstin) || null,
         gstRegistrationType: form.gstRegistrationType || null,
         state: form.state || null,
         email: form.email.trim() || null,
-        phone: form.phone.trim() || null,
+        phone: normalisePhone(form.phone) || null,
         billingAddress: form.billingAddress.trim() || null,
         shippingAddress: form.shippingAddress.trim() || null,
         creditLimit: form.creditLimit !== '' ? parseFloat(form.creditLimit) : null,
@@ -349,7 +359,7 @@ export default function AddClientForm({ client, onClose, onSaved }) {
                               </button>
                             )}
                             <button type="button" onClick={() => removeAddress(a.id)} className="rounded p-1 text-[var(--gray-500)] hover:text-[var(--danger)]" title="Remove">
-                              <Trash2 size={12} />
+                              <Trash2 size={15} />
                             </button>
                           </div>
                         </li>
@@ -450,7 +460,7 @@ export default function AddClientForm({ client, onClose, onSaved }) {
                     className={inputClass}
                   />
                   <button type="button" onClick={() => removeCustomField(idx)} className="rounded p-1.5 text-[var(--gray-500)] hover:text-[var(--danger)]">
-                    <Trash2 size={14} />
+                    <Trash2 size={15} />
                   </button>
                 </div>
               ))}

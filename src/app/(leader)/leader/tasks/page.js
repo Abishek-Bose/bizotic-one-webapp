@@ -290,10 +290,10 @@ function LeaderTasksPageBody({ categoryParam }) {
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--gray-500)]">
                     <span>Assigned by: {t.assignedBy?.name}</span>
                     {t.assignedAt && (
-                      <span>Assigned: {new Date(t.assignedAt).toLocaleDateString('en-GB')}</span>
+                      <span>Assigned: {new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}</span>
                     )}
                     <span className={isOverdue ? 'font-medium text-red-600 dark:text-red-400' : ''}>
-                      Deadline: {new Date(t.deadline).toLocaleDateString('en-GB')}
+                      Deadline: {new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}
                       {isOverdue && ' (overdue)'}
                     </span>
                     <span>Files: {t._count?.files || 0}</span>

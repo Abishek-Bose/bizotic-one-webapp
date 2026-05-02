@@ -128,7 +128,7 @@ export default function BdmExpensesPage() {
                 <tr><td colSpan={5} className="px-4 py-12 text-center text-[var(--gray-500)]"><Receipt size={32} className="mx-auto mb-2" /><p>No expenses</p></td></tr>
               ) : expenses.map(exp => (
                 <tr key={exp.id} className="table-row hover:bg-[var(--primary-light)]/30">
-                  <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(exp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                  <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(exp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</td>
                   <td className="px-4 py-3"><span className="rounded bg-[var(--background)] px-2 py-0.5 text-xs font-medium text-[var(--gray-500)]">{exp.category}</span></td>
                   <td className="px-4 py-3 text-[var(--foreground)] max-w-xs truncate">{exp.description || '—'}</td>
                   <td className="px-4 py-3">{exp.receiptUrl ? <a href={exp.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-xs hover:underline">View</a> : '—'}</td>

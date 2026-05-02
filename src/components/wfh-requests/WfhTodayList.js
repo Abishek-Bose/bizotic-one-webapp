@@ -5,7 +5,7 @@ import { Home, UserCircle } from 'lucide-react'
 
 function formatDate(d) {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-GB')
+  return new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })
 }
 
 export default function WfhTodayList() {

@@ -433,7 +433,7 @@ export default function AdminItemsPage() {
                           <tbody>
                             {itemTimeline.map(ev => (
                               <tr key={ev.refId + ev.kind} className="table-row">
-                                <td className="px-3 py-2 text-[var(--gray-500)]">{new Date(ev.at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                                <td className="px-3 py-2 text-[var(--gray-500)]">{new Date(ev.at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</td>
                                 <td className="px-3 py-2">
                                   <span
                                     className="rounded-full px-2 py-0.5 text-[10px] font-semibold"

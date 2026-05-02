@@ -31,7 +31,7 @@ function formatMonth(d) {
 
 function formatDate(d) {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-GB')
+  return new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })
 }
 
 export default function AccountingClientsPage() {
@@ -181,10 +181,10 @@ export default function AccountingClientsPage() {
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1">
                         <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
-                          <Pencil size={14} />
+                          <Pencil size={15} />
                         </button>
                         <button onClick={() => handleDelete(f.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400">
-                          <Trash2 size={14} />
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </td>

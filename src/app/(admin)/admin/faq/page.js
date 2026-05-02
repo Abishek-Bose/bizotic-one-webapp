@@ -105,7 +105,7 @@ export default function AdminFaqPage() {
 
   function formatDate(d) {
     const dt = new Date(d)
-    return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) +
+    return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) +
       ', ' + dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
   }
 
@@ -155,7 +155,7 @@ export default function AdminFaqPage() {
             />
           </div>
           <button className="btn btn-primary btn-sm" onClick={openAdd}>
-            <Plus size={14} />
+            <Plus size={16} />
             Add FAQ
           </button>
         </div>
@@ -232,10 +232,10 @@ export default function AdminFaqPage() {
                             style={{ width: 130 }}
                           >
                             <button className="dropdown-item w-full text-left flex items-center gap-2" onClick={() => openEdit(faq)}>
-                              <Pencil size={13} /> Edit
+                              <Pencil size={15} /> Edit
                             </button>
                             <button className="dropdown-item w-full text-left flex items-center gap-2 text-red-500" onClick={() => handleDelete(faq.id)}>
-                              <Trash2 size={13} /> Delete
+                              <Trash2 size={15} /> Delete
                             </button>
                           </div>
                         </>

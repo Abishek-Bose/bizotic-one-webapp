@@ -71,7 +71,7 @@ export default function StockAdjustModal({ item, onClose, onSaved }) {
               color: direction === 'add' ? 'var(--success)' : 'var(--foreground)',
             }}
           >
-            <Plus size={14} /> Add Stock
+            <Plus size={16} /> Add Stock
           </button>
           <button
             onClick={() => setDirection('remove')}

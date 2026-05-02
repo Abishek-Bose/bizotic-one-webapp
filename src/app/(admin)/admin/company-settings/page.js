@@ -241,7 +241,7 @@ export default function CompanySettingsPage() {
                     : 'hover:bg-red-100 dark:hover:bg-red-900/30 text-[var(--gray-500)] hover:text-red-500'
                 }`}
               >
-                {deleting === p.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                {deleting === p.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={15} />}
               </button>
             )}
           </button>
@@ -254,7 +254,7 @@ export default function CompanySettingsPage() {
               : 'border-[var(--card-border)] text-[var(--gray-500)] hover:border-[var(--primary)] dark:hover:border-[var(--primary)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]'
           }`}
         >
-          <Plus size={14} />
+          <Plus size={16} />
           New Profile
         </button>
       </div>

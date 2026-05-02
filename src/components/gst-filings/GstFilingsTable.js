@@ -32,7 +32,7 @@ function formatMonth(d) {
 
 function formatDate(d) {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-GB')
+  return new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })
 }
 
 // GSTR9 / GSTR9C are annual; derive the FY label (e.g. "2025-26") from the stored
@@ -221,9 +221,9 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
         'Month': f.month ? new Date(f.month).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '',
         [isAnnual ? 'Year' : 'Due Date']: isAnnual
           ? formatFinancialYear(f.month)
-          : (f.dueDate ? new Date(f.dueDate).toLocaleDateString('en-GB') : ''),
+          : (f.dueDate ? new Date(f.dueDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : ''),
         'Status': f.status || '',
-        'Filed Date': f.filedDate ? new Date(f.filedDate).toLocaleDateString('en-GB') : '',
+        'Filed Date': f.filedDate ? new Date(f.filedDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '',
         'ARN': f.arn || '',
         'Notes': f.notes || '',
       })))
@@ -503,10 +503,10 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
                             <RefreshCw size={14} />
                           </button>
                           <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
-                            <Pencil size={14} />
+                            <Pencil size={15} />
                           </button>
                           <button onClick={() => handleDelete(f.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
-                            <Trash2 size={14} />
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       )}

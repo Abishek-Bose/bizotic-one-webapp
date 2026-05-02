@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
+import { validatePhone, validateGstin, normalisePhone, normaliseGstin } from '@/lib/validation'
 // GET /api/clients — List with role-aware scoping. Admin/sub-admin see every
 // client; everyone else (BDM, team_leader, team_member) sees only the
 // clients where they are the bdmId owner.
@@ -129,6 +130,13 @@ export async function POST(req) {
       return NextResponse.json({ error: 'clientName is required' }, { status: 400 })
     }
 
+    // Validate phone + GSTIN formats (both optional). Server-side guard so
+    // direct API calls can't bypass the AddClientForm checks.
+    const phoneError = validatePhone(body.phone)
+    if (phoneError) return NextResponse.json({ error: phoneError }, { status: 400 })
+    const gstinError = validateGstin(body.gstin)
+    if (gstinError) return NextResponse.json({ error: gstinError }, { status: 400 })
+
     // Auto-generate serial short code: C0001, C0002, ...
     const lastClient = await prisma.client.findFirst({
       where: { clientShortCode: { startsWith: 'C' } },
@@ -155,11 +163,11 @@ export async function POST(req) {
         clientName,
         clientShortCode,
         bdmId,
-        ...(body.gstin != null && { gstin: body.gstin }),
+        ...(body.gstin != null && { gstin: normaliseGstin(body.gstin) || null }),
         ...(body.gstRegistrationType != null && { gstRegistrationType: body.gstRegistrationType }),
         ...(body.state != null && { state: body.state }),
         ...(body.email != null && { email: body.email }),
-        ...(body.phone != null && { phone: body.phone }),
+        ...(body.phone != null && { phone: normalisePhone(body.phone) || null }),
         ...(body.billingAddress != null && { billingAddress: body.billingAddress }),
         ...(body.shippingAddress != null && { shippingAddress: body.shippingAddress }),
         ...(body.creditLimit != null && { creditLimit: parseFloat(body.creditLimit) }),

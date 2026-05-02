@@ -418,7 +418,7 @@ export default function AttendanceReport() {
                   {isAdmin && (
                     <td className="px-4 py-3 text-right">
                       <button onClick={() => openEdit(r)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--background)] dark:hover:opacity-90 hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
-                        <Pencil size={14} />
+                        <Pencil size={15} />
                       </button>
                     </td>
                   )}

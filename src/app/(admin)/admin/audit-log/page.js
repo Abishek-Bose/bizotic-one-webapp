@@ -98,7 +98,7 @@ export default function AuditLogPage() {
 
   function formatDate(dateStr) {
     const d = new Date(dateStr)
-    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
   }
 
   function formatTime(dateStr) {

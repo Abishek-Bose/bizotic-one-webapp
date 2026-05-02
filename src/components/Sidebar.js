@@ -798,7 +798,7 @@ function SidebarSection({ section, isCollapsed, pathname, badgeCounts }) {
             transition: 'all 0.15s ease',
           }}
         >
-          {open ? <Minus size={13} /> : <Plus size={13} />}
+          {open ? <Minus size={13} /> : <Plus size={16} />}
         </span>
       </div>
 

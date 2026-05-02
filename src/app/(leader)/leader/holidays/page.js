@@ -15,7 +15,7 @@ const TYPE_BADGE = {
 }
 const TYPES = ['', 'GAZETTED', 'RESTRICTED', 'COMPANY', 'OPTIONAL']
 
-function formatDate(d) { return d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—' }
+function formatDate(d) { return d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—' }
 function formatDay(d) { return d ? new Date(d).toLocaleDateString('en-GB', { weekday: 'long' }) : '—' }
 
 export default function EmployeeHolidaysPage() {

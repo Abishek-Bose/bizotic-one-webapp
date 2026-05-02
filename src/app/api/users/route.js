@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin as checkIsAdmin } from '@/lib/roles'
+import { validatePhone, normalisePhone } from '@/lib/validation'
 import bcrypt from 'bcryptjs'
 
 // GET /api/users — List users. Admin sees all; BDM and team leaders can
@@ -83,6 +84,14 @@ export async function POST(req) {
       )
     }
 
+    // Format-validate the phone before we hash the password and write the
+    // row. Required at this gate, since the caller already supplied one.
+    const phoneError = validatePhone(phone, { required: true })
+    if (phoneError) {
+      return NextResponse.json({ error: phoneError }, { status: 400 })
+    }
+    const normalisedPhone = normalisePhone(phone)
+
     // Email is stored lowercased so logins are case-insensitive in practice.
     const email = String(rawEmail).trim().toLowerCase()
 
@@ -120,7 +129,7 @@ export async function POST(req) {
         email,
         password: hashedPassword,
         role,
-        phone,
+        phone: normalisedPhone,
         employeeId,
         designation: designation || null,
         ...(teamId ? { team: { connect: { id: teamId } } } : {}),

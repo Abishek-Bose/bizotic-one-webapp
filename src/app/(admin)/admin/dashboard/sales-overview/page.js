@@ -83,7 +83,7 @@ export default function SalesOverviewPage() {
             invoiceNumber: r.invoiceNumber,
             amount: formatINR(r.grandTotal),
             status: r.status,
-            date: new Date(r.invoiceDate).toLocaleDateString('en-GB'),
+            date: new Date(r.invoiceDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }),
           })),
         },
       ],
@@ -186,7 +186,7 @@ export default function SalesOverviewPage() {
                 </span>
               ),
             },
-            { key: 'date', label: 'Date', render: r => new Date(r.invoiceDate).toLocaleDateString('en-GB') },
+            { key: 'date', label: 'Date', render: r => new Date(r.invoiceDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) },
           ]}
           rows={recentInvoices}
         />

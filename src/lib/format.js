@@ -39,3 +39,52 @@ export function formatINRCompact(value) {
   }
   return formatINR(n)
 }
+
+// ─────────────────────────────────────────────────────
+// Date formatters — always Asia/Kolkata
+// ─────────────────────────────────────────────────────
+
+const IST_OPTS_LONG = { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }
+const IST_OPTS_SHORT = { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Kolkata' }
+const IST_OPTS_TIME = { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }
+const IST_OPTS_DATETIME = {
+  day: '2-digit', month: 'short', year: 'numeric',
+  hour: '2-digit', minute: '2-digit', hour12: true,
+  timeZone: 'Asia/Kolkata',
+}
+
+/**
+ * Format a date as "06 May 2026" in IST. The fallback is consistent across
+ * the codebase — pass anything falsy and you get "—" instead of the JS
+ * "Invalid Date" string.
+ */
+export function formatINDate(value) {
+  if (!value) return '—'
+  const d = value instanceof Date ? value : new Date(value)
+  if (isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString('en-IN', IST_OPTS_LONG)
+}
+
+/** Numeric "06/05/2026" form for tight columns. */
+export function formatINDateShort(value) {
+  if (!value) return '—'
+  const d = value instanceof Date ? value : new Date(value)
+  if (isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString('en-IN', IST_OPTS_SHORT)
+}
+
+/** "10:42 AM" in IST. */
+export function formatINTime(value) {
+  if (!value) return '—'
+  const d = value instanceof Date ? value : new Date(value)
+  if (isNaN(d.getTime())) return '—'
+  return d.toLocaleTimeString('en-IN', IST_OPTS_TIME)
+}
+
+/** "06 May 2026, 10:42 AM" in IST. */
+export function formatINDateTime(value) {
+  if (!value) return '—'
+  const d = value instanceof Date ? value : new Date(value)
+  if (isNaN(d.getTime())) return '—'
+  return d.toLocaleString('en-IN', IST_OPTS_DATETIME)
+}

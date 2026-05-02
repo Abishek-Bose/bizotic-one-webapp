@@ -112,7 +112,7 @@ export default function AdminPaymentOutPage() {
                   payments.map(p => (
                     <tr key={p.id} className="table-row hover:bg-[var(--primary-light)]/30">
                       <td className="px-4 py-3 text-[var(--gray-500)]">
-                        {p.paidAt ? new Date(p.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                        {p.paidAt ? new Date(p.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—'}
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-[var(--foreground)]">{p.receiptNo || '—'}</td>
                       <td className="px-4 py-3 font-medium text-[var(--foreground)]">{p.client?.clientName || '—'}</td>

@@ -261,7 +261,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
               disabled={rows.length === 1}
               className="flex items-center justify-center pt-2 text-[var(--gray-500)] hover:text-red-500 disabled:opacity-30 disabled:hover:text-[var(--gray-500)]"
             >
-              <Trash2 size={16} />
+              <Trash2 size={15} />
             </button>
           </div>
         )

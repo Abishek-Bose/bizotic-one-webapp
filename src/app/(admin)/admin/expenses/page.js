@@ -146,7 +146,7 @@ export default function AdminExpensesPage() {
               ) : (
                 expenses.map(exp => (
                   <tr key={exp.id} className="table-row hover:bg-[var(--primary-light)]/30">
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(exp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                    <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(exp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</td>
                     <td className="px-4 py-3"><span className="rounded bg-[var(--background)] px-2 py-0.5 text-xs font-medium text-[var(--gray-500)]">{exp.category}</span></td>
                     <td className="px-4 py-3 text-[var(--foreground)] max-w-xs truncate">{exp.description || '—'}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{exp.user?.name || '—'}</td>

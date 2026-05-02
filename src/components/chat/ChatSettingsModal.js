@@ -103,7 +103,7 @@ export default function ChatSettingsModal({ settings, onClose, onSaved }) {
                     onClick={handleRemove}
                     className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950"
                   >
-                    <Trash2 size={14} /> Remove logo
+                    <Trash2 size={15} /> Remove logo
                   </button>
                 )}
               </div>

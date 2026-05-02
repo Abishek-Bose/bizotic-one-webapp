@@ -34,7 +34,7 @@ export default async function PublicInvoicePage({ params }) {
               <p style={{ fontSize: 11, opacity: 0.7, textTransform: 'uppercase', letterSpacing: 1, margin: 0 }}>Invoice</p>
               <h1 style={{ fontSize: 22, fontWeight: 700, margin: '4px 0 0' }}>{invoice.invoiceNumber}</h1>
               <p style={{ fontSize: 12, opacity: 0.7, margin: '2px 0 0' }}>
-                {new Date(invoice.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                {new Date(invoice.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}
               </p>
             </div>
             <div style={{ textAlign: 'right' }}>

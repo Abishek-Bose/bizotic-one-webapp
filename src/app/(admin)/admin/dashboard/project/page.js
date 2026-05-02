@@ -82,7 +82,7 @@ export default function ProjectDashboardPage() {
             client: t.client?.clientName || '',
             category: t.category || '',
             stage: STATUS_LABELS[t.status] || t.status,
-            due: t.deadline ? new Date(t.deadline).toLocaleDateString('en-GB') : '',
+            due: t.deadline ? new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '',
           })),
         },
       ],
@@ -131,7 +131,7 @@ export default function ProjectDashboardPage() {
           loading={loading}
           cta={
             <Link href="/admin/tasks" className="flex items-center gap-1 btn btn-primary text-xs px-3 py-1.5">
-              <Plus size={13} /> Add Project
+              <Plus size={16} /> Add Project
             </Link>
           }
           columns={[
@@ -146,7 +146,7 @@ export default function ProjectDashboardPage() {
             {
               key: 'deadline',
               label: 'Due Date',
-              render: r => r.deadline ? new Date(r.deadline).toLocaleDateString('en-GB') : '—',
+              render: r => r.deadline ? new Date(r.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—',
             },
           ]}
           rows={tasks.slice(0, 10)}

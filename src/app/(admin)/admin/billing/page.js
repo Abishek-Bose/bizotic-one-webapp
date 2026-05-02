@@ -254,7 +254,7 @@ export default function AdminBillingPage() {
                       }}
                     >
                       <td className="px-4 py-3 text-[var(--gray-500)]">
-                        {inv.date ? new Date(inv.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                        {inv.date ? new Date(inv.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—'}
                       </td>
                       <td className="px-4 py-3 font-mono text-xs font-medium text-[var(--foreground)]">{inv.number}</td>
                       <td className="px-4 py-3 font-medium text-[var(--foreground)]">{inv.partyName}</td>

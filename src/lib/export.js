@@ -35,7 +35,7 @@ export async function exportPDF(columns, rows, filename, title) {
   // Date
   doc.setFontSize(9)
   doc.setTextColor(120)
-  doc.text(`Generated on ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`, 14, 25)
+  doc.text(`Generated on ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}`, 14, 25)
 
   // Table
   const head = [columns.map(c => c.label)]

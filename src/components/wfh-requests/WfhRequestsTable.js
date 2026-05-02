@@ -20,7 +20,7 @@ const STATUSES = ['', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']
 
 function formatDate(d) {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-GB')
+  return new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })
 }
 
 function daysBetween(start, end) {

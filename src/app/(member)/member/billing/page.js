@@ -126,7 +126,7 @@ export default function MemberBillingPage() {
               <tr><td colSpan={7} className="px-4 py-12 text-center text-[var(--gray-500)]"><FileText size={32} className="mx-auto mb-2" /><p>No invoices found</p></td></tr>
             ) : invoices.map(inv => (
               <tr key={inv.id} className="table-row hover:bg-[var(--primary-light)]/30 transition-colors">
-                <td className="px-4 py-3 text-[var(--gray-500)]">{inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</td>
+                <td className="px-4 py-3 text-[var(--gray-500)]">{inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—'}</td>
                 <td className="px-4 py-3 font-mono text-xs font-medium text-[var(--foreground)]">{inv.invoiceNumber}</td>
                 <td className="px-4 py-3 font-medium text-[var(--foreground)]">{inv.client?.clientName || '—'}</td>
                 <td className="px-4 py-3 text-[var(--gray-500)] capitalize text-xs">{inv.paymentMode || '—'}</td>

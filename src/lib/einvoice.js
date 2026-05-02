@@ -46,7 +46,7 @@ function buildPayload(invoice) {
     DocDtls: {
       Typ: invoice.documentType === 'CREDIT_NOTE' ? 'CRN' : 'INV',
       No:  invoice.invoiceNumber,
-      Dt:  new Date(invoice.invoiceDate).toLocaleDateString('en-GB').replace(/\//g, '/'), // dd/MM/yyyy
+      Dt:  new Date(invoice.invoiceDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }).replace(/\//g, '/'), // dd/MM/yyyy
     },
     SellerDtls: {
       Gstin: invoice.companyGstin,

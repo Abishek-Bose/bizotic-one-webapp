@@ -348,7 +348,7 @@ export default function GroupChat({ recipientId = null, partner = null, hideSide
                   onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--gray-500)'; e.currentTarget.style.borderColor = 'var(--border-color)' }}
                   title="Edit group"
                 >
-                  <Pencil size={12} /> Edit
+                  <Pencil size={15} /> Edit
                 </button>
               )}
               <span className="text-xs px-2 py-1 rounded-full" style={{ background: 'var(--background)', color: 'var(--gray-500)' }}>

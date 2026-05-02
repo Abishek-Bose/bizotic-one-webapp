@@ -309,7 +309,7 @@ export default function AdminClientsPage() {
                       className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
                       title="Edit"
                     >
-                      <Pencil size={16} />
+                      <Pencil size={15} />
                     </button>
                     )}
                     {can('clients.delete') && (
@@ -318,7 +318,7 @@ export default function AdminClientsPage() {
                       className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400"
                       title="Delete"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={15} />
                     </button>
                     )}
                   </div>
@@ -432,7 +432,7 @@ export default function AdminClientsPage() {
                             </td>
                             <td className="px-5 py-2.5 text-[var(--foreground)] font-mono text-xs">{txn.number}</td>
                             <td className="px-5 py-2.5 text-[var(--gray-500)]">
-                              {txn.date ? new Date(txn.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                              {txn.date ? new Date(txn.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—'}
                             </td>
                             <td className="px-5 py-2.5 text-right font-medium text-[var(--foreground)]">
                               ₹{txn.amount.toLocaleString()}

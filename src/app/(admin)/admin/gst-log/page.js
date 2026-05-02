@@ -44,7 +44,7 @@ const ENTITY_LABELS = ENTITY_OPTIONS.reduce((acc, o) => {
 }, {})
 
 const EXPORT_COLUMNS = [
-  { label: 'Date', accessor: a => new Date(a.createdAt).toLocaleDateString('en-GB') },
+  { label: 'Date', accessor: a => new Date(a.createdAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) },
   { label: 'Time', accessor: a => new Date(a.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) },
   { label: 'Action', accessor: a => a.action },
   { label: 'Module', accessor: a => ENTITY_LABELS[a.entityType] || a.entityType },
@@ -227,7 +227,7 @@ export default function GstLogPage() {
                 activities.map(a => (
                   <tr key={a.id} className="table-row">
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="text-[var(--foreground)]">{new Date(a.createdAt).toLocaleDateString('en-GB')}</div>
+                      <div className="text-[var(--foreground)]">{new Date(a.createdAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}</div>
                       <div className="text-xs text-[var(--gray-500)]">{new Date(a.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</div>
                     </td>
                     <td className="px-4 py-3">
@@ -271,7 +271,7 @@ export default function GstLogPage() {
                 <div className="flex items-center justify-between">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ACTION_BADGE[a.action] || ''}`}>{a.action}</span>
                   <span className="text-xs text-[var(--gray-500)]">
-                    {new Date(a.createdAt).toLocaleDateString('en-GB')} {new Date(a.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(a.createdAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })} {new Date(a.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
                 <div className="text-sm text-[var(--foreground)]">{ENTITY_LABELS[a.entityType] || a.entityType} · {a.clientName || '—'}</div>

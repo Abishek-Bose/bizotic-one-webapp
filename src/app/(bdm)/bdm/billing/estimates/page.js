@@ -65,7 +65,7 @@ export default function BdmEstimatesPage() {
               <tbody>
                 {estimates.length === 0 ? <tr><td colSpan={6} className="px-4 py-12 text-center text-[var(--gray-500)]"><FileCheck size={32} className="mx-auto mb-2" /><p>No estimates</p></td></tr> : estimates.map(e => (
                   <tr key={e.id} className="table-row hover:bg-[var(--primary-light)]/30 cursor-pointer" onClick={() => window.location.href = `/bdm/billing/${e.id}`}>
-                    <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(e.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                    <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(e.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</td>
                     <td className="px-4 py-3 font-mono text-xs text-[var(--foreground)]">{e.invoiceNumber}</td>
                     <td className="px-4 py-3 font-medium text-[var(--foreground)]">{e.client?.clientName || '—'}</td>
                     <td className="px-4 py-3"><StatusBadge status={e.status} /></td>
