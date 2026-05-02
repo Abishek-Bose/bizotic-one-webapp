@@ -290,9 +290,22 @@ export default function CalendarPage() {
             </div>
           </div>
 
+          {/* Mobile agenda — chronological list of events + tasks for the
+              current month. Phones can't show a 7-column grid usefully, so
+              we drop into an agenda below md and keep the grid above. */}
+          <MobileAgendaView
+            year={year}
+            month={month}
+            tasks={tasks}
+            events={events}
+            holidays={holidays}
+            onEventClick={openEdit}
+            onAdd={openAdd}
+          />
+
           {/* Month View Grid */}
           {view === 'month' && (
-            <div>
+            <div className="hidden md:block">
               {/* Day headers */}
               <div className="grid grid-cols-7" style={{ background: 'var(--table-header-bg)', borderBottom: '1px solid var(--border-color)' }}>
                 {DAYS.map(d => (
@@ -398,12 +411,16 @@ export default function CalendarPage() {
 
           {/* Week View */}
           {view === 'week' && (
-            <WeekView year={year} month={month} tasks={tasks} events={events} holidays={holidays} onEventClick={openEdit} />
+            <div className="hidden md:block">
+              <WeekView year={year} month={month} tasks={tasks} events={events} holidays={holidays} onEventClick={openEdit} />
+            </div>
           )}
 
           {/* Day View */}
           {view === 'day' && (
-            <DayView year={year} month={month} day={today} tasks={tasks} events={events} holidays={holidays} onEventClick={openEdit} />
+            <div className="hidden md:block">
+              <DayView year={year} month={month} day={today} tasks={tasks} events={events} holidays={holidays} onEventClick={openEdit} />
+            </div>
           )}
         </div>
       </div>
@@ -416,6 +433,138 @@ export default function CalendarPage() {
           onSaved={handleSaved}
           onDeleted={handleDeleted}
         />
+      )}
+    </div>
+  )
+}
+
+// Chronological agenda for mobile — replaces the 7-col grid which can't
+// render usefully on a phone. Groups events + tasks + holidays by date,
+// only includes days that have something on them.
+function MobileAgendaView({ year, month, tasks, events, holidays, onEventClick, onAdd }) {
+  const days = getDaysInMonth(year, month)
+  const monthStart = new Date(year, month, 1)
+  const monthEnd = new Date(year, month, days, 23, 59, 59, 999)
+
+  // Bucket items by day (1..days)
+  const buckets = {}
+  for (let d = 1; d <= days; d++) buckets[d] = { events: [], tasks: [], holiday: null }
+
+  events.forEach(ev => {
+    const dt = new Date(ev.startAt)
+    if (dt < monthStart || dt > monthEnd) return
+    const day = dt.getDate()
+    if (buckets[day]) buckets[day].events.push(ev)
+  })
+  tasks.forEach(t => {
+    if (!t.deadline) return
+    const dt = new Date(t.deadline)
+    if (dt < monthStart || dt > monthEnd) return
+    const day = dt.getDate()
+    if (buckets[day]) buckets[day].tasks.push(t)
+  })
+  Object.entries(holidays || {}).forEach(([day, h]) => {
+    if (buckets[day]) buckets[day].holiday = h
+  })
+
+  // Sort events within each day by time
+  Object.values(buckets).forEach(b => b.events.sort((a, b) => new Date(a.startAt) - new Date(b.startAt)))
+
+  const today = new Date()
+  const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month
+  const todayDay = isCurrentMonth ? today.getDate() : -1
+
+  const populatedDays = Object.entries(buckets)
+    .filter(([, b]) => b.events.length || b.tasks.length || b.holiday)
+    .map(([d]) => Number(d))
+    .sort((a, b) => a - b)
+
+  return (
+    <div className="md:hidden">
+      {populatedDays.length === 0 ? (
+        <div className="px-5 py-12 text-center">
+          <CalendarIcon size={28} className="mx-auto mb-3" style={{ color: 'var(--gray-300)' }} />
+          <p className="text-sm" style={{ color: 'var(--gray-500)' }}>No events or tasks this month</p>
+          <button
+            onClick={() => onAdd(new Date(year, month, todayDay > 0 ? todayDay : 1))}
+            className="mt-4 btn btn-primary btn-sm"
+          >
+            <Plus size={14} /> Add Event
+          </button>
+        </div>
+      ) : (
+        <div>
+          {populatedDays.map(day => {
+            const b = buckets[day]
+            const dt = new Date(year, month, day)
+            const isToday = day === todayDay
+            return (
+              <div key={day} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                <div
+                  className="flex items-center justify-between px-4 py-2"
+                  style={{ background: isToday ? 'var(--primary-light)' : 'var(--background)' }}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="text-base font-bold"
+                      style={{ color: isToday ? 'var(--primary)' : 'var(--foreground)' }}
+                    >
+                      {day}
+                    </span>
+                    <span className="text-xs uppercase tracking-wide" style={{ color: 'var(--gray-500)' }}>
+                      {dt.toLocaleDateString('en-IN', { weekday: 'short' })}
+                      {isToday && <span className="ml-2 font-semibold" style={{ color: 'var(--primary)' }}>· Today</span>}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => onAdd(dt)}
+                    className="text-[var(--gray-500)] hover:text-[var(--primary)]"
+                    aria-label="Add event"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+                <div className="px-4 py-3 space-y-2">
+                  {b.holiday && (
+                    <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--danger)' }}>
+                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--danger)' }} />
+                      <span className="font-medium">{b.holiday.name}</span>
+                      <span style={{ color: 'var(--gray-500)' }}>· {b.holiday.type}</span>
+                    </div>
+                  )}
+                  {b.events.map(ev => {
+                    const colors = EVENT_COLORS[ev.type] || EVENT_COLORS.OTHER
+                    return (
+                      <button
+                        key={ev.id}
+                        onClick={() => onEventClick(ev)}
+                        className="w-full text-left flex items-center gap-3 rounded-lg px-3 py-2"
+                        style={{ background: colors.bg, color: colors.fg }}
+                      >
+                        <Clock size={12} className="flex-shrink-0" />
+                        <span className="text-xs font-semibold flex-shrink-0">{formatEventTime(ev.startAt)}</span>
+                        <span className="text-sm font-medium truncate flex-1">{ev.title}</span>
+                      </button>
+                    )
+                  })}
+                  {b.tasks.map(t => (
+                    <div
+                      key={t.id}
+                      className="flex items-center gap-3 rounded-lg px-3 py-2"
+                      style={{ background: STATUS_BG[t.status] || 'var(--background)', color: STATUS_COLORS[t.status] || 'var(--gray-500)' }}
+                    >
+                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
+                      <span className="text-sm font-medium truncate flex-1">
+                        {t.client?.clientName} — {t.category}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-wide">{t.status}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
       )}
     </div>
   )

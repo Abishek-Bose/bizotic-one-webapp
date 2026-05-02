@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { Users, Search, Plus, X } from 'lucide-react'
+import { Users, Search, Plus, X, ArrowLeft } from 'lucide-react'
 import GroupChat from '@/components/GroupChat'
 
 const ROLE_LABELS = { admin: 'Admin', 'sub-admin': 'Sub-Admin', bdm: 'BDM', team_leader: 'Leader', team_member: 'Member' }
@@ -58,6 +58,10 @@ function ChatPageInner() {
   const router = useRouter()
   const withParam = searchParams.get('with')
   const [selected, setSelected] = useState(withParam ? { type: 'dm', userId: withParam } : { type: 'company' })
+  // Mobile drill-down: 'list' shows conversation list, 'message' shows the
+  // chat panel. Defaults to 'list' so phone users land on the threads view
+  // and tap one to drill in. Above md, both panels render side-by-side.
+  const [mobileView, setMobileView] = useState(withParam ? 'message' : 'list')
   const [threads, setThreads] = useState([])
   const [users, setUsers] = useState([])
   const [search, setSearch] = useState('')
@@ -107,11 +111,13 @@ function ChatPageInner() {
 
   function openCompany() {
     setSelected({ type: 'company' })
+    setMobileView('message')
     router.replace(window.location.pathname)
   }
 
   function openDm(userId) {
     setSelected({ type: 'dm', userId })
+    setMobileView('message')
     router.replace(`${window.location.pathname}?with=${userId}`)
     setShowPicker(false)
     // Refresh conversations to reflect the new thread in the list
@@ -134,8 +140,11 @@ function ChatPageInner() {
 
   return (
     <div className="flex h-[calc(100vh-7rem)] card overflow-hidden">
-      {/* Left — Conversations list */}
-      <div className="w-[300px] shrink-0 flex flex-col border-r" style={{ borderColor: 'var(--border-color)' }}>
+      {/* Left — Conversations list. Hidden on mobile when drilled into a chat. */}
+      <div
+        className={`shrink-0 flex flex-col border-r w-full md:w-[300px] ${mobileView === 'message' ? 'hidden md:flex' : 'flex'}`}
+        style={{ borderColor: 'var(--border-color)' }}
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3.5" style={{ borderBottom: '1px solid var(--border-color)' }}>
           <p className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Chats</p>
@@ -282,8 +291,29 @@ function ChatPageInner() {
         </div>
       </div>
 
-      {/* Right — Active chat */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      {/* Right — Active chat. Hidden on mobile until a thread is opened. */}
+      <div className={`flex-1 min-w-0 flex flex-col ${mobileView === 'list' ? 'hidden md:flex' : 'flex'}`}>
+        {/* Mobile back-bar — only on mobile, lets user return to the
+            conversation list. Hidden above md where both panels are visible. */}
+        <div
+          className="md:hidden flex items-center gap-3 px-3 py-2.5 shrink-0"
+          style={{ borderBottom: '1px solid var(--border-color)' }}
+        >
+          <button
+            type="button"
+            onClick={() => setMobileView('list')}
+            className="flex items-center justify-center rounded-md p-1 transition-colors"
+            style={{ color: 'var(--gray-500)' }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'var(--background)'; e.currentTarget.style.color = 'var(--foreground)' }}
+            onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = 'var(--gray-500)' }}
+            aria-label="Back to chats"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <span className="text-sm font-semibold truncate" style={{ color: 'var(--foreground)' }}>
+            {selected.type === 'company' ? (chatSettings?.name || 'Company Chat') : (partner?.name || 'Direct message')}
+          </span>
+        </div>
         <GroupChat
           key={selected.type === 'dm' ? `dm-${selected.userId}` : 'company'}
           recipientId={selected.type === 'dm' ? selected.userId : null}
