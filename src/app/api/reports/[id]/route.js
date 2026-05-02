@@ -4,6 +4,7 @@ import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { createNotification } from '@/lib/notifications'
 import { reportsLink } from '@/lib/notificationLinks'
+import { scrubReviewer, filterAuditEntries } from '@/lib/reportVisibility'
 
 const VALID_STATUSES = ['PENDING', 'REVIEWED', 'APPROVED', 'CHANGES_REQUESTED']
 
@@ -23,6 +24,10 @@ export async function GET(_req, { params }) {
         orderBy: { createdAt: 'asc' },
         include: { user: { select: { id: true, name: true, profilePicture: true, role: true } } },
       },
+      auditEntries: {
+        orderBy: { createdAt: 'asc' },
+        include: { actor: { select: { id: true, name: true, role: true } } },
+      },
     },
   })
   if (!report) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -33,6 +38,9 @@ export async function GET(_req, { params }) {
     report.userId === user.id ||
     report.recipientId === user.id
   if (!canSee) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+  report.auditEntries = filterAuditEntries(user, report, report.auditEntries)
+  scrubReviewer(user, report)
 
   return NextResponse.json({ report })
 }
@@ -56,6 +64,7 @@ export async function PATCH(req, { params }) {
     const canReview = isAdmin(user) || report.recipientId === user.id
     if (!canReview) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
+    const fromStatus = report.status
     const updated = await prisma.dailyReport.update({
       where: { id },
       data: {
@@ -69,6 +78,15 @@ export async function PATCH(req, { params }) {
         reviewedBy: { select: { id: true, name: true } },
       },
     })
+
+    // Audit trail: record this status transition. Do this even for
+    // no-op transitions (same → same) so the action is still attributed
+    // to the actor in case it matters for downstream reporting.
+    await prisma.reportAuditEntry.create({
+      data: { reportId: id, actorId: user.id, fromStatus, toStatus: status },
+    })
+
+    scrubReviewer(user, updated)
 
     await createNotification({
       userId: report.userId,

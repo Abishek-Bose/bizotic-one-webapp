@@ -189,6 +189,7 @@ model User {
   dailyReportsReceived DailyReport[]   @relation("ReportRecipient")
   dailyReportsReviewed DailyReport[]   @relation("ReportReviewer")
   reportComments       ReportComment[]
+  reportAudits         ReportAuditEntry[] @relation("ReportAuditActor")
   bdm             User?            @relation("UserBdm", fields: [bdmId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   bdmReports      User[]           @relation("UserBdm")
   admin           User?            @relation("UserAdmin", fields: [adminId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -396,13 +397,28 @@ model DailyReport {
   screenshotId  String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  user          User             @relation("ReportAuthor", fields: [userId], references: [id])
-  recipient     User?            @relation("ReportRecipient", fields: [recipientId], references: [id])
-  reviewedBy    User?            @relation("ReportReviewer", fields: [reviewedById], references: [id])
+  user          User               @relation("ReportAuthor", fields: [userId], references: [id])
+  recipient     User?              @relation("ReportRecipient", fields: [recipientId], references: [id])
+  reviewedBy    User?              @relation("ReportReviewer", fields: [reviewedById], references: [id])
   comments      ReportComment[]
+  auditEntries  ReportAuditEntry[]
 
   @@index([recipientId, status])
   @@index([userId, reportDate])
+}
+
+model ReportAuditEntry {
+  id         String      @id @default(cuid())
+  reportId   String
+  actorId    String
+  fromStatus String?
+  toStatus   String
+  note       String?
+  createdAt  DateTime    @default(now())
+  report     DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  actor      User        @relation("ReportAuditActor", fields: [actorId], references: [id])
+
+  @@index([reportId, createdAt])
 }
 
 model ReportComment {

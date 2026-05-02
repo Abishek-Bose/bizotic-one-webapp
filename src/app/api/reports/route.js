@@ -5,6 +5,7 @@ import { userHasPermission } from '@/lib/rbac'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
 import { createNotification } from '@/lib/notifications'
 import { reportsLink } from '@/lib/notificationLinks'
+import { scrubReviewer, filterAuditEntries } from '@/lib/reportVisibility'
 
 const ALLOWED_ROLES = ['team_leader', 'team_member', 'admin', 'sub-admin', 'bdm']
 const SUBMIT_ROLES = ['team_leader', 'team_member', 'bdm']
@@ -83,6 +84,10 @@ export async function GET(req) {
           user: { select: { id: true, name: true, email: true, employeeId: true, profilePicture: true, role: true } },
           recipient: { select: { id: true, name: true, role: true } },
           reviewedBy: { select: { id: true, name: true } },
+          auditEntries: {
+            orderBy: { createdAt: 'asc' },
+            include: { actor: { select: { id: true, name: true, role: true } } },
+          },
           _count: { select: { comments: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -92,6 +97,10 @@ export async function GET(req) {
       prisma.dailyReport.count({ where }),
     ])
 
+    reports.forEach(r => {
+      r.auditEntries = filterAuditEntries(user, r, r.auditEntries)
+      scrubReviewer(user, r)
+    })
     return NextResponse.json({ reports, total, page, limit, totalPages: Math.ceil(total / limit) })
   } catch (err) {
     console.error('Get reports error:', err)
@@ -158,6 +167,13 @@ export async function POST(req) {
         _count: { select: { comments: true } },
       },
     })
+
+    // Audit trail: record the initial submission.
+    await prisma.reportAuditEntry.create({
+      data: { reportId: report.id, actorId: user.id, fromStatus: null, toStatus: 'PENDING' },
+    })
+
+    scrubReviewer(user, report)
 
     if (recipientId) {
       await createNotification({

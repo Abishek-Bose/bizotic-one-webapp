@@ -404,8 +404,34 @@ export default function DailyReportWorkspace({ currentUserRole }) {
 
                     {r.reviewedAt && (
                       <p className="text-xs text-[var(--gray-500)]">
-                        Last reviewed by {r.reviewedBy?.name || 'â€”'} on {formatDateTime(r.reviewedAt)}
+                        {r.reviewedBy?.name
+                          ? <>Last reviewed by <span className="font-medium text-[var(--foreground)]">{r.reviewedBy.name}</span> on {formatDateTime(r.reviewedAt)}</>
+                          : <>Last reviewed on {formatDateTime(r.reviewedAt)}</>}
                       </p>
+                    )}
+
+                    {/* Audit timeline — visible to full admin and report
+                        submitter; everyone else sees only their own actions
+                        (server scrubs the rest). */}
+                    {r.auditEntries && r.auditEntries.length > 0 && (
+                      <div className="rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2.5">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-2">Activity</p>
+                        <ul className="space-y-1.5">
+                          {r.auditEntries.map(a => (
+                            <li key={a.id} className="text-xs text-[var(--foreground)] flex items-start gap-2">
+                              <Clock size={11} className="mt-0.5 text-[var(--gray-500)] flex-shrink-0" />
+                              <span className="flex-1">
+                                <span className="font-medium">{a.actor?.name || '—'}</span>
+                                {a.actor?.role && <span className="text-[var(--gray-500)]"> · {a.actor.role.replace('_', '-')}</span>}
+                                <span className="text-[var(--gray-500)]">
+                                  {' '}{a.fromStatus ? `changed status ${a.fromStatus.replace('_', ' ').toLowerCase()} → ${a.toStatus.replace('_', ' ').toLowerCase()}` : `submitted the report`}
+                                </span>
+                                <span className="text-[var(--gray-500)]"> · {formatDateTime(a.createdAt)}</span>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
 
                     {/* Review actions */}
