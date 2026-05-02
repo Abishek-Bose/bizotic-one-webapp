@@ -5,6 +5,7 @@ import { generateInvoicePdf } from '@/lib/generatePdf'
 import { sendMailWithAttachment } from '@/lib/ses'
 import { logBillingActivity } from '@/lib/billingActivity'
 import { createNotification } from '@/lib/notifications'
+import { invoiceDetailLink } from '@/lib/notificationLinks'
 
 const DOC_TITLES = {
   SALE_INVOICE: 'Invoice',
@@ -33,7 +34,7 @@ export async function POST(req, { params }) {
         items: { orderBy: { id: 'asc' } },
         client: true,
         payments: true,
-        createdBy: { select: { id: true, name: true } },
+        createdBy: { select: { id: true, name: true, role: true } },
       },
     })
 
@@ -99,7 +100,7 @@ export async function POST(req, { params }) {
         type: 'INVOICE_SENT',
         title: 'Invoice Sent',
         message: `${docTitle} ${invoice.invoiceNumber} was emailed to ${invoice.client.clientName}`,
-        link: `/admin/billing/${id}`,
+        link: invoiceDetailLink(invoice.createdBy?.role, id),
       })
     }
 

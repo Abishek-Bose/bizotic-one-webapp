@@ -1,6 +1,7 @@
 ﻿'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useSearchParams } from 'next/navigation'
 import {
   FileText, Image as ImageIcon, Send, Calendar, ChevronDown, ChevronUp,
   Clock, User, MessageSquare, Check, AlertTriangle, CheckCircle2, XCircle, Inbox, Mailbox, Globe,
@@ -74,8 +75,15 @@ export default function DailyReportWorkspace({ currentUserRole }) {
   const canReceive = ['team_leader', 'bdm', 'admin', 'sub-admin'].includes(role)
   const canSeeAll = ['admin', 'sub-admin', 'bdm'].includes(role)
 
-  // Default tab: reviewers start on inbox, members start on sent
-  const defaultTab = canReceive ? 'inbox' : 'sent'
+  const sp = useSearchParams()
+  const initialBox = sp?.get('box')
+  const initialId = sp?.get('id')
+
+  // Default tab: notification ?box= wins, then role default
+  const defaultTab =
+    initialBox === 'inbox' || initialBox === 'sent' || initialBox === 'all'
+      ? initialBox
+      : (canReceive ? 'inbox' : 'sent')
   const [tab, setTab] = useState(defaultTab)
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
@@ -86,6 +94,7 @@ export default function DailyReportWorkspace({ currentUserRole }) {
   const [commentDraft, setCommentDraft] = useState({}) // { [reportId]: 'text' }
   const [me, setMe] = useState(null)
   const toast = useToast()
+  const deepLinkHandledRef = useRef(false)
 
   // Submit form
   const [showForm, setShowForm] = useState(false)
@@ -120,6 +129,38 @@ export default function DailyReportWorkspace({ currentUserRole }) {
 
   useEffect(() => { fetchReports() }, [fetchReports])
   useEffect(() => { setPage(1) }, [tab])
+
+  // Deep-link: open ?id=<reportId> directly. Fetches the single report,
+  // prepends to the visible list, auto-expands, and scrolls into view.
+  // Waits for initial list fetch (loading→false) so fetchReports can't
+  // overwrite the prepended row.
+  useEffect(() => {
+    if (!initialId || deepLinkHandledRef.current || loading) return
+    deepLinkHandledRef.current = true
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch(`/api/reports/${initialId}`)
+        if (!res.ok) return
+        const data = await res.json()
+        if (cancelled || !data?.report) return
+        setReports(prev => {
+          const exists = prev.some(r => r.id === data.report.id)
+          return exists ? prev : [data.report, ...prev]
+        })
+        setExpanded(data.report.id)
+        if (data.report.comments) {
+          setComments(c => ({ ...c, [data.report.id]: data.report.comments }))
+        }
+        // Scroll after the row mounts
+        setTimeout(() => {
+          const el = document.getElementById(`report-${data.report.id}`)
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }, 100)
+      } catch { /* ignore */ }
+    })()
+    return () => { cancelled = true }
+  }, [initialId, loading])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -323,7 +364,7 @@ export default function DailyReportWorkspace({ currentUserRole }) {
             const canReview = me && (isAdmin(me) || r.recipientId === me.id)
             const thread = comments[r.id] || []
             return (
-              <div key={r.id} className="card overflow-hidden">
+              <div key={r.id} id={`report-${r.id}`} className="card overflow-hidden">
                 {/* Card Header */}
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-3">

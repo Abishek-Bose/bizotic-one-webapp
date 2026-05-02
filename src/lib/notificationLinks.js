@@ -29,6 +29,14 @@ export function billingLink(role) {
   return `${rolePrefix(role)}/billing`
 }
 
+export function invoiceDetailLink(role, invoiceId) {
+  // Only admin/sub-admin and BDM have a /billing/[id] detail page today.
+  // Other roles fall back to the role's billing list (or dashboard for
+  // team_member, who has no billing UI yet).
+  if (isAdminRole(role) || role === 'bdm') return `${rolePrefix(role)}/billing/${invoiceId}`
+  return billingLink(role)
+}
+
 export function attendanceLink(role) {
   return `${rolePrefix(role)}/attendance`
 }
@@ -36,6 +44,14 @@ export function attendanceLink(role) {
 export function profileRequestsLink(role) {
   // Only admin has a profile-requests management page today.
   return isAdminRole(role) ? '/admin/profile-requests' : `${rolePrefix(role)}/profile`
+}
+
+export function reportsLink(role, box = 'inbox', id) {
+  // Daily-report pages live under each role group; a top-level /reports
+  // doesn't exist and 404s. Pass `id` to deep-link to a specific report —
+  // the workspace auto-expands it on load.
+  const base = `${rolePrefix(role)}/reports?box=${box}`
+  return id ? `${base}&id=${id}` : base
 }
 
 export function leadsLink() {

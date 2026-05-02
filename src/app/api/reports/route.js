@@ -4,6 +4,7 @@ import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
 import { createNotification } from '@/lib/notifications'
+import { reportsLink } from '@/lib/notificationLinks'
 
 const ALLOWED_ROLES = ['team_leader', 'team_member', 'admin', 'sub-admin', 'bdm']
 const SUBMIT_ROLES = ['team_leader', 'team_member', 'bdm']
@@ -164,7 +165,7 @@ export async function POST(req) {
         type: 'DAILY_REPORT',
         title: 'New Daily Report',
         message: `${user.name} submitted a daily report: "${title}"`,
-        link: '/reports?box=inbox',
+        link: reportsLink(report.recipient?.role, 'inbox', report.id),
       })
     }
 

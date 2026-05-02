@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { createNotification } from '@/lib/notifications'
+import { reportsLink } from '@/lib/notificationLinks'
 
 const VALID_STATUSES = ['PENDING', 'REVIEWED', 'APPROVED', 'CHANGES_REQUESTED']
 
@@ -74,7 +75,7 @@ export async function PATCH(req, { params }) {
       type: 'DAILY_REPORT',
       title: `Report ${status.replace('_', ' ').toLowerCase()}`,
       message: `${user.name} updated your report "${report.title}" to ${status.replace('_', ' ')}.`,
-      link: '/reports?box=sent',
+      link: reportsLink(updated.user?.role, 'sent', updated.id),
     })
 
     return NextResponse.json({ report: updated })

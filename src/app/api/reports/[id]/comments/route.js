@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { createNotification } from '@/lib/notifications'
+import { reportsLink } from '@/lib/notificationLinks'
 
 async function canAccess(user, report) {
   if (!report) return false
@@ -41,7 +42,14 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: 'Comment body is required' }, { status: 400 })
     }
 
-    const report = await prisma.dailyReport.findUnique({ where: { id }, select: { id: true, userId: true, recipientId: true, title: true } })
+    const report = await prisma.dailyReport.findUnique({
+      where: { id },
+      select: {
+        id: true, userId: true, recipientId: true, title: true,
+        user: { select: { role: true } },
+        recipient: { select: { role: true } },
+      },
+    })
     if (!(await canAccess(user, report))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const comment = await prisma.reportComment.create({
@@ -49,15 +57,21 @@ export async function POST(req, { params }) {
       include: { user: { select: { id: true, name: true, profilePicture: true, role: true } } },
     })
 
-    // Notify the other party (author or recipient)
-    const notifyId = user.id === report.userId ? report.recipientId : report.userId
+    // Notify the other party. If commenter is the report author, the
+    // recipient (reviewer) gets the notification — for them the report
+    // sits in their inbox. Otherwise the author gets notified — for
+    // them the report sits in their sent folder.
+    const commenterIsAuthor = user.id === report.userId
+    const notifyId = commenterIsAuthor ? report.recipientId : report.userId
+    const notifyRole = commenterIsAuthor ? report.recipient?.role : report.user?.role
+    const box = commenterIsAuthor ? 'inbox' : 'sent'
     if (notifyId) {
       await createNotification({
         userId: notifyId,
         type: 'DAILY_REPORT',
         title: 'New comment on report',
         message: `${user.name} commented on "${report.title}"`,
-        link: `/reports`,
+        link: reportsLink(notifyRole, box, report.id),
       })
     }
 
