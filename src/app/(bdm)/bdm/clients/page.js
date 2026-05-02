@@ -165,7 +165,7 @@ export default function BdmClientsPage() {
                 placeholder="Search parties..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
+                className="w-full form-input pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
               />
             </div>
           </div>

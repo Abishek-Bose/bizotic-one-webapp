@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { Users, Mail, Phone, Hash, Shield } from 'lucide-react'
 import { SkeletonCard } from '@/components/Skeleton'
 import Avatar from '@/components/Avatar'
+import PageHeader from '@/components/PageHeader'
 
 const ROLE_LABELS = { team_leader: 'Team Leader', team_member: 'Team Member' }
 
@@ -57,7 +58,7 @@ export default function MemberTeamPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>My Team</h1>
+      <PageHeader breadcrumb={['Home', 'CRM', 'My Team']} title="My Team" />
 
       {/* Team Info */}
       <div className="card p-5">

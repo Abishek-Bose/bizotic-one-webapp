@@ -267,7 +267,7 @@ export default function AdminItemsPage() {
                 placeholder="Search name, code, HSN..."
                 value={itemSearch}
                 onChange={e => setItemSearch(e.target.value)}
-                className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-56"
+                className="form-input pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-56"
               />
             </div>
             <div className="flex items-center gap-3">

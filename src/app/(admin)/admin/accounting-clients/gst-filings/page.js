@@ -198,7 +198,7 @@ export default function AccountingGstFilingsPage() {
         <div className="relative flex-1 min-w-[200px] max-w-md">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
           <input placeholder="Search client, firm, GST no..." value={search} onChange={e => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)]" />
+            className="w-full form-input pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)]" />
         </div>
         <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}
           className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 px-3 text-sm outline-none">

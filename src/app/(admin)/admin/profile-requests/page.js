@@ -5,6 +5,7 @@ import { Check, X } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
+import PageHeader from '@/components/PageHeader'
 
 const ROLE_LABELS = { admin: 'Admin', 'sub-admin': 'Sub-Admin', bdm: 'BDM', team_leader: 'Team Leader', team_member: 'Team Member' }
 
@@ -74,7 +75,7 @@ export default function ProfileRequestsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Profile Requests</h1>
+      <PageHeader breadcrumb={['Home', 'HR', 'Profile Requests']} title="Profile Requests" />
 
       {/* Status Filter */}
       <div className="flex flex-wrap gap-2">

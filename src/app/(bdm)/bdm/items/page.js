@@ -6,6 +6,7 @@ import { SkeletonTable } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import ExcelImportExport from '@/components/ExcelImportExport'
+import PageHeader from '@/components/PageHeader'
 
 const TABS = ['PRODUCTS', 'SERVICES']
 
@@ -89,7 +90,7 @@ export default function BdmItemsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Items</h1>
+      <PageHeader breadcrumb={['Home', 'Finance', 'Items']} title="Items" />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -131,7 +132,7 @@ export default function BdmItemsPage() {
             placeholder="Search name, code, HSN..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-1.5 pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-56"
+            className="form-input pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-56"
           />
         </div>
         <div className="flex items-center gap-3">

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, Calendar, CalendarDays, Flag, Star } from 'lucide-react'
 import Pagination from '@/components/Pagination'
 import StatsCard from '@/components/StatsCard'
+import PageHeader from '@/components/PageHeader'
 
 const TYPE_LABEL = { GAZETTED: 'Gazetted', RESTRICTED: 'Restricted', COMPANY: 'Company', OPTIONAL: 'Optional' }
 const TYPE_BADGE = {
@@ -56,7 +57,7 @@ export default function EmployeeHolidaysPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold text-[var(--foreground)]">Holidays</h1>
+      <PageHeader breadcrumb={['Home', 'HR', 'Holidays']} title="Holidays" count={summary?.total} />
 
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
