@@ -13,6 +13,8 @@ import GstCategoryView, { isGstCategory } from '@/components/gst-category-router
 import PageHeader from '@/components/PageHeader'
 import DateInput from '@/components/DateInput'
 import { uploadTaskFiles, prettyFileSize } from '@/lib/uploadTaskFiles'
+import ResponsiveTable from '@/components/mobile/ResponsiveTable'
+import OverflowMenu from '@/components/mobile/OverflowMenu'
 
 const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
@@ -362,86 +364,80 @@ function AdminTasksPageBody({ categoryParam }) {
         </div>
       )}
 
-      {/* Table */}
-      <div className="overflow-x-auto card min-w-0">
-        <table className="w-full text-sm min-w-[700px]">
-          <thead>
-            <tr className="table-header">
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Client</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Category</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Description</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Assigned By</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Team Leader</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Assigned Date</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Deadline</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Status</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)] whitespace-nowrap">Files</th>
-              <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)] whitespace-nowrap">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tasks.map(t => {
+      {/* Table — uses ResponsiveTable so the same data renders as a real
+          table from md+ and as a stack of cards on mobile. */}
+      <ResponsiveTable
+        rows={tasks}
+        rowKey={t => t.id}
+        minTableWidth={700}
+        columns={[
+          {
+            key: 'client',
+            label: 'Client',
+            primary: true,
+            cell: t => (
+              <span>
+                <span className="font-medium text-[var(--foreground)]">{t.client?.clientName}</span>
+                <span className="ml-1.5 rounded bg-[var(--background)] px-1.5 py-0.5 text-xs font-mono text-[var(--gray-500)]">{t.client?.clientShortCode}</span>
+              </span>
+            ),
+          },
+          { key: 'category', label: 'Category', subtitle: true, cell: t => t.category, className: 'text-[var(--gray-500)]' },
+          {
+            key: 'description', label: 'Description',
+            cell: t => <span className="text-[var(--gray-500)] max-w-[200px] truncate inline-block">{t.description}</span>,
+          },
+          { key: 'assignedBy', label: 'Assigned By', cell: t => t.assignedBy?.name || '—', className: 'text-[var(--gray-500)]' },
+          { key: 'teamLeader', label: 'Team Leader', cell: t => t.teamLeader?.name || '—', className: 'text-[var(--gray-500)]' },
+          {
+            key: 'assignedAt', label: 'Assigned Date',
+            cell: t => t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—',
+            className: 'text-[var(--gray-500)] whitespace-nowrap',
+          },
+          {
+            key: 'deadline', label: 'Deadline',
+            cell: t => {
               const isOverdue = new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
               return (
-                <tr key={t.id} className="table-row">
-                  <td className="px-4 py-3">
-                    <span className="font-medium text-[var(--foreground)]">{t.client?.clientName}</span>
-                    <span className="ml-1.5 rounded bg-[var(--background)] px-1.5 py-0.5 text-xs font-mono text-[var(--gray-500)]">{t.client?.clientShortCode}</span>
-                  </td>
-                  <td className="px-4 py-3 text-[var(--gray-500)]">{t.category}</td>
-                  <td className="px-4 py-3 text-[var(--gray-500)] max-w-[200px] truncate">{t.description}</td>
-                  <td className="px-4 py-3 text-[var(--gray-500)]">{t.assignedBy?.name}</td>
-                  <td className="px-4 py-3 text-[var(--gray-500)]">{t.teamLeader?.name}</td>
-                  <td className="px-4 py-3 text-[var(--gray-500)] whitespace-nowrap">
-                    {t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—'}
-                  </td>
-                  <td className={`px-4 py-3 whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
-                    {new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}
-                    {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`badge ${STATUS_COLORS[t.status] || 'bg-[var(--background)] text-[var(--foreground)] dark:bg-[var(--card-bg)] dark:text-[var(--foreground)]'}`}>
-                      {t.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-[var(--gray-500)]">{t._count?.files || 0}</td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-1">
-                      {t.status !== 'COMPLETED' && (
-                        <button onClick={() => handleEdit(t)} title="Edit" className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
-                          <Pencil size={15} />
-                        </button>
-                      )}
-                      <button onClick={() => handleDelete(t)} title="Delete" className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400">
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                <span className={`whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
+                  {new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}
+                  {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
+                </span>
               )
-            })}
-            {tasks.length === 0 && (
-              <tr>
-                <td colSpan={10} className="px-4">
-                  <EmptyState
-                    inline
-                    icon={ListTodo}
-                    title={filter ? `No ${filter.replace('_', ' ').toLowerCase()} tasks` : 'No tasks yet'}
-                    description={filter
-                      ? 'Try clearing the status filter to see other tasks.'
-                      : 'Create a task to assign work to a team leader, BDM or member.'}
-                    action={!filter && (
-                      <button onClick={() => setShowForm(true)} className="btn btn-primary">
-                        <Plus size={16} /> Create Task
-                      </button>
-                    )}
-                  />
-                </td>
-              </tr>
+            },
+          },
+          {
+            key: 'status', label: 'Status',
+            cell: t => <span className={`badge ${STATUS_COLORS[t.status] || 'bg-[var(--background)] text-[var(--foreground)]'}`}>{t.status}</span>,
+          },
+          { key: 'files', label: 'Files', cell: t => t._count?.files || 0, className: 'text-[var(--gray-500)]' },
+        ]}
+        actions={t => (
+          <OverflowMenu>
+            {t.status !== 'COMPLETED' && (
+              <OverflowMenu.Item icon={Pencil} onClick={() => handleEdit(t)}>Edit</OverflowMenu.Item>
             )}
-          </tbody>
-        </table>
-      </div>
+            <OverflowMenu.Item icon={Trash2} variant="danger" onClick={() => handleDelete(t)}>Delete</OverflowMenu.Item>
+          </OverflowMenu>
+        )}
+        emptyState={(
+          <div className="card">
+            <EmptyState
+              inline
+              icon={ListTodo}
+              title={filter ? `No ${filter.replace('_', ' ').toLowerCase()} tasks` : 'No tasks yet'}
+              description={filter
+                ? 'Try clearing the status filter to see other tasks.'
+                : 'Create a task to assign work to a team leader, BDM or member.'}
+              action={!filter && (
+                <button onClick={() => setShowForm(true)} className="btn btn-primary">
+                  <Plus size={16} /> Create Task
+                </button>
+              )}
+            />
+          </div>
+        )}
+      />
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>

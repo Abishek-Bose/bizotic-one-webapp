@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Plus, Pencil, Upload, Search, ListTodo, Paperclip, X } from 'lucide-react'
 import { uploadTaskFiles, prettyFileSize } from '@/lib/uploadTaskFiles'
+import ResponsiveTable from '@/components/mobile/ResponsiveTable'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
@@ -346,117 +347,115 @@ function BdmTasksPageBody({ categoryParam }) {
         </div>
       )}
 
-      {/* Table */}
-      <div className="overflow-x-auto card">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="table-header">
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Client</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Category</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Team Leader</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Assigned Date</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Deadline</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Status</th>
-              <th className="px-4 py-3 text-left font-semibold text-[var(--gray-500)]">Files</th>
-              <th className="px-4 py-3 text-right font-semibold text-[var(--gray-500)]">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tasks.map(t => {
+      <ResponsiveTable
+        rows={tasks}
+        rowKey={t => t.id}
+        columns={[
+          {
+            key: 'client',
+            label: 'Client',
+            primary: true,
+            cell: t => (
+              <span>
+                <span className="font-medium text-[var(--foreground)]">{t.client?.clientName}</span>
+                <span className="ml-1.5 rounded bg-[var(--background)] px-1.5 py-0.5 text-xs font-mono text-[var(--gray-500)]">{t.client?.clientShortCode}</span>
+              </span>
+            ),
+          },
+          { key: 'category', label: 'Category', subtitle: true, cell: t => t.category, className: 'text-[var(--gray-500)]' },
+          { key: 'teamLeader', label: 'Team Leader', cell: t => t.teamLeader?.name || '—', className: 'text-[var(--gray-500)]' },
+          {
+            key: 'assignedAt', label: 'Assigned Date',
+            cell: t => t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—',
+            className: 'text-[var(--gray-500)] whitespace-nowrap',
+          },
+          {
+            key: 'deadline', label: 'Deadline',
+            cell: t => {
               const isOverdue = new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
               return (
-                <tr key={t.id} className="table-row">
-                  <td className="px-4 py-3">
-                    <span className="font-medium text-[var(--foreground)]">{t.client?.clientName}</span>
-                    <span className="ml-1.5 rounded bg-[var(--background)] px-1.5 py-0.5 text-xs font-mono text-[var(--gray-500)]">{t.client?.clientShortCode}</span>
-                  </td>
-                  <td className="px-4 py-3 text-[var(--gray-500)]">{t.category}</td>
-                  <td className="px-4 py-3 text-[var(--gray-500)]">{t.teamLeader?.name}</td>
-                  <td className="px-4 py-3 text-[var(--gray-500)] whitespace-nowrap">
-                    {t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—'}
-                  </td>
-                  <td className={`px-4 py-3 whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
-                    {new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}
-                    {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`badge ${STATUS_COLORS[t.status]}`}>
-                      {t.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-[var(--gray-500)]">{t._count?.files || 0}</td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex flex-wrap justify-end items-center gap-1">
-                      {/* Status-change buttons only when the current BDM is the
-                          assignee of this task (someone else delegated work to me). */}
-                      {currentUser?.id === t.teamLeaderId && (ALLOWED_TRANSITIONS[t.status] || []).map(status => (
-                        <button
-                          key={status}
-                          onClick={() => handleStatusChange(t.id, status)}
-                          disabled={updating === t.id}
-                          className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
-                            status === 'COMPLETED'
-                              ? 'bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-900 dark:text-green-300 dark:hover:bg-green-800'
-                              : status === 'PROCESSING'
-                              ? 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100 dark:bg-yellow-900 dark:text-yellow-300 dark:hover:bg-yellow-800'
-                              : status === 'ON_HOLD'
-                              ? 'bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-900 dark:text-orange-300 dark:hover:bg-orange-800'
-                              : 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900 dark:text-red-300 dark:hover:bg-red-800'
-                          }`}
-                        >
-                          {status === 'PROCESSING' && t.status === 'ASSIGNED' ? 'Start' : status.replace('_', ' ')}
-                        </button>
-                      ))}
-                      {t.status === 'ASSIGNED' && currentUser?.id === t.assignedById && (
-                        <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
-                          <Pencil size={15} />
-                        </button>
-                      )}
-                      <button
-                        onClick={() => setUploadTaskId(uploadTaskId === t.id ? null : t.id)}
-                        className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
-                      >
-                        <Upload size={15} />
-                      </button>
-                    </div>
-                    {uploadTaskId === t.id && (
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <input
-                          type="file"
-                          onChange={e => setUploadFile(e.target.files[0])}
-                          className="text-xs text-[var(--foreground)] file:mr-2 file:rounded-md file:border-0 file:bg-[var(--background)] file:px-2 file:py-1 file:text-xs file:font-medium file:text-[var(--foreground)] dark:file:bg-zinc-700 dark:file:text-zinc-300"
-                        />
-                        <button
-                          onClick={() => handleFileUpload(t.id)}
-                          disabled={!uploadFile || uploading}
-                          className="rounded bg-[var(--foreground)] px-2 py-1 text-xs text-white hover:opacity-90 dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
-                        >
-                          {uploading ? 'Uploading...' : 'Upload'}
-                        </button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
+                <span className={`whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
+                  {new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}
+                  {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
+                </span>
               )
-            })}
-            {tasks.length === 0 && (
-              <tr>
-                <td colSpan={8} className="px-4">
-                  <EmptyState
-                    inline
-                    icon={ListTodo}
-                    title={filter ? `No ${filter.replace('_', ' ').toLowerCase()} tasks` : 'No tasks yet'}
-                    description={filter
-                      ? 'Try clearing the status filter to see other tasks.'
-                      : 'Create a task to delegate work or track deliverables for a client.'}
-                    action={!filter && (
-                      <button onClick={() => setShowForm(true)} className="btn btn-primary">
-                        <Plus size={16} /> Assign Task
-                      </button>
-                    )}
-                  />
-                </td>
-              </tr>
+            },
+          },
+          {
+            key: 'status', label: 'Status',
+            cell: t => <span className={`badge ${STATUS_COLORS[t.status]}`}>{t.status}</span>,
+          },
+          { key: 'files', label: 'Files', cell: t => t._count?.files || 0, className: 'text-[var(--gray-500)]' },
+        ]}
+        actions={t => (
+          <>
+            <div className="flex flex-wrap justify-end items-center gap-1">
+              {currentUser?.id === t.teamLeaderId && (ALLOWED_TRANSITIONS[t.status] || []).map(status => (
+                <button
+                  key={status}
+                  onClick={() => handleStatusChange(t.id, status)}
+                  disabled={updating === t.id}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
+                    status === 'COMPLETED'
+                      ? 'bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-900 dark:text-green-300 dark:hover:bg-green-800'
+                      : status === 'PROCESSING'
+                      ? 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100 dark:bg-yellow-900 dark:text-yellow-300 dark:hover:bg-yellow-800'
+                      : status === 'ON_HOLD'
+                      ? 'bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-900 dark:text-orange-300 dark:hover:bg-orange-800'
+                      : 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900 dark:text-red-300 dark:hover:bg-red-800'
+                  }`}
+                >
+                  {status === 'PROCESSING' && t.status === 'ASSIGNED' ? 'Start' : status.replace('_', ' ')}
+                </button>
+              ))}
+              {t.status === 'ASSIGNED' && currentUser?.id === t.assignedById && (
+                <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
+                  <Pencil size={15} />
+                </button>
+              )}
+              <button
+                onClick={() => setUploadTaskId(uploadTaskId === t.id ? null : t.id)}
+                className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
+              >
+                <Upload size={15} />
+              </button>
+            </div>
+            {uploadTaskId === t.id && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 w-full justify-end">
+                <input
+                  type="file"
+                  onChange={e => setUploadFile(e.target.files[0])}
+                  className="text-xs text-[var(--foreground)] file:mr-2 file:rounded-md file:border-0 file:bg-[var(--background)] file:px-2 file:py-1 file:text-xs file:font-medium file:text-[var(--foreground)] dark:file:bg-zinc-700 dark:file:text-zinc-300"
+                />
+                <button
+                  onClick={() => handleFileUpload(t.id)}
+                  disabled={!uploadFile || uploading}
+                  className="rounded bg-[var(--foreground)] px-2 py-1 text-xs text-white hover:opacity-90 dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
+                >
+                  {uploading ? 'Uploading...' : 'Upload'}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        emptyState={(
+          <div className="card">
+            <EmptyState
+              inline
+              icon={ListTodo}
+              title={filter ? `No ${filter.replace('_', ' ').toLowerCase()} tasks` : 'No tasks yet'}
+              description={filter
+                ? 'Try clearing the status filter to see other tasks.'
+                : 'Create a task to delegate work or track deliverables for a client.'}
+              action={!filter && (
+                <button onClick={() => setShowForm(true)} className="btn btn-primary">
+                  <Plus size={16} /> Assign Task
+                </button>
+              )}
+            />
+          </div>
+        )}
+      />
             )}
           </tbody>
         </table>

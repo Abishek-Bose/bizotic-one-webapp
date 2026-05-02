@@ -4,15 +4,18 @@
 // `md` breakpoint where a real <table> requires horizontal scrolling.
 //
 // Layout:
-//   Title (primary, bold)         [actions]
+//   Title (primary, bold)
 //   Subtitle (gray)
 //   ─────────────────
 //   Label: Value
 //   Label: Value
+//   ─────────────────
+//   [actions...]      ← full-width footer
 //
-// Title / subtitle are sticky to the top so the most-important field is
-// always visible at a glance. `fields` is the long list under the rule.
-// `actions` is a slot — typically an OverflowMenu — pinned top-right.
+// Title / subtitle stick to the top so the most-important field is always
+// visible at a glance. `fields` is the long list. `actions` lives at the
+// bottom as a full-width footer so multi-button rows (status transitions,
+// edit, upload) don't cramp into a top-right corner.
 //
 // Tap-to-open: pass `onClick` to make the whole card tappable; actions
 // inside the slot stop propagation so they don't fire onClick by mistake.
@@ -36,8 +39,8 @@ export default function MobileTableCard({
       onMouseEnter={clickable ? e => (e.currentTarget.style.background = 'var(--background)') : undefined}
       onMouseLeave={clickable ? e => (e.currentTarget.style.background = '') : undefined}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+      {(title || subtitle) && (
+        <div className="min-w-0">
           {title && (
             <div className="text-sm font-semibold truncate" style={{ color: 'var(--foreground)' }}>
               {title}
@@ -49,15 +52,13 @@ export default function MobileTableCard({
             </div>
           )}
         </div>
-        {actions && (
-          <div onClick={e => e.stopPropagation()} className="flex-shrink-0">
-            {actions}
-          </div>
-        )}
-      </div>
+      )}
 
       {fields.length > 0 && (
-        <dl className="mt-3 pt-3 space-y-1.5" style={{ borderTop: '1px solid var(--card-border)' }}>
+        <dl
+          className="mt-3 pt-3 space-y-1.5"
+          style={{ borderTop: (title || subtitle) ? '1px solid var(--card-border)' : 'none' }}
+        >
           {fields.map((f, i) => (
             <div key={i} className="flex items-baseline justify-between gap-3 text-xs">
               <dt className="flex-shrink-0" style={{ color: 'var(--gray-500)' }}>{f.label}</dt>
@@ -67,6 +68,16 @@ export default function MobileTableCard({
             </div>
           ))}
         </dl>
+      )}
+
+      {actions && (
+        <div
+          onClick={e => e.stopPropagation()}
+          className="mt-3 pt-3 flex flex-wrap items-center gap-2 justify-end"
+          style={{ borderTop: '1px solid var(--card-border)' }}
+        >
+          {actions}
+        </div>
       )}
     </div>
   )

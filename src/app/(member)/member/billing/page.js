@@ -10,6 +10,7 @@ import StatusBadge from '@/components/billing/StatusBadge'
 import InvoiceSummaryCard from '@/components/billing/InvoiceSummaryCard'
 import DateInput from '@/components/DateInput'
 import PageHeader from '@/components/PageHeader'
+import ResponsiveTable from '@/components/mobile/ResponsiveTable'
 
 const DOC_TYPE_LABELS = {
   SALE_INVOICE: 'Sale Invoice', ESTIMATE: 'Estimate', PROFORMA: 'Proforma',
@@ -108,36 +109,49 @@ export default function MemberBillingPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto card">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="table-header">
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Date</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Invoice No</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Party Name</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Payment</th>
-              <th className="px-4 py-3 text-left font-medium text-[var(--gray-500)] whitespace-nowrap">Status</th>
-              <th className="px-4 py-3 text-right font-medium text-[var(--gray-500)] whitespace-nowrap">Amount</th>
-              <th className="px-4 py-3 text-right font-medium text-[var(--gray-500)] whitespace-nowrap">Due Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.length === 0 ? (
-              <tr><td colSpan={7} className="px-4 py-12 text-center text-[var(--gray-500)]"><FileText size={32} className="mx-auto mb-2" /><p>No invoices found</p></td></tr>
-            ) : invoices.map(inv => (
-              <tr key={inv.id} className="table-row hover:bg-[var(--primary-light)]/30 transition-colors">
-                <td className="px-4 py-3 text-[var(--gray-500)]">{inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—'}</td>
-                <td className="px-4 py-3 font-mono text-xs font-medium text-[var(--foreground)]">{inv.invoiceNumber}</td>
-                <td className="px-4 py-3 font-medium text-[var(--foreground)]">{inv.client?.clientName || '—'}</td>
-                <td className="px-4 py-3 text-[var(--gray-500)] capitalize text-xs">{inv.paymentMode || '—'}</td>
-                <td className="px-4 py-3"><StatusBadge status={inv.status} /></td>
-                <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">₹{(inv.grandTotal || 0).toLocaleString()}</td>
-                <td className={`px-4 py-3 text-right font-medium ${(inv.dueAmount ?? inv.grandTotal) > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>₹{(inv.dueAmount ?? inv.grandTotal ?? 0).toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ResponsiveTable
+        rows={invoices}
+        rowKey={inv => inv.id}
+        columns={[
+          {
+            key: 'partyName', label: 'Party Name', primary: true,
+            cell: inv => <span className="font-medium text-[var(--foreground)]">{inv.client?.clientName || '—'}</span>,
+          },
+          {
+            key: 'invoiceNumber', label: 'Invoice No', subtitle: true,
+            cell: inv => <span className="font-mono text-xs font-medium text-[var(--foreground)]">{inv.invoiceNumber}</span>,
+          },
+          {
+            key: 'invoiceDate', label: 'Date',
+            cell: inv => inv.invoiceDate ? new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—',
+            className: 'text-[var(--gray-500)]',
+          },
+          {
+            key: 'paymentMode', label: 'Payment',
+            cell: inv => inv.paymentMode || '—',
+            className: 'text-[var(--gray-500)] capitalize text-xs',
+          },
+          { key: 'status', label: 'Status', cell: inv => <StatusBadge status={inv.status} /> },
+          {
+            key: 'amount', label: 'Amount', align: 'right',
+            cell: inv => <span className="font-medium text-[var(--foreground)]">₹{(inv.grandTotal || 0).toLocaleString()}</span>,
+          },
+          {
+            key: 'dueAmount', label: 'Due Amount', align: 'right',
+            cell: inv => (
+              <span className={`font-medium ${(inv.dueAmount ?? inv.grandTotal) > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
+                ₹{(inv.dueAmount ?? inv.grandTotal ?? 0).toLocaleString()}
+              </span>
+            ),
+          },
+        ]}
+        emptyState={(
+          <div className="card px-4 py-12 text-center text-[var(--gray-500)]">
+            <FileText size={32} className="mx-auto mb-2" />
+            <p>No invoices found</p>
+          </div>
+        )}
+      />
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
