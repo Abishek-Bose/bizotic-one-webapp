@@ -114,6 +114,13 @@ export default function NotificationBell() {
     if (wasUnread) setUnreadCount(prev => Math.max(0, prev - 1))
   }
 
+  async function markAllAsRead() {
+    if (unreadCount === 0) return
+    await fetch('/api/notifications/read-all', { method: 'PUT' })
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
+    setUnreadCount(0)
+  }
+
   function handleNotificationClick(notification) {
     if (!notification.isRead) markAsRead(notification.id)
     if (notification.link) {
@@ -191,12 +198,21 @@ export default function NotificationBell() {
         >
           {/* Header */}
           <div
-            className="px-5 py-4"
+            className="flex items-center justify-between gap-3 px-5 py-4"
             style={{ borderBottom: '1px solid var(--border-color)' }}
           >
             <h3 className="text-base font-semibold" style={{ color: 'var(--heading-color)' }}>
               Notifications
             </h3>
+            {unreadCount > 0 && (
+              <button
+                onClick={markAllAsRead}
+                className="text-xs font-medium hover:underline"
+                style={{ color: 'var(--primary)' }}
+              >
+                Mark all as read
+              </button>
+            )}
           </div>
 
           {/* Notification List */}
