@@ -5,14 +5,26 @@ import { FileText, Plus } from 'lucide-react'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import Link from 'next/link'
 import Pagination from '@/components/Pagination'
+import ExportButton from '@/components/ExportButton'
 import StatusBadge from '@/components/billing/StatusBadge'
 import InvoiceSummaryCard from '@/components/billing/InvoiceSummaryCard'
 import DateInput from '@/components/DateInput'
+import PageHeader from '@/components/PageHeader'
 
 const DOC_TYPE_LABELS = {
   SALE_INVOICE: 'Sale Invoice', ESTIMATE: 'Estimate', PROFORMA: 'Proforma',
   CREDIT_NOTE: 'Credit Note', DELIVERY_CHALLAN: 'Delivery Challan', SALE_ORDER: 'Sale Order',
 }
+
+const EXPORT_COLUMNS = [
+  { label: 'Date', accessor: i => i.invoiceDate ? new Date(i.invoiceDate).toLocaleDateString('en-IN') : '' },
+  { label: 'Invoice No', accessor: i => i.invoiceNumber },
+  { label: 'Party Name', accessor: i => i.client?.clientName || '' },
+  { label: 'Type', accessor: i => DOC_TYPE_LABELS[i.documentType] || i.documentType },
+  { label: 'Status', accessor: i => i.status },
+  { label: 'Amount', accessor: i => i.grandTotal },
+  { label: 'Due Amount', accessor: i => i.dueAmount ?? i.grandTotal },
+]
 
 export default function LeaderBillingPage() {
   const [invoices, setInvoices] = useState([])
@@ -60,7 +72,7 @@ export default function LeaderBillingPage() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Billing</h1>
+        <PageHeader breadcrumb={['Home', 'Finance', 'Billing']} title="Billing" />
         <SkeletonCard />
         <SkeletonTable rows={5} cols={6} />
       </div>
@@ -69,15 +81,15 @@ export default function LeaderBillingPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h1 className="text-xl font-bold"  style={{ color: 'var(--foreground)' }}>Billing</h1>
+      <PageHeader breadcrumb={['Home', 'Finance', 'Billing']} title="Billing" count={invoices.length}>
+        <ExportButton columns={EXPORT_COLUMNS} rows={invoices} filename="my-invoices" title="My Invoices" />
         <Link
           href="/leader/billing/new"
           className="flex items-center gap-2 btn btn-primary"
         >
           <Plus size={16} /> New Invoice
         </Link>
-      </div>
+      </PageHeader>
 
       <InvoiceSummaryCard total={totalAmount} received={receivedAmount} balance={balanceAmount} overdue={overdueAmount} />
 
