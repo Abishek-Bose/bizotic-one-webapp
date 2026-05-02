@@ -4,13 +4,17 @@ import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 
 // POST /api/wfh-requests/grant-all
-// Body: { startDate, endDate, reason? }
-// Creates one APPROVED WfhRequest per active user for the given range. Skips
+// Body: { startDate, endDate, reason?, userIds? }
+// Creates one APPROVED WfhRequest per target user for the given range. Skips
 // any user who already has an APPROVED or PENDING request whose dates overlap
 // the requested window.
 //
-// Use case: declaring an office-wide work-from-home day (office closure,
-// monsoon, power outage, etc.) without each employee filing a request.
+// Targeting:
+//  - If userIds is omitted or empty, all active employees are targeted
+//    (office-wide WFH day — closure, monsoon, power outage, etc.)
+//  - If userIds is a non-empty array, only those active employees are
+//    targeted. Lets admin grant WFH to a single person or any subset
+//    without each employee having to file the request themselves.
 export async function POST(req) {
   try {
     const user = await getAuthUser()
@@ -18,7 +22,7 @@ export async function POST(req) {
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json().catch(() => ({}))
-    const { startDate, endDate } = body
+    const { startDate, endDate, userIds } = body
     if (!startDate || !endDate) {
       return NextResponse.json({ error: 'startDate and endDate are required' }, { status: 400 })
     }
@@ -32,14 +36,19 @@ export async function POST(req) {
     }
     const reason = (body.reason && String(body.reason).trim()) || 'Office-wide WFH'
 
-    // All active, non-deleted employees (excluding admin's own row would surprise
-    // admins who also work from home — leave them in).
+    const targetIds = Array.isArray(userIds) ? userIds.filter(id => typeof id === 'string' && id) : []
+    const userWhere = { isActive: true, isDeleted: false }
+    if (targetIds.length > 0) userWhere.id = { in: targetIds }
+
     const users = await prisma.user.findMany({
-      where: { isActive: true, isDeleted: false },
+      where: userWhere,
       select: { id: true, name: true, employeeId: true },
     })
     if (users.length === 0) {
-      return NextResponse.json({ error: 'No active users found' }, { status: 400 })
+      return NextResponse.json(
+        { error: targetIds.length > 0 ? 'None of the selected users are active' : 'No active users found' },
+        { status: 400 },
+      )
     }
 
     // Find existing PENDING/APPROVED requests that overlap [start, end] for any

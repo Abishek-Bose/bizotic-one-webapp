@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, CheckCircle2, XCircle, Ban, Users, X } from 'lucide-react'
+import { Plus, CheckCircle2, XCircle, Ban, Users, X, Search } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import WfhRequestApplyModal from './WfhRequestApplyModal'
@@ -43,6 +43,9 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
   const [grantEnd, setGrantEnd] = useState('')
   const [grantReason, setGrantReason] = useState('')
   const [grantLoading, setGrantLoading] = useState(false)
+  const [grantUsers, setGrantUsers] = useState([])
+  const [grantSelected, setGrantSelected] = useState(() => new Set())
+  const [grantSearch, setGrantSearch] = useState('')
   const toast = useToast()
 
   const isAdmin = mode === 'admin'
@@ -85,14 +88,26 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
     setDecisionNote('')
   }
 
-  function openGrantAll() {
+  async function openGrantAll() {
     // Default to today → today (single office-wide WFH day) so a quick grant
     // is one click + Submit.
     const today = new Date().toISOString().slice(0, 10)
     setGrantStart(today)
     setGrantEnd(today)
     setGrantReason('')
+    setGrantSearch('')
     setShowGrantAll(true)
+    try {
+      const res = await fetch('/api/users?limit=500&active=true')
+      const data = await res.json()
+      const list = data.users || []
+      setGrantUsers(list)
+      // Default selection = everyone (preserves the existing "grant to all"
+      // ergonomics with one click + submit).
+      setGrantSelected(new Set(list.map(u => u.id)))
+    } catch {
+      toast.error('Failed to load employee list')
+    }
   }
 
   async function submitGrantAll(e) {
@@ -101,6 +116,11 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
     if (new Date(grantEnd) < new Date(grantStart)) {
       toast.error('End date cannot be before start date'); return
     }
+    if (grantSelected.size === 0) { toast.error('Pick at least one employee'); return }
+    // If all loaded users are selected, omit userIds — server treats it as
+    // "grant to everyone" which also sweeps in any user the client list
+    // missed (paginated edge cases).
+    const allSelected = grantUsers.length > 0 && grantSelected.size === grantUsers.length
     setGrantLoading(true)
     try {
       const res = await fetch('/api/wfh-requests/grant-all', {
@@ -110,6 +130,7 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
           startDate: grantStart,
           endDate: grantEnd,
           reason: grantReason || undefined,
+          userIds: allSelected ? undefined : Array.from(grantSelected),
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -158,9 +179,9 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
           <button
             onClick={openGrantAll}
             className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
-            title="Create approved WFH entries for every active employee"
+            title="Create approved WFH entries for selected employees (all by default)"
           >
-            <Users size={15} /> Grant WFH to All
+            <Users size={15} /> Grant WFH
           </button>
         )}
         {!isAdmin && (
@@ -311,18 +332,18 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
 
       {showGrantAll && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <form onSubmit={submitGrantAll} className="card w-full max-w-md">
+          <form onSubmit={submitGrantAll} className="card w-full max-w-lg max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-3">
               <h2 className="text-base font-bold text-[var(--foreground)] flex items-center gap-2">
-                <Users size={16} /> Grant WFH to All Employees
+                <Users size={16} /> Grant WFH
               </h2>
               <button type="button" onClick={() => setShowGrantAll(false)} className="rounded p-1 text-[var(--gray-500)] hover:bg-[var(--background)]">
                 <X size={18} />
               </button>
             </div>
-            <div className="space-y-4 p-5">
+            <div className="space-y-4 p-5 overflow-y-auto">
               <p className="text-xs text-[var(--gray-500)]">
-                Creates an <strong className="text-[var(--foreground)]">APPROVED</strong> WFH entry for every active employee
+                Creates an <strong className="text-[var(--foreground)]">APPROVED</strong> WFH entry for the selected employees
                 in the date range below. Anyone who already has a pending or approved
                 request that overlaps will be skipped.
               </p>
@@ -357,6 +378,86 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
                 />
                 <p className="mt-1 text-[11px] text-[var(--gray-500)]">Default: &ldquo;Office-wide WFH&rdquo;</p>
               </div>
+
+              {/* Employee selection */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="text-xs font-medium text-[var(--gray-500)]">
+                    Employees ({grantSelected.size}/{grantUsers.length} selected)
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setGrantSelected(new Set(grantUsers.map(u => u.id)))}
+                      className="text-xs font-medium text-[var(--primary)] hover:underline"
+                    >
+                      Select all
+                    </button>
+                    <span className="text-[var(--gray-300)]">|</span>
+                    <button
+                      type="button"
+                      onClick={() => setGrantSelected(new Set())}
+                      className="text-xs font-medium text-[var(--gray-500)] hover:underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <div className="relative mb-2">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
+                  <input
+                    type="text"
+                    value={grantSearch}
+                    onChange={e => setGrantSearch(e.target.value)}
+                    placeholder="Search by name, email, or employee ID…"
+                    className="form-input w-full pl-9"
+                  />
+                </div>
+                <div className="max-h-64 overflow-y-auto rounded-lg border border-[var(--card-border)]">
+                  {grantUsers.length === 0 ? (
+                    <p className="p-4 text-center text-xs text-[var(--gray-500)]">Loading employees…</p>
+                  ) : (
+                    grantUsers
+                      .filter(u => {
+                        const q = grantSearch.trim().toLowerCase()
+                        if (!q) return true
+                        return (
+                          (u.name || '').toLowerCase().includes(q) ||
+                          (u.email || '').toLowerCase().includes(q) ||
+                          (u.employeeId || '').toLowerCase().includes(q)
+                        )
+                      })
+                      .map(u => {
+                        const checked = grantSelected.has(u.id)
+                        return (
+                          <label
+                            key={u.id}
+                            className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-[var(--background)] border-b border-[var(--card-border)] last:border-b-0"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => {
+                                setGrantSelected(prev => {
+                                  const next = new Set(prev)
+                                  if (next.has(u.id)) next.delete(u.id); else next.add(u.id)
+                                  return next
+                                })
+                              }}
+                              className="rounded"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm text-[var(--foreground)] truncate">{u.name}</p>
+                              <p className="text-[11px] text-[var(--gray-500)] truncate">
+                                {u.employeeId ? `${u.employeeId} · ` : ''}{u.role?.replace('_', ' ')}
+                              </p>
+                            </div>
+                          </label>
+                        )
+                      })
+                  )}
+                </div>
+              </div>
             </div>
             <div className="flex justify-end gap-2 border-t border-[var(--card-border)] p-4">
               <button
@@ -368,10 +469,14 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
               </button>
               <button
                 type="submit"
-                disabled={grantLoading}
+                disabled={grantLoading || grantSelected.size === 0}
                 className="btn btn-primary disabled:opacity-50"
               >
-                {grantLoading ? 'Granting…' : 'Grant WFH to All'}
+                {grantLoading
+                  ? 'Granting…'
+                  : grantSelected.size === grantUsers.length && grantUsers.length > 0
+                    ? `Grant WFH to All (${grantUsers.length})`
+                    : `Grant WFH (${grantSelected.size})`}
               </button>
             </div>
           </form>
