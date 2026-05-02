@@ -456,10 +456,6 @@ function BdmTasksPageBody({ categoryParam }) {
           </div>
         )}
       />
-            )}
-          </tbody>
-        </table>
-      </div>
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
