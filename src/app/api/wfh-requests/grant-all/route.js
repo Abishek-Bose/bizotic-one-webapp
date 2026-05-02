@@ -4,17 +4,22 @@ import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 
 // POST /api/wfh-requests/grant-all
-// Body: { startDate, endDate, reason?, userIds? }
-// Creates one APPROVED WfhRequest per target user for the given range. Skips
-// any user who already has an APPROVED or PENDING request whose dates overlap
-// the requested window.
+// Body: { startDate, endDate, reason?, userIds?, replaceConflicts? }
+// Creates one APPROVED WfhRequest per target user for the given range.
 //
 // Targeting:
 //  - If userIds is omitted or empty, all active employees are targeted
 //    (office-wide WFH day — closure, monsoon, power outage, etc.)
 //  - If userIds is a non-empty array, only those active employees are
-//    targeted. Lets admin grant WFH to a single person or any subset
-//    without each employee having to file the request themselves.
+//    targeted.
+//
+// Conflict handling (PENDING/APPROVED rows whose dates overlap [start, end]):
+//  - replaceConflicts=false (default): user is skipped, existing row kept.
+//    Returned in the `skipped` count.
+//  - replaceConflicts=true: existing overlapping rows for that user are
+//    soft-cancelled (status=CANCELLED, reviewNotes='Replaced by new
+//    WFH grant', reviewedById=admin) and the new row is then created.
+//    Returned in the `replaced` count.
 export async function POST(req) {
   try {
     const user = await getAuthUser()
@@ -22,7 +27,7 @@ export async function POST(req) {
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json().catch(() => ({}))
-    const { startDate, endDate, userIds } = body
+    const { startDate, endDate, userIds, replaceConflicts } = body
     if (!startDate || !endDate) {
       return NextResponse.json({ error: 'startDate and endDate are required' }, { status: 400 })
     }
@@ -60,16 +65,35 @@ export async function POST(req) {
         startDate: { lte: end },
         endDate: { gte: start },
       },
-      select: { userId: true, status: true },
+      select: { id: true, userId: true, status: true },
     })
-    const skipIds = new Set(conflicts.map(c => c.userId))
+    const conflictUserIds = new Set(conflicts.map(c => c.userId))
 
+    let replacedCount = 0
+    if (replaceConflicts && conflicts.length > 0) {
+      // Soft-cancel every overlapping row so the new grant can land. Keep
+      // an audit trail (CANCELLED + reviewNotes) instead of deleting.
+      const cancelResult = await prisma.wfhRequest.updateMany({
+        where: { id: { in: conflicts.map(c => c.id) } },
+        data: {
+          status: 'CANCELLED',
+          reviewedById: user.id,
+          reviewedAt: new Date(),
+          reviewNotes: 'Replaced by new WFH grant',
+        },
+      })
+      replacedCount = cancelResult.count
+    }
+
+    // After replacement, only users who STILL have a conflict get skipped.
+    const skipIds = replaceConflicts ? new Set() : conflictUserIds
     const toCreate = users.filter(u => !skipIds.has(u.id))
+
     if (toCreate.length === 0) {
       return NextResponse.json({
         created: 0,
+        replaced: replacedCount,
         skipped: users.length,
-        skippedDetails: conflicts,
         reason: 'all users already have an overlapping request',
       })
     }
@@ -90,6 +114,7 @@ export async function POST(req) {
 
     return NextResponse.json({
       created: result.count,
+      replaced: replacedCount,
       skipped: users.length - toCreate.length,
       reason,
       startDate: start.toISOString(),

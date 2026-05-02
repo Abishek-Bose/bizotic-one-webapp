@@ -46,6 +46,7 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
   const [grantUsers, setGrantUsers] = useState([])
   const [grantSelected, setGrantSelected] = useState(() => new Set())
   const [grantSearch, setGrantSearch] = useState('')
+  const [grantReplace, setGrantReplace] = useState(false)
   const toast = useToast()
 
   const isAdmin = mode === 'admin'
@@ -125,6 +126,7 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
     setGrantEnd(today)
     setGrantReason('')
     setGrantSearch('')
+    setGrantReplace(false)
     setShowGrantAll(true)
     try {
       const res = await fetch('/api/users?limit=500&active=true')
@@ -160,6 +162,7 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
           endDate: grantEnd,
           reason: grantReason || undefined,
           userIds: allSelected ? undefined : Array.from(grantSelected),
+          replaceConflicts: grantReplace,
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -168,12 +171,12 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
         return
       }
       const created = data.created || 0
+      const replaced = data.replaced || 0
       const skipped = data.skipped || 0
-      toast.success(
-        skipped > 0
-          ? `Created ${created} WFH ${created === 1 ? 'entry' : 'entries'}, skipped ${skipped} (already had requests)`
-          : `Created ${created} WFH ${created === 1 ? 'entry' : 'entries'} for everyone`
-      )
+      const parts = [`Created ${created} WFH ${created === 1 ? 'entry' : 'entries'}`]
+      if (replaced > 0) parts.push(`replaced ${replaced} existing`)
+      if (skipped > 0) parts.push(`skipped ${skipped} (already had requests)`)
+      toast.success(parts.join(', '))
       setShowGrantAll(false)
       fetchRequests()
     } catch {
@@ -432,6 +435,22 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
                 />
                 <p className="mt-1 text-[11px] text-[var(--gray-500)]">Default: &ldquo;Office-wide WFH&rdquo;</p>
               </div>
+
+              <label className="flex items-start gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--background)] p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={grantReplace}
+                  onChange={e => setGrantReplace(e.target.checked)}
+                  className="mt-0.5 rounded"
+                />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-[var(--foreground)]">Replace existing overlapping WFH</p>
+                  <p className="text-[11px] text-[var(--gray-500)] mt-0.5">
+                    When off, employees with a pending or approved WFH that overlaps these dates are skipped (their existing entry stays).
+                    When on, those overlapping entries are cancelled (audit kept) and the new grant is created instead.
+                  </p>
+                </div>
+              </label>
 
               {/* Employee selection */}
               <div>
