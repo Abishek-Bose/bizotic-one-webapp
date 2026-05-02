@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { getUserPermissions } from '@/lib/rbac'
+import { signToken } from '@/lib/jwt'
 
 export async function GET() {
   try {
@@ -37,7 +38,33 @@ export async function GET() {
       // ProfileRequest table may not exist yet
     }
 
-    return NextResponse.json({ user: { ...user, permissions }, pendingRequest: pendingRequest || null })
+    const response = NextResponse.json({ user: { ...user, permissions }, pendingRequest: pendingRequest || null })
+
+    // If the DB role has drifted from the JWT role (admin promoted/demoted
+    // the user without forcing a re-login), refresh the cookie so the proxy
+    // and other JWT-only checks pick up the new role on the next request.
+    // Same goes for the cached name/email — keeps the JWT in sync with
+    // whatever the user just sees in the dropdown.
+    if (
+      user.role !== decoded.role ||
+      user.name !== decoded.name ||
+      user.email !== decoded.email
+    ) {
+      const fresh = signToken({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      })
+      response.cookies.set('token', fresh, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 24 * 7,
+      })
+    }
+
+    return response
   } catch (err) {
     console.error('[/api/auth/me] Error:', err?.message || err)
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
