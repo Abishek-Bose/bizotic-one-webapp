@@ -284,7 +284,7 @@ function LeaderTasksPageBody({ categoryParam }) {
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className="font-medium text-[var(--foreground)]">{t.client?.clientName}</span>
                     <span className="rounded bg-[var(--background)] px-1.5 py-0.5 text-xs font-mono text-[var(--gray-500)]">{t.client?.clientShortCode}</span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[t.status]}`}>{t.status}</span>
+                    <span className={`badge ${STATUS_COLORS[t.status]}`}>{t.status}</span>
                   </div>
                   <p className="text-sm text-[var(--foreground)]"><span className="font-medium">{t.category}</span> — {t.description}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--gray-500)]">

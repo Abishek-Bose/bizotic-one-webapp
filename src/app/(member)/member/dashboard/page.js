@@ -189,7 +189,7 @@ export default function MemberDashboard() {
                         {isOverdue && <span className="ml-1 text-red-600 dark:text-red-400 font-medium">(overdue)</span>}
                       </p>
                     </div>
-                    <span className={`ml-3 shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[t.status]}`}>
+                    <span className={`ml-3 shrink-0 badge ${STATUS_COLORS[t.status]}`}>
                       {t.status}
                     </span>
                   </div>

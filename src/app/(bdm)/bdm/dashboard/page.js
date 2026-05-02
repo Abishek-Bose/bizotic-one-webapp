@@ -259,7 +259,7 @@ export default function BdmDashboard() {
                       Leader: {t.teamLeader?.name} · Due {new Date(t.deadline).toLocaleDateString()}
                     </p>
                   </div>
-                  <span className={`ml-3 shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[t.status]}`}>
+                  <span className={`ml-3 shrink-0 badge ${STATUS_COLORS[t.status]}`}>
                     {t.status}
                   </span>
                 </div>

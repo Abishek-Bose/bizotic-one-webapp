@@ -408,7 +408,7 @@ export default function AttendanceReport() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[r.status] || 'bg-[var(--background)] text-[var(--gray-500)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)]'}`}>
+                    <span className={`badge ${STATUS_COLORS[r.status] || 'bg-[var(--background)] text-[var(--gray-500)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)]'}`}>
                       {r.status === 'HALF_DAY' ? 'Half Day' : r.status.charAt(0) + r.status.slice(1).toLowerCase()}
                     </span>
                   </td>

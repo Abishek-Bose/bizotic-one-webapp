@@ -351,7 +351,7 @@ function AdminTasksPageBody({ categoryParam }) {
                     {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[t.status] || 'bg-[var(--background)] text-[var(--foreground)] dark:bg-[var(--card-bg)] dark:text-[var(--foreground)]'}`}>
+                    <span className={`badge ${STATUS_COLORS[t.status] || 'bg-[var(--background)] text-[var(--foreground)] dark:bg-[var(--card-bg)] dark:text-[var(--foreground)]'}`}>
                       {t.status}
                     </span>
                   </td>

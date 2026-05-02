@@ -141,7 +141,7 @@ export default function ProfileRequestsPage() {
                 </td>
                 <td className="px-4 py-3 text-[var(--gray-500)]">{new Date(r.createdAt).toLocaleDateString()}</td>
                 <td className="px-4 py-3">
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[r.status]}`}>
+                  <span className={`badge ${STATUS_COLORS[r.status]}`}>
                     {r.status}
                   </span>
                   {r.rejectionNote && (
