@@ -2,7 +2,8 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Upload, Download, ChevronDown, ChevronUp, Search, Plus, ListTodo, Clock as ClockIcon, CheckCircle2 as CheckCircle2Icon, AlertTriangle as AlertTriangleIcon } from 'lucide-react'
+import { Upload, Download, ChevronDown, ChevronUp, Search, Plus, ListTodo, Clock as ClockIcon, CheckCircle2 as CheckCircle2Icon, AlertTriangle as AlertTriangleIcon, Paperclip, X } from 'lucide-react'
+import { uploadTaskFiles, prettyFileSize } from '@/lib/uploadTaskFiles'
 import DeadlineAlerts from '@/components/DeadlineAlerts'
 import ActivityLog from '@/components/ActivityLog'
 import Alert from '@/components/Alert'
@@ -55,6 +56,7 @@ function LeaderTasksPageBody({ categoryParam }) {
   const [updating, setUpdating] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
+  const [attachments, setAttachments] = useState([])
   const [formError, setFormError] = useState('')
   const toast = useToast()
   const { user: currentUser } = useUser()
@@ -102,8 +104,20 @@ function LeaderTasksPageBody({ categoryParam }) {
     })
     const data = await res.json()
     if (!res.ok) { setFormError(data.error || 'Failed to create'); return }
-    toast.success('Task created')
+
+    const newTaskId = data.task?.id
+    if (newTaskId && attachments.length > 0) {
+      const { ok, failed } = await uploadTaskFiles(newTaskId, attachments)
+      if (failed.length > 0) {
+        toast.error(`Task created. ${ok} file(s) uploaded, ${failed.length} failed: ${failed.map(f => f.name).join(', ')}`)
+      } else {
+        toast.success(`Task created with ${ok} attachment${ok === 1 ? '' : 's'}`)
+      }
+    } else {
+      toast.success('Task created')
+    }
     setForm({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
+    setAttachments([])
     setShowForm(false)
     fetchTasks()
   }
@@ -223,9 +237,40 @@ function LeaderTasksPageBody({ categoryParam }) {
               <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Assigned Date</label>
               <DateInput value={form.assignedAt} onChange={e => setForm({ ...form, assignedAt: e.target.value })} className="form-input w-full" />
             </div>
+            <div className="sm:col-span-2">
+              <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
+                <Paperclip size={15} />
+                <span>Attach files (Word, PDF, Excel, CSV, ZIP, images, code — any type, max 25MB each)</span>
+                <input
+                  type="file"
+                  multiple
+                  onChange={e => setAttachments(prev => [...prev, ...Array.from(e.target.files)])}
+                  className="hidden"
+                />
+              </label>
+              {attachments.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {attachments.map((f, i) => (
+                    <li key={i} className="flex items-center gap-2 rounded-lg bg-[var(--background)] px-3 py-1.5 text-xs">
+                      <Paperclip size={12} className="text-[var(--gray-500)]" />
+                      <span className="flex-1 truncate text-[var(--foreground)]">{f.name}</span>
+                      <span className="text-[var(--gray-500)]">{prettyFileSize(f.size)}</span>
+                      <button
+                        type="button"
+                        onClick={() => setAttachments(prev => prev.filter((_, j) => j !== i))}
+                        className="rounded p-0.5 text-[var(--gray-500)] hover:text-red-600"
+                        title="Remove"
+                      >
+                        <X size={13} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="flex items-end gap-2 sm:col-span-2">
               <button type="submit" className="btn btn-primary">Create</button>
-              <button type="button" onClick={() => { setShowForm(false); setFormError('') }} className="btn btn-outline btn-sm">Cancel</button>
+              <button type="button" onClick={() => { setShowForm(false); setFormError(''); setAttachments([]) }} className="btn btn-outline btn-sm">Cancel</button>
             </div>
           </form>
         </div>

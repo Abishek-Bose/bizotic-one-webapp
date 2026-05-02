@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus, Pencil, Trash2, Search, FileText, ListTodo } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, FileText, ListTodo, Paperclip, X } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
@@ -12,6 +12,7 @@ import GstDetailModal from '@/components/GstDetailModal'
 import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
 import PageHeader from '@/components/PageHeader'
 import DateInput from '@/components/DateInput'
+import { uploadTaskFiles, prettyFileSize } from '@/lib/uploadTaskFiles'
 
 const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
@@ -60,6 +61,7 @@ function AdminTasksPageBody({ categoryParam }) {
   const [totalPages, setTotalPages] = useState(1)
   const [form, setForm] = useState({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [error, setError] = useState('')
+  const [attachments, setAttachments] = useState([])
   const [showGstModal, setShowGstModal] = useState(false)
   const [gstLockedClientId, setGstLockedClientId] = useState('')
   const toast = useToast()
@@ -94,6 +96,7 @@ function AdminTasksPageBody({ categoryParam }) {
     setEditingTask(null)
     setShowForm(false)
     setError('')
+    setAttachments([])
   }
 
   function handleEdit(task) {
@@ -130,7 +133,20 @@ function AdminTasksPageBody({ categoryParam }) {
       return
     }
 
-    toast.success(editingTask ? 'Task updated' : 'Task created successfully')
+    // Upload any selected attachments. Only on create (edit flow keeps the
+    // existing per-task upload control on the row) and only when the task
+    // POST returned an id.
+    const newTaskId = data.task?.id
+    if (!editingTask && newTaskId && attachments.length > 0) {
+      const { ok, failed } = await uploadTaskFiles(newTaskId, attachments)
+      if (failed.length > 0) {
+        toast.error(`Task created. ${ok} file(s) uploaded, ${failed.length} failed: ${failed.map(f => f.name).join(', ')}`)
+      } else {
+        toast.success(`Task created with ${ok} attachment${ok === 1 ? '' : 's'}`)
+      }
+    } else {
+      toast.success(editingTask ? 'Task updated' : 'Task created successfully')
+    }
     resetForm()
     fetchData()
   }
@@ -301,6 +317,39 @@ function AdminTasksPageBody({ categoryParam }) {
               placeholder="Assigned Date (DD-MM-YYYY)"
               className="form-input"
             />
+            {!editingTask && (
+              <div className="sm:col-span-2">
+                <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
+                  <Paperclip size={15} />
+                  <span>Attach files (Word, PDF, Excel, CSV, ZIP, images, code — any type, max 25MB each)</span>
+                  <input
+                    type="file"
+                    multiple
+                    onChange={e => setAttachments(prev => [...prev, ...Array.from(e.target.files)])}
+                    className="hidden"
+                  />
+                </label>
+                {attachments.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {attachments.map((f, i) => (
+                      <li key={i} className="flex items-center gap-2 rounded-lg bg-[var(--background)] px-3 py-1.5 text-xs">
+                        <Paperclip size={12} className="text-[var(--gray-500)]" />
+                        <span className="flex-1 truncate text-[var(--foreground)]">{f.name}</span>
+                        <span className="text-[var(--gray-500)]">{prettyFileSize(f.size)}</span>
+                        <button
+                          type="button"
+                          onClick={() => setAttachments(prev => prev.filter((_, j) => j !== i))}
+                          className="rounded p-0.5 text-[var(--gray-500)] hover:text-red-600"
+                          title="Remove"
+                        >
+                          <X size={13} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
             <div className="flex gap-2 sm:col-span-2">
               <button type="submit" className="btn btn-primary">
                 {editingTask ? 'Update' : 'Create'}

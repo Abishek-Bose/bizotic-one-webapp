@@ -1,19 +1,24 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
+import { isAdmin } from '@/lib/roles'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
 import { createNotification } from '@/lib/notifications'
+import { tasksLink } from '@/lib/notificationLinks'
 
-// POST /api/files/upload — Upload file to a task (BDM, Team Leader, Team Member)
+// 25MB cap — keeps the upload responsive on typical office connections.
+// S3 itself supports much larger via multipart; bump this if/when we wire
+// chunked uploads.
+const MAX_FILE_BYTES = 25 * 1024 * 1024
+
+// POST /api/files/upload — Upload a file attached to a task.
+// Admin/sub-admin: always allowed. Other roles must be related to the task
+// (creator, assignee).
 export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
-
-    if (!['bdm', 'team_leader', 'team_member'].includes(user.role)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const formData = await req.formData()
@@ -24,17 +29,25 @@ export async function POST(req) {
       return NextResponse.json({ error: 'file and taskId are required' }, { status: 400 })
     }
 
+    if (file.size > MAX_FILE_BYTES) {
+      return NextResponse.json(
+        { error: `File "${file.name}" is larger than 25MB` },
+        { status: 413 },
+      )
+    }
+
     // Verify task exists
     const task = await prisma.task.findUnique({ where: { id: taskId } })
     if (!task) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
 
-    // Access check — user must be related to the task
+    // Access check — admin always has access; other roles need to be tied
+    // to the task as creator or assignee.
     const hasAccess =
-      (user.role === 'bdm' && task.assignedById === user.id) ||
-      (user.role === 'team_leader' && task.teamLeaderId === user.id) ||
-      (user.role === 'team_member' && task.teamLeaderId === user.id)
+      isAdmin(user) ||
+      task.assignedById === user.id ||
+      task.teamLeaderId === user.id
 
     if (!hasAccess) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -73,15 +86,19 @@ export async function POST(req) {
       },
     })
 
-    // Notify relevant users about file upload
-    const notifyUsers = [task.assignedById, task.teamLeaderId].filter(id => id !== user.id)
-    for (const userId of notifyUsers) {
+    // Notify relevant users about file upload. Use role-aware link so the
+    // notification lands on the recipient's tasks page, not the uploader's.
+    const recipients = await prisma.user.findMany({
+      where: { id: { in: [task.assignedById, task.teamLeaderId].filter(id => id !== user.id) } },
+      select: { id: true, role: true },
+    })
+    for (const r of recipients) {
       createNotification({
-        userId,
+        userId: r.id,
         type: 'FILE_UPLOADED',
         title: 'New File Uploaded',
         message: `${user.name} uploaded "${originalName}" to a task`,
-        link: user.role === 'bdm' ? '/bdm/tasks' : '/leader/tasks',
+        link: tasksLink(r.role),
       })
     }
 
