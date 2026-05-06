@@ -1,83 +1,118 @@
 import React from 'react'
 import { Document, Page, Text, View, Image, StyleSheet } from '@react-pdf/renderer'
 
+// --- Design tokens ---------------------------------------------------------
+// Single source of truth for colours, borders, typography. Match the
+// professional reference layout: outer frame + section boxes, no accent
+// colour, two greys for borders (heavy + hairline), three font sizes.
+
+const ink = '#111827'
+const ink2 = '#374151'
+const labelGray = '#6B7280'
+const borderHeavy = '#1F2937'
+const borderHairline = '#E5E7EB'
+const headerFill = '#F3F4F6'
+const totalFill = '#F9FAFB'
+
 const s = StyleSheet.create({
-  page: { padding: 30, fontSize: 9, fontFamily: 'Helvetica', color: '#1a1a1a' },
-  // Header
-  headerTitle: { fontSize: 16, fontFamily: 'Helvetica-Bold', textAlign: 'center', marginBottom: 12, color: '#222' },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
-  headerLeft: { flex: 1 },
-  headerRight: { alignItems: 'flex-end' },
-  companyName: { fontSize: 13, fontFamily: 'Helvetica-Bold', marginBottom: 2 },
-  companyDetail: { fontSize: 8, color: '#444', lineHeight: 1.4 },
-  gstinLabel: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#333' },
-  logo: { width: 60, height: 60, objectFit: 'contain', marginBottom: 4 },
-  // Divider
-  divider: { borderBottomWidth: 1, borderColor: '#ccc', marginVertical: 8 },
-  dividerBold: { borderBottomWidth: 2, borderColor: '#333', marginVertical: 8 },
-  // Bill To & Invoice Details
-  twoCol: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  col: { flex: 1 },
-  colRight: { flex: 1, alignItems: 'flex-end' },
-  sectionLabel: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#555', marginBottom: 4 },
-  text: { fontSize: 9, color: '#333', lineHeight: 1.5 },
-  textBold: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#222' },
-  textSmall: { fontSize: 8, color: '#555', lineHeight: 1.4 },
-  // Table
-  table: { marginTop: 6, marginBottom: 6 },
-  tableHeader: { flexDirection: 'row', backgroundColor: '#e8e8e8', paddingVertical: 6, paddingHorizontal: 4, borderBottomWidth: 1, borderColor: '#bbb' },
-  tableHeaderText: { fontSize: 8, fontFamily: 'Helvetica-Bold', color: '#333' },
-  tableRow: { flexDirection: 'row', paddingVertical: 5, paddingHorizontal: 4, borderBottomWidth: 0.5, borderColor: '#ddd' },
-  tableCell: { fontSize: 8.5, color: '#333' },
-  tableCellBold: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: '#222' },
-  // Column widths
-  colHash: { width: '4%' },
-  colItem: { width: '28%' },
-  colHsn: { width: '10%' },
-  colQty: { width: '8%', textAlign: 'center' },
-  colUnit: { width: '8%', textAlign: 'center' },
-  colPrice: { width: '15%', textAlign: 'right' },
-  colGst: { width: '12%', textAlign: 'right' },
-  colAmount: { width: '15%', textAlign: 'right' },
-  // Tax summary table
-  taxTable: { marginTop: 6 },
-  taxHeader: { flexDirection: 'row', backgroundColor: '#f0f0f0', paddingVertical: 4, paddingHorizontal: 4, borderBottomWidth: 0.5, borderColor: '#ccc' },
-  taxHeaderText: { fontSize: 7, fontFamily: 'Helvetica-Bold', color: '#444' },
-  taxRow: { flexDirection: 'row', paddingVertical: 3, paddingHorizontal: 4, borderBottomWidth: 0.5, borderColor: '#eee' },
-  taxCell: { fontSize: 7.5, color: '#333' },
-  taxCellBold: { fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: '#222' },
-  taxColHsn: { width: '15%' },
-  taxColTaxable: { width: '17%', textAlign: 'right' },
-  taxColRate: { width: '8%', textAlign: 'center' },
-  taxColAmt: { width: '14%', textAlign: 'right' },
-  taxColTotal: { width: '16%', textAlign: 'right' },
-  // Totals
-  totalsBlock: { alignItems: 'flex-end' },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', width: 220, paddingVertical: 3 },
-  totalLabel: { fontSize: 9, color: '#555' },
-  totalValue: { fontSize: 9, fontFamily: 'Helvetica-Bold', textAlign: 'right' },
-  grandRow: { flexDirection: 'row', justifyContent: 'space-between', width: 220, paddingVertical: 5, borderTopWidth: 2, borderColor: '#333', marginTop: 2 },
-  grandLabel: { fontSize: 10, fontFamily: 'Helvetica-Bold' },
-  grandValue: { fontSize: 10, fontFamily: 'Helvetica-Bold' },
-  // Bottom section
-  bottomRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  bottomLeft: { flex: 1, paddingRight: 20 },
-  bottomRight: { width: 180, alignItems: 'center' },
-  bankTitle: { fontSize: 8, fontFamily: 'Helvetica-Bold', color: '#444', marginBottom: 3 },
-  bankText: { fontSize: 8, color: '#444', lineHeight: 1.5 },
-  termsTitle: { fontSize: 8, fontFamily: 'Helvetica-Bold', color: '#444', marginBottom: 3 },
-  termsText: { fontSize: 7.5, color: '#555', lineHeight: 1.5 },
-  signatureImage: { width: 100, height: 40, objectFit: 'contain', marginBottom: 4 },
-  signatureLine: { width: 140, borderBottomWidth: 1, borderColor: '#999', marginBottom: 3 },
-  signatureLabel: { fontSize: 8, color: '#666' },
-  qrImage: { width: 70, height: 70, objectFit: 'contain', marginTop: 6 },
-  // Amount in words
-  wordsRow: { marginTop: 4, marginBottom: 2 },
-  wordsLabel: { fontSize: 8, color: '#555' },
-  wordsValue: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: '#222' },
-  // Footer
-  footer: { position: 'absolute', bottom: 20, left: 30, right: 30, borderTopWidth: 0.5, borderColor: '#ddd', paddingTop: 6 },
-  footerText: { fontSize: 7, color: '#999', textAlign: 'center' },
+  page: { padding: 28, fontSize: 9, fontFamily: 'Helvetica', color: ink },
+
+  // Title above the frame
+  title: { fontSize: 15, fontFamily: 'Helvetica-Bold', textAlign: 'center', letterSpacing: 0.4, marginBottom: 6, color: ink },
+
+  // Outer frame wrapping the whole body
+  frame: { borderWidth: 0.75, borderColor: borderHeavy },
+
+  // Header band (logo+company | invoice meta)
+  headerBand: { flexDirection: 'row', borderBottomWidth: 0.75, borderColor: borderHeavy },
+  headerLeft: { width: '60%', padding: 10, borderRightWidth: 0.5, borderColor: borderHeavy, flexDirection: 'row', gap: 10 },
+  headerRight: { width: '40%' },
+  logo: { width: 70, height: 70, objectFit: 'contain' },
+  companyName: { fontSize: 11, fontFamily: 'Helvetica-Bold', marginBottom: 2, color: ink },
+  companyLine: { fontSize: 8.5, color: ink2, lineHeight: 1.4 },
+  metaRow: { flexDirection: 'row', borderBottomWidth: 0.5, borderColor: borderHairline, paddingVertical: 6, paddingHorizontal: 10 },
+  metaRowLast: { flexDirection: 'row', paddingVertical: 6, paddingHorizontal: 10 },
+  metaLabel: { width: '45%', fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: labelGray },
+  metaValue: { width: '55%', fontSize: 9, fontFamily: 'Helvetica-Bold', color: ink, textAlign: 'right' },
+
+  // Bill-To band
+  billBand: { flexDirection: 'row', borderBottomWidth: 0.75, borderColor: borderHeavy },
+  billCol: { padding: 10, flex: 1 },
+  billDivider: { borderRightWidth: 0.5, borderColor: borderHeavy },
+  sectionLabel: { fontSize: 8, fontFamily: 'Helvetica-Bold', color: labelGray, letterSpacing: 0.5, marginBottom: 4 },
+  partyName: { fontSize: 10.5, fontFamily: 'Helvetica-Bold', color: ink, marginBottom: 2 },
+  partyLine: { fontSize: 9, color: ink2, lineHeight: 1.4 },
+
+  // Items table
+  itemsHeader: { flexDirection: 'row', backgroundColor: headerFill, borderBottomWidth: 0.5, borderColor: borderHeavy },
+  itemsHeaderCell: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: ink, paddingVertical: 8, paddingHorizontal: 6, letterSpacing: 0.3 },
+  itemsRow: { flexDirection: 'row', borderBottomWidth: 0.5, borderColor: borderHairline, alignItems: 'flex-start' },
+  itemsCell: { fontSize: 9, color: ink, paddingVertical: 7, paddingHorizontal: 6 },
+  itemsTotalRow: { flexDirection: 'row', backgroundColor: totalFill, borderTopWidth: 0.5, borderColor: borderHeavy },
+  itemsTotalCell: { fontSize: 9.5, fontFamily: 'Helvetica-Bold', color: ink, paddingVertical: 8, paddingHorizontal: 6 },
+  itemHsn: { fontSize: 8, color: labelGray, marginTop: 2 },
+
+  // Items column widths — sum to 100
+  cHash: { width: '5%' },
+  cItem: { width: '40%' },
+  cQty: { width: '8%', textAlign: 'center' },
+  cUnit: { width: '8%', textAlign: 'center' },
+  cPrice: { width: '14%', textAlign: 'right' },
+  cGst: { width: '10%', textAlign: 'right' },
+  cAmount: { width: '15%', textAlign: 'right' },
+
+  // GST summary table — sits below items, right-aligned
+  taxBand: { flexDirection: 'row', borderBottomWidth: 0.75, borderColor: borderHeavy },
+  taxBoxLeft: { width: '40%', borderRightWidth: 0.5, borderColor: borderHeavy },
+  taxBox: { width: '60%' },
+  taxHeaderRow: { flexDirection: 'row', backgroundColor: totalFill, borderBottomWidth: 0.5, borderColor: borderHairline },
+  taxHeaderCell: { fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: labelGray, paddingVertical: 5, paddingHorizontal: 4, letterSpacing: 0.3 },
+  taxRow: { flexDirection: 'row', borderBottomWidth: 0.5, borderColor: borderHairline },
+  taxCell: { fontSize: 8, color: ink, paddingVertical: 5, paddingHorizontal: 4 },
+  taxTotalRow: { flexDirection: 'row', borderTopWidth: 0.5, borderColor: borderHeavy },
+  taxTotalCell: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: ink, paddingVertical: 5, paddingHorizontal: 4 },
+  // Tax columns
+  txHsn: { width: '20%' },
+  txTaxable: { width: '20%', textAlign: 'right' },
+  txRate: { width: '10%', textAlign: 'center' },
+  txAmt: { width: '15%', textAlign: 'right' },
+  txTotal: { width: '20%', textAlign: 'right' },
+  // IGST variant uses fewer columns
+  txHsnI: { width: '25%' },
+  txTaxableI: { width: '25%', textAlign: 'right' },
+  txRateI: { width: '15%', textAlign: 'center' },
+  txAmtI: { width: '20%', textAlign: 'right' },
+  txTotalI: { width: '15%', textAlign: 'right' },
+
+  // Words + payment mode (left col of right-side amounts band)
+  wordsBox: { padding: 10 },
+  paymentModeText: { fontSize: 10, fontFamily: 'Helvetica-Bold', color: ink, marginTop: 2 },
+  wordsValue: { fontSize: 9.5, color: ink, marginTop: 2, lineHeight: 1.4 },
+
+  // Amounts box (right col)
+  amountsBox: {},
+  amtRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, paddingHorizontal: 10, borderBottomWidth: 0.5, borderColor: borderHairline },
+  amtRowLast: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, paddingHorizontal: 10 },
+  amtLabel: { fontSize: 9, color: ink2 },
+  amtValue: { fontSize: 9, fontFamily: 'Helvetica-Bold', color: ink },
+  amtTotalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, paddingHorizontal: 10, borderTopWidth: 0.5, borderBottomWidth: 0.5, borderColor: borderHeavy, backgroundColor: totalFill },
+  amtTotalLabel: { fontSize: 10, fontFamily: 'Helvetica-Bold', color: ink },
+  amtTotalValue: { fontSize: 10.5, fontFamily: 'Helvetica-Bold', color: ink },
+
+  // Footer trio (bank+QR | terms | signature)
+  footerBand: { flexDirection: 'row' },
+  footerCol: { padding: 10 },
+  footerColDivider: { borderRightWidth: 0.5, borderColor: borderHeavy },
+  bankRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  qrImage: { width: 70, height: 70, objectFit: 'contain' },
+  bankField: { marginBottom: 6 },
+  bankLabel: { fontSize: 8, color: labelGray, marginBottom: 1 },
+  bankValue: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: ink, lineHeight: 1.35 },
+  termsBody: { fontSize: 8.5, color: ink2, lineHeight: 1.45 },
+  signatureFor: { fontSize: 9.5, fontFamily: 'Helvetica-Bold', color: ink, textAlign: 'right' },
+  signatureImage: { width: 100, height: 50, objectFit: 'contain', alignSelf: 'flex-end', marginVertical: 8 },
+  signaturePlaceholder: { height: 60 },
+  signatureLabel: { fontSize: 9, color: ink2, textAlign: 'right' },
 })
 
 const DOC_TITLES = {
@@ -92,6 +127,11 @@ const DOC_TITLES = {
 function formatCurrency(amount) {
   if (amount == null) return '0.00'
   return Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function formatDateIN(d) {
+  if (!d) return ''
+  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Kolkata' })
 }
 
 function numberToWords(num) {
@@ -124,8 +164,10 @@ function numberToWords(num) {
 export default function InvoiceTemplate({ invoice, totalPaid = 0, balance = 0 }) {
   const title = DOC_TITLES[invoice.documentType] || 'Invoice'
 
-  // Build tax summary grouped by HSN
+  // Build tax summary grouped by HSN. Skips the rendering entirely when no
+  // items have GST (estimates / non-tax docs) so we don't show an empty box.
   const taxSummary = {}
+  let hasTax = false
   if (invoice.items) {
     for (const item of invoice.items) {
       const hsn = item.hsnCode || '-'
@@ -137,7 +179,9 @@ export default function InvoiceTemplate({ invoice, totalPaid = 0, balance = 0 })
       taxSummary[hsn].cgstAmt += item.cgst || 0
       taxSummary[hsn].sgstAmt += item.sgst || 0
       taxSummary[hsn].igstAmt += item.igst || 0
-      taxSummary[hsn].totalTax += (item.cgst || 0) + (item.sgst || 0) + (item.igst || 0)
+      const rowTax = (item.cgst || 0) + (item.sgst || 0) + (item.igst || 0)
+      taxSummary[hsn].totalTax += rowTax
+      if (rowTax > 0) hasTax = true
       if (item.taxPercent > 0) {
         if (invoice.gstType === 'IGST') {
           taxSummary[hsn].igstRate = item.taxPercent
@@ -151,253 +195,308 @@ export default function InvoiceTemplate({ invoice, totalPaid = 0, balance = 0 })
   const taxRows = Object.values(taxSummary)
   const isIgst = invoice.gstType === 'IGST'
 
+  const totalQty = (invoice.items || []).reduce((sum, i) => sum + (i.qty || 0), 0)
+
+  // Bank block visibility — only render the column if any field is set.
+  const hasBank = invoice.bankName || invoice.bankAccountNo || invoice.bankIfsc
+  const hasQr = !!invoice.upiQrUrl
+
   return (
     <Document>
       <Page size="A4" style={s.page}>
-        {/* Title */}
-        <Text style={s.headerTitle}>{title}</Text>
+        <Text style={s.title}>{title}</Text>
 
-        <View style={s.divider} />
-
-        {/* Company Info + GSTIN */}
-        <View style={s.headerRow}>
-          <View style={[s.headerLeft, { flexDirection: 'row', gap: 10 }]}>
-            {invoice.logoUrl && (
-              <Image src={invoice.logoUrl} style={s.logo} />
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={s.companyName}>{invoice.companyName || 'Company Name'}</Text>
-              {invoice.companyAddress ? <Text style={s.companyDetail}>{invoice.companyAddress}</Text> : null}
-              {invoice.companyEmail ? <Text style={s.companyDetail}>Email: {invoice.companyEmail}</Text> : null}
-              {invoice.companyPhone ? <Text style={s.companyDetail}>Phone: {invoice.companyPhone}</Text> : null}
-              {invoice.companyState ? <Text style={s.companyDetail}>State: {invoice.companyState}</Text> : null}
+        <View style={s.frame}>
+          {/* ── Header: company on the left, invoice meta on the right ── */}
+          <View style={s.headerBand}>
+            <View style={s.headerLeft}>
+              {invoice.logoUrl ? <Image src={invoice.logoUrl} style={s.logo} /> : null}
+              <View style={{ flex: 1 }}>
+                <Text style={s.companyName}>{invoice.companyName || 'Company Name'}</Text>
+                {invoice.companyAddress ? <Text style={s.companyLine}>{invoice.companyAddress}</Text> : null}
+                {invoice.companyPhone ? <Text style={s.companyLine}>Phone: {invoice.companyPhone}</Text> : null}
+                {invoice.companyEmail ? <Text style={s.companyLine}>Email: {invoice.companyEmail}</Text> : null}
+                {invoice.companyState ? <Text style={s.companyLine}>State: {invoice.companyState}</Text> : null}
+              </View>
+            </View>
+            <View style={s.headerRight}>
+              <View style={s.metaRow}>
+                <Text style={s.metaLabel}>INVOICE NO.</Text>
+                <Text style={s.metaValue}>{invoice.invoiceNumber}</Text>
+              </View>
+              <View style={s.metaRow}>
+                <Text style={s.metaLabel}>DATE</Text>
+                <Text style={s.metaValue}>{formatDateIN(invoice.invoiceDate)}</Text>
+              </View>
+              {invoice.dueDate ? (
+                <View style={s.metaRow}>
+                  <Text style={s.metaLabel}>DUE DATE</Text>
+                  <Text style={s.metaValue}>{formatDateIN(invoice.dueDate)}</Text>
+                </View>
+              ) : null}
+              {invoice.companyGstin ? (
+                <View style={s.metaRow}>
+                  <Text style={s.metaLabel}>GSTIN</Text>
+                  <Text style={s.metaValue}>{invoice.companyGstin}</Text>
+                </View>
+              ) : null}
+              {invoice.stateOfSupply ? (
+                <View style={s.metaRowLast}>
+                  <Text style={s.metaLabel}>PLACE OF SUPPLY</Text>
+                  <Text style={s.metaValue}>{invoice.stateOfSupply}</Text>
+                </View>
+              ) : (
+                invoice.companyPan ? (
+                  <View style={s.metaRowLast}>
+                    <Text style={s.metaLabel}>PAN</Text>
+                    <Text style={s.metaValue}>{invoice.companyPan}</Text>
+                  </View>
+                ) : null
+              )}
             </View>
           </View>
-          <View style={s.headerRight}>
-            {invoice.companyGstin ? <Text style={s.gstinLabel}>GSTIN: {invoice.companyGstin}</Text> : null}
-            {invoice.companyPan ? <Text style={[s.companyDetail, { marginTop: 2 }]}>PAN: {invoice.companyPan}</Text> : null}
-          </View>
-        </View>
 
-        <View style={s.divider} />
-
-        {/* Bill To + Invoice Details */}
-        <View style={s.twoCol}>
-          <View style={s.col}>
-            <Text style={s.sectionLabel}>Bill To:</Text>
-            <Text style={s.textBold}>{invoice.client?.clientName || ''}</Text>
-            {invoice.client?.billingAddress ? <Text style={s.textSmall}>{invoice.client.billingAddress}</Text> : null}
-            {invoice.client?.gstin ? <Text style={s.textSmall}>GSTIN: {invoice.client.gstin}</Text> : null}
-            {invoice.client?.phone ? <Text style={s.textSmall}>Phone: {invoice.client.phone}</Text> : null}
-            {invoice.client?.email ? <Text style={s.textSmall}>Email: {invoice.client.email}</Text> : null}
-            {invoice.client?.state ? <Text style={s.textSmall}>State: {invoice.client.state}</Text> : null}
+          {/* ── Bill To ── */}
+          <View style={s.billBand}>
+            <View style={[s.billCol]}>
+              <Text style={s.sectionLabel}>BILL TO</Text>
+              <Text style={s.partyName}>{invoice.client?.clientName || ''}</Text>
+              {invoice.client?.billingAddress ? <Text style={s.partyLine}>{invoice.client.billingAddress}</Text> : null}
+              {invoice.client?.phone ? <Text style={s.partyLine}>Contact No.: {invoice.client.phone}</Text> : null}
+              {invoice.client?.email ? <Text style={s.partyLine}>Email: {invoice.client.email}</Text> : null}
+              {invoice.client?.gstin ? <Text style={s.partyLine}>GSTIN: {invoice.client.gstin}</Text> : null}
+              {invoice.client?.state ? <Text style={s.partyLine}>State: {invoice.client.state}</Text> : null}
+            </View>
           </View>
-          <View style={s.colRight}>
-            <Text style={s.sectionLabel}>Invoice Details:</Text>
-            <Text style={s.text}>No: {invoice.invoiceNumber}</Text>
-            <Text style={s.text}>Date: {new Date(invoice.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</Text>
-            {invoice.stateOfSupply ? <Text style={s.text}>Place Of Supply: {invoice.stateOfSupply}</Text> : null}
-            {invoice.dueDate ? <Text style={s.text}>Due Date: {new Date(invoice.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</Text> : null}
-          </View>
-        </View>
 
-        {/* Line Items Table */}
-        <View style={s.table}>
-          <View style={s.tableHeader}>
-            <Text style={[s.tableHeaderText, s.colHash]}>#</Text>
-            <Text style={[s.tableHeaderText, s.colItem]}>Item name</Text>
-            <Text style={[s.tableHeaderText, s.colHsn]}>HSN/SAC</Text>
-            <Text style={[s.tableHeaderText, s.colQty]}>Quantity</Text>
-            <Text style={[s.tableHeaderText, s.colUnit]}>Unit</Text>
-            <Text style={[s.tableHeaderText, s.colPrice]}>Price/Unit</Text>
-            <Text style={[s.tableHeaderText, s.colGst]}>GST</Text>
-            <Text style={[s.tableHeaderText, s.colAmount]}>Amount</Text>
+          {/* ── Items table ── */}
+          <View style={s.itemsHeader}>
+            <Text style={[s.itemsHeaderCell, s.cHash]}>#</Text>
+            <Text style={[s.itemsHeaderCell, s.cItem]}>ITEM NAME</Text>
+            <Text style={[s.itemsHeaderCell, s.cQty]}>QTY</Text>
+            <Text style={[s.itemsHeaderCell, s.cUnit]}>UNIT</Text>
+            <Text style={[s.itemsHeaderCell, s.cPrice]}>PRICE/UNIT</Text>
+            {hasTax ? <Text style={[s.itemsHeaderCell, s.cGst]}>GST</Text> : null}
+            <Text style={[s.itemsHeaderCell, s.cAmount]}>AMOUNT</Text>
           </View>
           {invoice.items?.map((item, idx) => (
-            <View key={item.id || idx} style={s.tableRow}>
-              <Text style={[s.tableCell, s.colHash]}>{idx + 1}</Text>
-              <Text style={[s.tableCell, s.colItem]}>{item.description}</Text>
-              <Text style={[s.tableCell, s.colHsn]}>{item.hsnCode || '-'}</Text>
-              <Text style={[s.tableCell, s.colQty]}>{item.qty}</Text>
-              <Text style={[s.tableCell, s.colUnit]}>{item.unit || 'Nos'}</Text>
-              <Text style={[s.tableCell, s.colPrice]}>{formatCurrency(item.rate)}</Text>
-              <Text style={[s.tableCell, s.colGst]}>{formatCurrency((item.cgst || 0) + (item.sgst || 0) + (item.igst || 0))}{item.taxPercent ? `\n(${item.taxPercent}%)` : ''}</Text>
-              <Text style={[s.tableCell, s.colAmount]}>{formatCurrency(item.total)}</Text>
+            <View key={item.id || idx} style={s.itemsRow}>
+              <Text style={[s.itemsCell, s.cHash]}>{idx + 1}</Text>
+              <View style={[s.cItem, { paddingVertical: 7, paddingHorizontal: 6 }]}>
+                <Text style={{ fontSize: 9, color: ink }}>{item.description}</Text>
+                {item.hsnCode ? <Text style={s.itemHsn}>HSN/SAC: {item.hsnCode}</Text> : null}
+              </View>
+              <Text style={[s.itemsCell, s.cQty]}>{item.qty}</Text>
+              <Text style={[s.itemsCell, s.cUnit]}>{item.unit || 'Nos'}</Text>
+              <Text style={[s.itemsCell, s.cPrice]}>{formatCurrency(item.rate)}</Text>
+              {hasTax ? (
+                <Text style={[s.itemsCell, s.cGst]}>
+                  {formatCurrency((item.cgst || 0) + (item.sgst || 0) + (item.igst || 0))}
+                  {item.taxPercent ? `\n(${item.taxPercent}%)` : ''}
+                </Text>
+              ) : null}
+              <Text style={[s.itemsCell, s.cAmount]}>{formatCurrency(item.total)}</Text>
             </View>
           ))}
-          {/* Total row */}
-          <View style={[s.tableRow, { backgroundColor: '#f5f5f5', borderTopWidth: 1, borderColor: '#ccc' }]}>
-            <Text style={[s.tableCellBold, s.colHash]} />
-            <Text style={[s.tableCellBold, s.colItem]}>Total</Text>
-            <Text style={[s.tableCellBold, s.colHsn]} />
-            <Text style={[s.tableCellBold, s.colQty]}>{invoice.items?.reduce((sum, i) => sum + (i.qty || 0), 0)}</Text>
-            <Text style={[s.tableCellBold, s.colUnit]} />
-            <Text style={[s.tableCellBold, s.colPrice]} />
-            <Text style={[s.tableCellBold, s.colGst]}>{formatCurrency(invoice.totalGst)}</Text>
-            <Text style={[s.tableCellBold, s.colAmount]}>{formatCurrency(invoice.grandTotal)}</Text>
+          {/* Items total row */}
+          <View style={s.itemsTotalRow}>
+            <Text style={[s.itemsTotalCell, s.cHash]} />
+            <Text style={[s.itemsTotalCell, s.cItem]}>Total</Text>
+            <Text style={[s.itemsTotalCell, s.cQty]}>{totalQty}</Text>
+            <Text style={[s.itemsTotalCell, s.cUnit]} />
+            <Text style={[s.itemsTotalCell, s.cPrice]} />
+            {hasTax ? <Text style={[s.itemsTotalCell, s.cGst]}>{formatCurrency(invoice.totalGst)}</Text> : null}
+            <Text style={[s.itemsTotalCell, s.cAmount]}>{formatCurrency(invoice.grandTotal)}</Text>
           </View>
-        </View>
 
-        {/* Tax Summary + Totals side by side */}
-        <View style={s.twoCol}>
-          {/* Tax Summary */}
-          <View style={[s.col, { paddingRight: 10 }]}>
-            <Text style={[s.sectionLabel, { marginBottom: 4 }]}>Tax Summary:</Text>
-            <View style={s.taxTable}>
-              <View style={s.taxHeader}>
-                <Text style={[s.taxHeaderText, s.taxColHsn]}>HSN/SAC</Text>
-                <Text style={[s.taxHeaderText, s.taxColTaxable]}>Taxable Amt</Text>
-                {isIgst ? (
-                  <>
-                    <Text style={[s.taxHeaderText, s.taxColRate]}>IGST %</Text>
-                    <Text style={[s.taxHeaderText, s.taxColAmt]}>IGST Amt</Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={[s.taxHeaderText, s.taxColRate]}>CGST %</Text>
-                    <Text style={[s.taxHeaderText, s.taxColAmt]}>CGST Amt</Text>
-                    <Text style={[s.taxHeaderText, s.taxColRate]}>SGST %</Text>
-                    <Text style={[s.taxHeaderText, s.taxColAmt]}>SGST Amt</Text>
-                  </>
-                )}
-                <Text style={[s.taxHeaderText, s.taxColTotal]}>Total Tax</Text>
-              </View>
-              {taxRows.map((row, i) => (
-                <View key={i} style={s.taxRow}>
-                  <Text style={[s.taxCell, s.taxColHsn]}>{row.hsn}</Text>
-                  <Text style={[s.taxCell, s.taxColTaxable]}>{formatCurrency(row.taxableAmount)}</Text>
+          {/* ── Tax summary (only when there's tax) ── */}
+          {hasTax ? (
+            <View style={[s.taxBand, { borderTopWidth: 0.75, borderColor: borderHeavy }]}>
+              {/* Empty left side keeps the strong horizontal break */}
+              <View style={s.taxBoxLeft} />
+              <View style={s.taxBox}>
+                <View style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4 }}>
+                  <Text style={s.sectionLabel}>TAX SUMMARY</Text>
+                </View>
+                <View style={s.taxHeaderRow}>
+                  <Text style={[s.taxHeaderCell, isIgst ? s.txHsnI : s.txHsn]}>HSN/SAC</Text>
+                  <Text style={[s.taxHeaderCell, isIgst ? s.txTaxableI : s.txTaxable]}>TAXABLE</Text>
                   {isIgst ? (
                     <>
-                      <Text style={[s.taxCell, s.taxColRate]}>{row.igstRate}%</Text>
-                      <Text style={[s.taxCell, s.taxColAmt]}>{formatCurrency(row.igstAmt)}</Text>
+                      <Text style={[s.taxHeaderCell, s.txRateI]}>IGST %</Text>
+                      <Text style={[s.taxHeaderCell, s.txAmtI]}>IGST AMT</Text>
                     </>
                   ) : (
                     <>
-                      <Text style={[s.taxCell, s.taxColRate]}>{row.cgstRate}%</Text>
-                      <Text style={[s.taxCell, s.taxColAmt]}>{formatCurrency(row.cgstAmt)}</Text>
-                      <Text style={[s.taxCell, s.taxColRate]}>{row.sgstRate}%</Text>
-                      <Text style={[s.taxCell, s.taxColAmt]}>{formatCurrency(row.sgstAmt)}</Text>
+                      <Text style={[s.taxHeaderCell, s.txRate]}>CGST %</Text>
+                      <Text style={[s.taxHeaderCell, s.txAmt]}>CGST AMT</Text>
+                      <Text style={[s.taxHeaderCell, s.txRate]}>SGST %</Text>
+                      <Text style={[s.taxHeaderCell, s.txAmt]}>SGST AMT</Text>
                     </>
                   )}
-                  <Text style={[s.taxCellBold, s.taxColTotal]}>{formatCurrency(row.totalTax)}</Text>
+                  <Text style={[s.taxHeaderCell, isIgst ? s.txTotalI : s.txTotal]}>TOTAL TAX</Text>
                 </View>
-              ))}
-              {/* Tax total row */}
-              <View style={[s.taxRow, { borderTopWidth: 1, borderColor: '#ccc' }]}>
-                <Text style={[s.taxCellBold, s.taxColHsn]}>TOTAL</Text>
-                <Text style={[s.taxCellBold, s.taxColTaxable]}>{formatCurrency(taxRows.reduce((sum, r) => sum + r.taxableAmount, 0))}</Text>
-                {isIgst ? (
-                  <>
-                    <Text style={[s.taxCellBold, s.taxColRate]} />
-                    <Text style={[s.taxCellBold, s.taxColAmt]}>{formatCurrency(taxRows.reduce((sum, r) => sum + r.igstAmt, 0))}</Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={[s.taxCellBold, s.taxColRate]} />
-                    <Text style={[s.taxCellBold, s.taxColAmt]}>{formatCurrency(taxRows.reduce((sum, r) => sum + r.cgstAmt, 0))}</Text>
-                    <Text style={[s.taxCellBold, s.taxColRate]} />
-                    <Text style={[s.taxCellBold, s.taxColAmt]}>{formatCurrency(taxRows.reduce((sum, r) => sum + r.sgstAmt, 0))}</Text>
-                  </>
-                )}
-                <Text style={[s.taxCellBold, s.taxColTotal]}>{formatCurrency(invoice.totalGst)}</Text>
+                {taxRows.map((row, i) => (
+                  <View key={i} style={s.taxRow}>
+                    <Text style={[s.taxCell, isIgst ? s.txHsnI : s.txHsn]}>{row.hsn}</Text>
+                    <Text style={[s.taxCell, isIgst ? s.txTaxableI : s.txTaxable]}>{formatCurrency(row.taxableAmount)}</Text>
+                    {isIgst ? (
+                      <>
+                        <Text style={[s.taxCell, s.txRateI]}>{row.igstRate}%</Text>
+                        <Text style={[s.taxCell, s.txAmtI]}>{formatCurrency(row.igstAmt)}</Text>
+                      </>
+                    ) : (
+                      <>
+                        <Text style={[s.taxCell, s.txRate]}>{row.cgstRate}%</Text>
+                        <Text style={[s.taxCell, s.txAmt]}>{formatCurrency(row.cgstAmt)}</Text>
+                        <Text style={[s.taxCell, s.txRate]}>{row.sgstRate}%</Text>
+                        <Text style={[s.taxCell, s.txAmt]}>{formatCurrency(row.sgstAmt)}</Text>
+                      </>
+                    )}
+                    <Text style={[s.taxCell, isIgst ? s.txTotalI : s.txTotal]}>{formatCurrency(row.totalTax)}</Text>
+                  </View>
+                ))}
+                <View style={s.taxTotalRow}>
+                  <Text style={[s.taxTotalCell, isIgst ? s.txHsnI : s.txHsn]}>TOTAL</Text>
+                  <Text style={[s.taxTotalCell, isIgst ? s.txTaxableI : s.txTaxable]}>
+                    {formatCurrency(taxRows.reduce((sum, r) => sum + r.taxableAmount, 0))}
+                  </Text>
+                  {isIgst ? (
+                    <>
+                      <Text style={[s.taxTotalCell, s.txRateI]} />
+                      <Text style={[s.taxTotalCell, s.txAmtI]}>
+                        {formatCurrency(taxRows.reduce((sum, r) => sum + r.igstAmt, 0))}
+                      </Text>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={[s.taxTotalCell, s.txRate]} />
+                      <Text style={[s.taxTotalCell, s.txAmt]}>
+                        {formatCurrency(taxRows.reduce((sum, r) => sum + r.cgstAmt, 0))}
+                      </Text>
+                      <Text style={[s.taxTotalCell, s.txRate]} />
+                      <Text style={[s.taxTotalCell, s.txAmt]}>
+                        {formatCurrency(taxRows.reduce((sum, r) => sum + r.sgstAmt, 0))}
+                      </Text>
+                    </>
+                  )}
+                  <Text style={[s.taxTotalCell, isIgst ? s.txTotalI : s.txTotal]}>{formatCurrency(invoice.totalGst)}</Text>
+                </View>
+              </View>
+            </View>
+          ) : null}
+
+          {/* ── Words / Payment mode (left)  +  Amounts box (right) ── */}
+          <View style={{ flexDirection: 'row', borderBottomWidth: 0.75, borderColor: borderHeavy }}>
+            <View style={[s.wordsBox, { width: '60%', borderRightWidth: 0.5, borderColor: borderHeavy }]}>
+              <Text style={s.sectionLabel}>INVOICE AMOUNT IN WORDS</Text>
+              <Text style={s.wordsValue}>{numberToWords(invoice.grandTotal)}</Text>
+              {invoice.paymentMode ? (
+                <View style={{ marginTop: 10 }}>
+                  <Text style={s.sectionLabel}>PAYMENT MODE</Text>
+                  <Text style={s.paymentModeText}>{invoice.paymentMode}</Text>
+                </View>
+              ) : null}
+            </View>
+
+            <View style={[s.amountsBox, { width: '40%' }]}>
+              <View style={s.amtRow}>
+                <Text style={s.amtLabel}>Sub Total</Text>
+                <Text style={s.amtValue}>Rs {formatCurrency(invoice.subtotal)}</Text>
+              </View>
+              {invoice.discountTotal ? (
+                <View style={s.amtRow}>
+                  <Text style={s.amtLabel}>Discount</Text>
+                  <Text style={s.amtValue}>- Rs {formatCurrency(invoice.discountTotal)}</Text>
+                </View>
+              ) : null}
+              {invoice.totalGst ? (
+                <View style={s.amtRow}>
+                  <Text style={s.amtLabel}>{isIgst ? 'IGST' : 'CGST + SGST'}</Text>
+                  <Text style={s.amtValue}>Rs {formatCurrency(invoice.totalGst)}</Text>
+                </View>
+              ) : null}
+              {invoice.roundOff ? (
+                <View style={s.amtRow}>
+                  <Text style={s.amtLabel}>Round Off</Text>
+                  <Text style={s.amtValue}>Rs {formatCurrency(invoice.roundOff)}</Text>
+                </View>
+              ) : null}
+              <View style={s.amtTotalRow}>
+                <Text style={s.amtTotalLabel}>Total</Text>
+                <Text style={s.amtTotalValue}>Rs {formatCurrency(invoice.grandTotal)}</Text>
+              </View>
+              <View style={s.amtRow}>
+                <Text style={s.amtLabel}>Received</Text>
+                <Text style={s.amtValue}>Rs {formatCurrency(totalPaid)}</Text>
+              </View>
+              <View style={s.amtRowLast}>
+                <Text style={s.amtLabel}>Balance</Text>
+                <Text style={s.amtValue}>Rs {formatCurrency(balance)}</Text>
               </View>
             </View>
           </View>
 
-          {/* Totals */}
-          <View style={[s.colRight, { paddingLeft: 10 }]}>
-            <View style={s.totalsBlock}>
-              <View style={s.totalRow}>
-                <Text style={s.totalLabel}>Sub Total :</Text>
-                <Text style={s.totalValue}>{formatCurrency(invoice.subtotal)}</Text>
-              </View>
-              {invoice.roundOff !== 0 && (
-                <View style={s.totalRow}>
-                  <Text style={s.totalLabel}>Round Off :</Text>
-                  <Text style={s.totalValue}>{formatCurrency(invoice.roundOff)}</Text>
+          {/* ── Footer trio: Bank+QR | Terms | Signature ── */}
+          <View style={s.footerBand}>
+            {/* Bank + QR */}
+            {(hasBank || hasQr) ? (
+              <View style={[s.footerCol, s.footerColDivider, { width: '36%' }]}>
+                <Text style={s.sectionLabel}>BANK DETAILS</Text>
+                <View style={s.bankRow}>
+                  {hasQr ? <Image src={invoice.upiQrUrl} style={s.qrImage} /> : null}
+                  <View style={{ flex: 1 }}>
+                    {invoice.bankName ? (
+                      <View style={s.bankField}>
+                        <Text style={s.bankLabel}>Name</Text>
+                        <Text style={s.bankValue}>{invoice.bankName}{invoice.bankBranch ? `, ${invoice.bankBranch}` : ''}</Text>
+                      </View>
+                    ) : null}
+                    {invoice.bankAccountNo ? (
+                      <View style={s.bankField}>
+                        <Text style={s.bankLabel}>A/c No.</Text>
+                        <Text style={s.bankValue}>{invoice.bankAccountNo}</Text>
+                      </View>
+                    ) : null}
+                    {invoice.bankIfsc ? (
+                      <View style={s.bankField}>
+                        <Text style={s.bankLabel}>IFSC</Text>
+                        <Text style={s.bankValue}>{invoice.bankIfsc}</Text>
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
-              )}
-              <View style={s.grandRow}>
-                <Text style={s.grandLabel}>Total :</Text>
-                <Text style={s.grandValue}>{formatCurrency(invoice.grandTotal)}</Text>
               </View>
+            ) : null}
 
-              {/* Amount in Words */}
-              <View style={s.wordsRow}>
-                <Text style={s.wordsLabel}>Invoice Amount in Words:</Text>
-                <Text style={s.wordsValue}>{numberToWords(invoice.grandTotal)}</Text>
-              </View>
-
-              {/* Received & Balance */}
-              <View style={s.totalRow}>
-                <Text style={s.totalLabel}>Received :</Text>
-                <Text style={s.totalValue}>{formatCurrency(totalPaid)}</Text>
-              </View>
-              <View style={s.totalRow}>
-                <Text style={s.totalLabel}>Balance :</Text>
-                <Text style={s.totalValue}>{formatCurrency(balance)}</Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        <View style={s.divider} />
-
-        {/* Bottom: Terms, Bank, Signature, QR */}
-        <View style={s.bottomRow}>
-          <View style={s.bottomLeft}>
             {/* Terms */}
             {invoice.termsAndConditions ? (
-              <View style={{ marginBottom: 8 }}>
-                <Text style={s.termsTitle}>Terms & Conditions:</Text>
-                <Text style={s.termsText}>{invoice.termsAndConditions}</Text>
+              <View style={[s.footerCol, s.footerColDivider, { width: (hasBank || hasQr) ? '36%' : '70%' }]}>
+                <Text style={s.sectionLabel}>TERMS &amp; CONDITIONS</Text>
+                <Text style={s.termsBody}>{invoice.termsAndConditions}</Text>
               </View>
             ) : null}
 
-            {/* Bank Details */}
-            {(invoice.bankName || invoice.bankAccountNo || invoice.bankIfsc) ? (
-              <View>
-                <Text style={s.bankTitle}>Bank Details:</Text>
-                {invoice.bankName ? <Text style={s.bankText}>Name : {invoice.bankName}{invoice.bankBranch ? `, ${invoice.bankBranch}` : ''}</Text> : null}
-                {invoice.bankAccountNo ? <Text style={s.bankText}>Account No. : {invoice.bankAccountNo}</Text> : null}
-                {invoice.bankIfsc ? <Text style={s.bankText}>IFSC code : {invoice.bankIfsc}</Text> : null}
-              </View>
-            ) : null}
-
-            {/* UPI QR */}
-            {invoice.upiQrUrl ? (
-              <View style={{ marginTop: 8 }}>
-                <Text style={s.bankTitle}>Scan to Pay:</Text>
-                <Image src={invoice.upiQrUrl} style={s.qrImage} />
-              </View>
-            ) : null}
-          </View>
-
-          {/* Signature */}
-          <View style={s.bottomRight}>
-            <Text style={[s.textBold, { fontSize: 8, marginBottom: 10 }]}>For {invoice.companyName || 'Company'}:</Text>
-            {invoice.signatureUrl ? (
-              <Image src={invoice.signatureUrl} style={s.signatureImage} />
-            ) : (
-              <View style={{ height: 40 }} />
-            )}
-            <View style={s.signatureLine} />
-            <Text style={s.signatureLabel}>Authorized Signatory</Text>
+            {/* Signature */}
+            <View style={[s.footerCol, { flex: 1 }]}>
+              <Text style={s.signatureFor}>For {invoice.companyName || 'Company'}</Text>
+              {invoice.signatureUrl ? (
+                <Image src={invoice.signatureUrl} style={s.signatureImage} />
+              ) : (
+                <View style={s.signaturePlaceholder} />
+              )}
+              <Text style={s.signatureLabel}>Authorized Signatory</Text>
+            </View>
           </View>
         </View>
 
-        {/* Notes */}
+        {/* Notes — sit outside the frame, under it, only if present */}
         {invoice.notes ? (
-          <View style={{ marginTop: 10 }}>
-            <Text style={s.termsTitle}>Notes:</Text>
-            <Text style={s.termsText}>{invoice.notes}</Text>
+          <View style={{ marginTop: 8 }}>
+            <Text style={s.sectionLabel}>NOTES</Text>
+            <Text style={s.termsBody}>{invoice.notes}</Text>
           </View>
         ) : null}
-
-        {/* Footer */}
-        <View style={s.footer}>
-          <Text style={s.footerText}>Generated by Bizotic CRM | {new Date().toLocaleDateString('en-IN')}</Text>
-        </View>
       </Page>
     </Document>
   )

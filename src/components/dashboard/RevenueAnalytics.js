@@ -12,15 +12,43 @@ export default function RevenueAnalytics() {
   const [tab, setTab] = useState('Weekly')
   const [data, setData] = useState({ weekly: [], monthly: [], yearly: [] })
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
+    let cancelled = false
+
+    // Fetch each bucket independently so a single endpoint hiccup (dev
+    // server restart, transient network blip) doesn't take the whole
+    // chart down. A failed fetch falls back to an empty array and the
+    // UI shows "No data yet" for that tab instead of crashing.
+    async function safeFetch(url) {
+      try {
+        const res = await fetch(url)
+        if (!res.ok) return null
+        return await res.json()
+      } catch {
+        return null
+      }
+    }
+
     Promise.all([
-      fetch('/api/revenue/weekly').then(r => r.json()),
-      fetch('/api/revenue/monthly').then(r => r.json()),
-      fetch('/api/revenue/yearly').then(r => r.json()),
+      safeFetch('/api/revenue/weekly'),
+      safeFetch('/api/revenue/monthly'),
+      safeFetch('/api/revenue/yearly'),
     ]).then(([w, m, y]) => {
-      setData({ weekly: w.weekly || [], monthly: m.monthly || [], yearly: y.yearly || [] })
-    }).finally(() => setLoading(false))
+      if (cancelled) return
+      setData({
+        weekly: w?.weekly || [],
+        monthly: m?.monthly || [],
+        yearly: y?.yearly || [],
+      })
+      // Only flag an error if every bucket failed — partial success is fine.
+      if (!w && !m && !y) setError('Could not load revenue data')
+    }).finally(() => {
+      if (!cancelled) setLoading(false)
+    })
+
+    return () => { cancelled = true }
   }, [])
 
   const chartData = tab === 'Weekly' ? data.weekly : tab === 'Monthly' ? data.monthly : data.yearly
@@ -56,6 +84,11 @@ export default function RevenueAnalytics() {
       {loading ? (
         <div className="h-[260px] flex items-center justify-center">
           <p className="text-sm" style={{ color: 'var(--gray-500)' }}>Loading...</p>
+        </div>
+      ) : error ? (
+        <div className="h-[260px] flex flex-col items-center justify-center gap-2">
+          <p className="text-sm" style={{ color: 'var(--gray-500)' }}>{error}</p>
+          <p className="text-xs" style={{ color: 'var(--gray-400)' }}>Refresh to try again.</p>
         </div>
       ) : chartData.length === 0 ? (
         <div className="h-[260px] flex items-center justify-center">
