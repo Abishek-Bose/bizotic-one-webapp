@@ -71,7 +71,10 @@ export default function ActiveMembers() {
   // poll is just a UI refresh and can be slower than before.
   useEffect(() => {
     fetchUsers()
-    const interval = setInterval(fetchUsers, 30 * 1000)
+    // Was 30s. Presence is already real-time via the SSE stream — this poll
+    // is just a UI refresh fallback so 2 min is plenty and saves ~75% of
+    // /api/users/online invocations on the Vercel function counter.
+    const interval = setInterval(fetchUsers, 2 * 60 * 1000)
     return () => clearInterval(interval)
   }, [fetchUsers])
 

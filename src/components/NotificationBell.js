@@ -61,8 +61,10 @@ export default function NotificationBell() {
   useEffect(() => {
     requestNotificationPermission()
     fetchNotifications()
-    // Poll as a fallback (in case SSE isn't available or disconnects)
-    const interval = setInterval(fetchNotifications, 60000)
+    // Was 60s. SSE is primary (auto-reconnects); this poll is only a
+    // fallback for environments where SSE is blocked. 5 min is fine and
+    // cuts /api/notifications invocations by 80% on Vercel Fluid.
+    const interval = setInterval(fetchNotifications, 5 * 60 * 1000)
     return () => clearInterval(interval)
   }, [fetchNotifications])
 

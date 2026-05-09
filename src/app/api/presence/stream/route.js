@@ -4,6 +4,10 @@ import { addPresence, removePresence, getActiveUserIds } from '@/lib/presenceTra
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+// Cap each SSE connection at 5 min so the function instance gets released
+// even if the client keeps the tab open all day. EventSource auto-reconnects
+// silently — net UX is unchanged but Vercel Fluid Compute GB-hrs are bounded.
+export const maxDuration = 300
 
 const KEEPALIVE_MS = 25_000   // ping + lastSeen bump cadence
 const STALE_OFFLINE_MS = 5 * 60 * 1000 // 5 min — for self-healing sweep

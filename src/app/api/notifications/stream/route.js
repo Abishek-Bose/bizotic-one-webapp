@@ -3,6 +3,8 @@ import { subscribe, unsubscribe } from '@/lib/notificationEvents'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+// Cap connection at 5 min — see /api/presence/stream for the rationale.
+export const maxDuration = 300
 
 // GET /api/notifications/stream — Server-Sent Events stream of new notifications
 // for the current user. Connection stays open; clients reconnect automatically.
