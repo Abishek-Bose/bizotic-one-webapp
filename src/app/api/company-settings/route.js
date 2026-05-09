@@ -14,7 +14,13 @@ export async function GET() {
       orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
     })
 
-    return NextResponse.json({ profiles })
+    // Company settings rarely change. 5-min browser cache + 1-day
+    // stale-while-revalidate keeps invoice forms instant without
+    // re-invoking on every page that needs branding.
+    return NextResponse.json(
+      { profiles },
+      { headers: { 'Cache-Control': 'private, max-age=300, stale-while-revalidate=86400' } },
+    )
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }

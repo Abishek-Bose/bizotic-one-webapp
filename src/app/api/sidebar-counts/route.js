@@ -44,7 +44,12 @@ export async function GET() {
       counts.leaveRequests = myPendingLeave
     }
 
-    return NextResponse.json({ counts })
+    // Per-user response, never CDN-cacheable. 30s browser cache means a
+    // fast back-button or sidebar re-mount within that window doesn't
+    // re-invoke the function.
+    return NextResponse.json({ counts }, {
+      headers: { 'Cache-Control': 'private, max-age=30' },
+    })
   } catch (err) {
     console.error('GET /api/sidebar-counts error:', err)
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

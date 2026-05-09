@@ -33,53 +33,50 @@ export default function LeaderDashboard() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let cancelled = false
     async function fetchData() {
       try {
-        const [tasksRes, teamRes] = await Promise.all([
-          fetch('/api/tasks?limit=1000'),
+        // Stats endpoint returns pre-aggregated counts + tasks; auth/me +
+        // team members stay separate (cheap, cacheable, used elsewhere).
+        const [statsRes, meRes] = await Promise.all([
+          fetch('/api/dashboard/stats'),
           fetch('/api/auth/me'),
         ])
+        if (!statsRes.ok) return
+        const data = await statsRes.json()
+        const meData = meRes.ok ? await meRes.json() : { user: null }
+        if (cancelled) return
 
-        const tasksData = await tasksRes.json()
-        const meData = await teamRes.json()
-
-        const allTasks = tasksData.tasks || []
+        const allTasks = data.tasks || []
         setTasks(allTasks)
         setRecentTasks(allTasks.slice(0, 5))
 
-        // Fetch team members if user has a team
         if (meData.user?.teamId) {
           const membersRes = await fetch(`/api/teams/${meData.user.teamId}/members`)
-          const membersData = await membersRes.json()
-          setTeamMembers(membersData.members || [])
+          if (membersRes.ok) {
+            const membersData = await membersRes.json()
+            if (!cancelled) setTeamMembers(membersData.members || [])
+          }
         }
 
-        const assignedTasks = allTasks.filter(t => t.status === 'ASSIGNED').length
-        const runningTasks = allTasks.filter(t => t.status === 'PROCESSING').length
-        const completedTasks = allTasks.filter(t => t.status === 'COMPLETED').length
-        const onHoldTasks = allTasks.filter(t => t.status === 'ON_HOLD').length
-        const revisionTasks = allTasks.filter(t => t.status === 'REVISION').length
-        const overdueTasks = allTasks.filter(t =>
-          new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
-        ).length
-
         setStats({
-          totalTasks: allTasks.length,
-          assignedTasks,
-          runningTasks,
-          completedTasks,
-          onHoldTasks,
-          revisionTasks,
-          overdueTasks,
+          totalTasks: data.counts?.totalTasks || 0,
+          assignedTasks: data.counts?.assignedTasks || 0,
+          runningTasks: data.counts?.runningTasks || 0,
+          completedTasks: data.counts?.completedTasks || 0,
+          onHoldTasks: data.counts?.onHoldTasks || 0,
+          revisionTasks: data.counts?.revisionTasks || 0,
+          overdueTasks: data.counts?.overdueTasks || 0,
         })
       } catch {
         // silently fail
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     fetchData()
+    return () => { cancelled = true }
   }, [])
 
   if (loading) {

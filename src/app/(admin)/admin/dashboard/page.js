@@ -20,57 +20,36 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let cancelled = false
     async function fetchData() {
       try {
-        const [clientsRes, tasksRes, billingRes, invoicesRes] = await Promise.all([
-          fetch('/api/clients?limit=1000'),
-          fetch('/api/tasks?limit=1000'),
-          fetch('/api/billing?limit=1000'),
-          fetch('/api/invoices?limit=500'),
-        ])
-
-        const clientsData = await clientsRes.json()
-        const tasksData = await tasksRes.json()
-        const billingData = await billingRes.json()
-        const invoicesData = invoicesRes.ok ? await invoicesRes.json() : { invoices: [] }
-
-        const clients = clientsData.clients || []
-        const allTasks = tasksData.tasks || []
-        const invoices = billingData.invoices || []
-        const newInvoices = invoicesData.invoices || []
-
-        setTasks(allTasks)
-        const totalRevenue = invoices.filter(i => i.paymentStatus === 'PAID').reduce((sum, i) => sum + i.amount, 0)
-        const pendingBills = invoices.filter(i => i.paymentStatus === 'PENDING').length
-
-        const totalInvoiced = newInvoices.filter(i => i.status !== 'CANCELLED').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
-        const paidInvoices = newInvoices.filter(i => i.status === 'PAID').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
-        const overdueInvoices = newInvoices.filter(i => i.status === 'OVERDUE').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
-        setBillingStats({
-          invoiced: totalInvoiced,
-          collected: paidInvoices,
-          outstanding: totalInvoiced - paidInvoices,
-          overdue: overdueInvoices,
-        })
-        const runningTasks = allTasks.filter(t => t.status === 'PROCESSING').length
-        const completedTasks = allTasks.filter(t => t.status === 'COMPLETED').length
-
+        // Single unified call — all aggregates run server-side. Was 4
+        // separate large fetches (clients/tasks/billing/invoices each
+        // limit=1000) that filtered/reduced in the browser; now the only
+        // big payload over the wire is the tasks list itself.
+        const res = await fetch('/api/dashboard/stats')
+        if (!res.ok) return
+        const data = await res.json()
+        if (cancelled) return
+        setTasks(data.tasks || [])
+        setBillingStats(data.billing || { invoiced: 0, collected: 0, outstanding: 0, overdue: 0 })
         setStats({
-          totalClients: clients.length,
-          totalRevenue,
-          totalTasks: allTasks.length,
-          pendingBills,
-          runningTasks,
-          completedTasks,
+          totalClients: data.counts?.totalClients || 0,
+          totalRevenue: data.revenue?.total || 0,
+          totalTasks: data.counts?.totalTasks || 0,
+          pendingBills: data.counts?.pendingBills || 0,
+          runningTasks: data.counts?.runningTasks || 0,
+          completedTasks: data.counts?.completedTasks || 0,
         })
       } catch {
         // silently fail
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     fetchData()
+    return () => { cancelled = true }
   }, [])
 
   if (loading) {

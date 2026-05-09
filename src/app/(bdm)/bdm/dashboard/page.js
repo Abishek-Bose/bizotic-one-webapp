@@ -36,63 +36,45 @@ export default function BdmDashboard() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let cancelled = false
     async function fetchData() {
       try {
-        const [clientsRes, tasksRes, billingRes, weeklyRes, monthlyRes, byClientRes, invoicesRes] = await Promise.all([
-          fetch('/api/clients?limit=1000'),
-          fetch('/api/tasks?limit=1000'),
-          fetch('/api/billing?limit=1000'),
+        // Single unified call for stats/billing/tasks; the three revenue
+        // endpoints stay separate (they're the chart data, smaller payloads,
+        // and already aggregation-only). Was 7 fetches, now 4.
+        const [statsRes, weeklyRes, monthlyRes, byClientRes] = await Promise.all([
+          fetch('/api/dashboard/stats'),
           fetch('/api/revenue/weekly'),
           fetch('/api/revenue/monthly'),
           fetch('/api/revenue/by-client'),
-          fetch('/api/invoices?limit=500'),
         ])
+        if (!statsRes.ok) return
+        const data = await statsRes.json()
+        const weeklyData = weeklyRes.ok ? await weeklyRes.json() : { weekly: [] }
+        const monthlyData = monthlyRes.ok ? await monthlyRes.json() : { monthly: [] }
+        const byClientData = byClientRes.ok ? await byClientRes.json() : { clients: [] }
+        if (cancelled) return
 
-        const clientsData = await clientsRes.json()
-        const tasksData = await tasksRes.json()
-        const billingData = await billingRes.json()
-        const weeklyData = await weeklyRes.json()
-        const monthlyData = await monthlyRes.json()
-        const byClientData = await byClientRes.json()
-        const invoicesData = invoicesRes.ok ? await invoicesRes.json() : { invoices: [] }
-
-        const clients = clientsData.clients || []
-        const allTasks = tasksData.tasks || []
-        const invoices = billingData.invoices || []
-
+        const allTasks = data.tasks || []
         setTasks(allTasks)
         setRecentTasks(allTasks.slice(0, 5))
 
-        const totalRevenue = invoices.filter(i => i.paymentStatus === 'PAID').reduce((sum, i) => sum + i.amount, 0)
-        const pendingAmount = invoices.filter(i => i.paymentStatus === 'PENDING').reduce((sum, i) => sum + i.amount, 0)
-        const pendingBills = invoices.filter(i => i.paymentStatus === 'PENDING').length
-        const assignedTasks = allTasks.filter(t => t.status === 'ASSIGNED').length
-        const runningTasks = allTasks.filter(t => t.status === 'PROCESSING').length
-        const completedTasks = allTasks.filter(t => t.status === 'COMPLETED').length
-        const onHoldTasks = allTasks.filter(t => t.status === 'ON_HOLD').length
-        const revisionTasks = allTasks.filter(t => t.status === 'REVISION').length
-
         setStats({
-          totalClients: clients.length,
-          totalRevenue,
-          pendingAmount,
-          totalTasks: allTasks.length,
-          assignedTasks,
-          runningTasks,
-          completedTasks,
-          onHoldTasks,
-          revisionTasks,
-          pendingBills,
+          totalClients: data.counts?.totalClients || 0,
+          totalRevenue: data.revenue?.total || 0,
+          pendingAmount: data.revenue?.pendingAmount || 0,
+          totalTasks: data.counts?.totalTasks || 0,
+          assignedTasks: data.counts?.assignedTasks || 0,
+          runningTasks: data.counts?.runningTasks || 0,
+          completedTasks: data.counts?.completedTasks || 0,
+          onHoldTasks: data.counts?.onHoldTasks || 0,
+          revisionTasks: data.counts?.revisionTasks || 0,
+          pendingBills: data.counts?.pendingBills || 0,
         })
 
+        setBillingStats(data.billing || { invoiced: 0, collected: 0, outstanding: 0, overdue: 0 })
         setWeekly(weeklyData.weekly || [])
         setMonthly(monthlyData.monthly || [])
-        // Billing stats from new Invoice model
-        const newInvoices = invoicesData.invoices || []
-        const totalInvoiced = newInvoices.filter(i => i.status !== 'CANCELLED').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
-        const paidInvoices = newInvoices.filter(i => i.status === 'PAID').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
-        const overdueInvoices = newInvoices.filter(i => i.status === 'OVERDUE').reduce((sum, i) => sum + (i.grandTotal || 0), 0)
-        setBillingStats({ invoiced: totalInvoiced, collected: paidInvoices, outstanding: totalInvoiced - paidInvoices, overdue: overdueInvoices })
 
         setClientRevenue(
           (byClientData.clients || [])
@@ -106,11 +88,12 @@ export default function BdmDashboard() {
       } catch {
         // silently fail
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     fetchData()
+    return () => { cancelled = true }
   }, [])
 
   if (loading) {

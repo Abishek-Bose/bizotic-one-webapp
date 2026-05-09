@@ -41,7 +41,15 @@ export async function GET(req) {
       prisma.holiday.count({ where }),
     ])
 
-    return NextResponse.json({ holidays, total, page, limit, totalPages: Math.ceil(total / limit) })
+    // Holidays change rarely (admin edits a few times a year). Cache 5
+    // min in the browser; 1 hour at the CDN with stale-while-revalidate
+    // up to a day so most users get an instant response without
+    // invoking the function. Auth check above runs before the cache
+    // header is set, so a logged-out user still gets a 401.
+    return NextResponse.json(
+      { holidays, total, page, limit, totalPages: Math.ceil(total / limit) },
+      { headers: { 'Cache-Control': 'private, max-age=300, stale-while-revalidate=86400' } },
+    )
   } catch (err) {
     console.error('GET /api/holidays error:', err)
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

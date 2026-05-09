@@ -33,60 +33,52 @@ export default function MemberDashboard() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let cancelled = false
     async function fetchData() {
       try {
-        const [tasksRes, meRes] = await Promise.all([
-          fetch('/api/tasks?limit=1000'),
+        const [statsRes, meRes] = await Promise.all([
+          fetch('/api/dashboard/stats'),
           fetch('/api/auth/me'),
         ])
+        if (!statsRes.ok) return
+        const data = await statsRes.json()
+        const meData = meRes.ok ? await meRes.json() : { user: null }
+        if (cancelled) return
 
-        const tasksData = await tasksRes.json()
-        const meData = await meRes.json()
-
-        const allTasks = tasksData.tasks || []
+        const allTasks = data.tasks || []
         setTasks(allTasks)
         setRecentTasks(allTasks.slice(0, 5))
 
-        // Fetch team info if user has a team
         if (meData.user?.teamId) {
           const teamRes = await fetch(`/api/teams/${meData.user.teamId}/members`)
-          const teamData = await teamRes.json()
-          setTeamInfo({
-            members: teamData.members || [],
-            teamName: teamData.team?.name || 'My Team',
-          })
+          if (teamRes.ok) {
+            const teamData = await teamRes.json()
+            if (!cancelled) setTeamInfo({
+              members: teamData.members || [],
+              teamName: teamData.team?.name || 'My Team',
+            })
+          }
         }
 
-        const assignedTasks = allTasks.filter(t => t.status === 'ASSIGNED').length
-        const processingTasks = allTasks.filter(t => t.status === 'PROCESSING').length
-        const completedTasks = allTasks.filter(t => t.status === 'COMPLETED').length
-        const onHoldTasks = allTasks.filter(t => t.status === 'ON_HOLD').length
-        const revisionTasks = allTasks.filter(t => t.status === 'REVISION').length
-        const overdueTasks = allTasks.filter(t =>
-          new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
-        ).length
-
-        // Count files uploaded by this user
-        const totalFiles = allTasks.reduce((sum, t) => sum + (t._count?.files || 0), 0)
-
         setStats({
-          totalTasks: allTasks.length,
-          assignedTasks,
-          processingTasks,
-          completedTasks,
-          onHoldTasks,
-          revisionTasks,
-          overdueTasks,
-          totalFiles,
+          totalTasks: data.counts?.totalTasks || 0,
+          assignedTasks: data.counts?.assignedTasks || 0,
+          processingTasks: data.counts?.processingTasks || 0,
+          completedTasks: data.counts?.completedTasks || 0,
+          onHoldTasks: data.counts?.onHoldTasks || 0,
+          revisionTasks: data.counts?.revisionTasks || 0,
+          overdueTasks: data.counts?.overdueTasks || 0,
+          totalFiles: data.counts?.totalFiles || 0,
         })
       } catch {
         // silently fail
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     fetchData()
+    return () => { cancelled = true }
   }, [])
 
   if (loading) {
