@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Users, ChevronRight, ArrowLeftToLine, ArrowRightToLine } from 'lucide-react'
 import { useSidebar } from './SidebarContext'
+import { useUser } from './UserContext'
 
 const ROLE_ORDER = ['admin', 'sub-admin', 'bdm', 'team_leader', 'team_member']
 
@@ -15,10 +16,16 @@ const ROLE_LABELS = {
 }
 
 export default function ActiveMembers() {
-  const [users, setUsers] = useState([])
+  const [allUsers, setAllUsers] = useState([])
   const { rightCollapsed: collapsed, toggleRightCollapsed } = useSidebar()
+  const { user: currentUser } = useUser()
   const [loading, setLoading] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  // Filter the current user out — seeing yourself in your own team panel
+  // is redundant, and on collapsed layouts the avatar can visually crowd
+  // the left sidebar's Sign out button.
+  const users = allUsers.filter(u => u.id !== currentUser?.id)
 
   useEffect(() => {
     function handleToggle() {
@@ -32,7 +39,7 @@ export default function ActiveMembers() {
     try {
       const res = await fetch('/api/users/online')
       const data = await res.json()
-      setUsers(data.users || [])
+      setAllUsers(data.users || [])
     } catch {
       // silently fail
     } finally {

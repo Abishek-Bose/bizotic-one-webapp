@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 
-const REQUIRED_HOURS = 9 // Official workday: 9am–6pm IST (9 hours, includes 1h of breaks)
+const REQUIRED_HOURS = 9 // Official workday: 10am–7pm IST (9 hours, includes 1h of breaks)
 const HALF_DAY_MIN_HOURS = 4 // Below this counts as half-day
 
 function getTodayIST() {
@@ -37,7 +37,7 @@ export async function POST() {
     const checkOut = new Date()
     const totalHours = Math.round(((checkOut - new Date(attendance.checkIn)) / 3600000) * 100) / 100
 
-    // Preserve ABSENT status (set at check-in if past 2 PM cutoff)
+    // Preserve ABSENT status (set at check-in if past 3 PM cutoff)
     let status
     if (attendance.status === 'ABSENT') {
       status = 'ABSENT'

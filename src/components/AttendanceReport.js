@@ -339,12 +339,12 @@ export default function AttendanceReport() {
           <div className="text-sm">
             <p className="font-medium text-[var(--foreground)] mb-1">Attendance Policy</p>
             <ul className="space-y-0.5 text-xs text-[var(--gray-500)] list-disc list-inside">
-              <li>Office hours: <strong>9:00 AM – 6:00 PM</strong> (entry 9 AM, exit 6 PM).</li>
-              <li>Check in by <strong>9:15 AM</strong> to avoid being marked <strong>Late</strong>.</li>
-              <li>Check-ins after <strong>2:00 PM</strong> are marked <strong>Absent</strong> for the day.</li>
-              <li>Lunch break: <strong>1:30 PM – 2:00 PM</strong> (30 minutes).</li>
+              <li>Office hours: <strong>10:00 AM – 7:00 PM</strong> (entry 10 AM, exit 7 PM).</li>
+              <li>Check in by <strong>10:15 AM</strong> to avoid being marked <strong>Late</strong>.</li>
+              <li>Check-ins after <strong>3:00 PM</strong> are marked <strong>Absent</strong> for the day.</li>
+              <li>Lunch break: <strong>2:30 PM – 3:00 PM</strong> (30 minutes).</li>
               <li>Refreshment breaks: <strong>15 minutes before lunch</strong> and <strong>15 minutes after lunch</strong>.</li>
-              <li>Complete <strong>9 hours</strong> on the clock (9 AM – 6 PM, including breaks).</li>
+              <li>Complete <strong>9 hours</strong> on the clock (10 AM – 7 PM, including breaks).</li>
               <li>Working less than 9 hours on the clock counts as <strong>Half Day</strong>.</li>
             </ul>
           </div>

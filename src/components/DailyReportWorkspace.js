@@ -25,6 +25,27 @@ function formatDateTime(dt) {
   })
 }
 
+const ROLE_LABEL = {
+  admin: 'Admin',
+  'sub-admin': 'Sub-Admin',
+  bdm: 'BDM',
+  team_leader: 'Team Leader',
+  team_member: 'Team Member',
+}
+
+// Plain-English label for an audit entry's status transition. Keeps the
+// activity log readable instead of "changed status assigned → approved".
+function auditActionLabel(entry) {
+  if (!entry.fromStatus) return 'submitted the report'
+  switch (entry.toStatus) {
+    case 'APPROVED': return 'approved the report'
+    case 'CHANGES_REQUESTED': return 'requested changes'
+    case 'REVIEWED': return 'marked the report reviewed'
+    case 'PENDING': return 'reset the report to pending'
+    default: return `changed status ${entry.fromStatus.replace('_', ' ').toLowerCase()} → ${entry.toStatus.replace('_', ' ').toLowerCase()}`
+  }
+}
+
 function formatDate(dt) {
   if (!dt) return 'â€”'
   return new Date(dt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
@@ -79,11 +100,22 @@ export default function DailyReportWorkspace({ currentUserRole }) {
   const initialBox = sp?.get('box')
   const initialId = sp?.get('id')
 
-  // Default tab: notification ?box= wins, then role default
+  // Default tab: notification ?box= wins, then role default.
+  //
+  // Admin / sub-admin start on "All Reports" because reports are rarely
+  // submitted to them as a recipient — members submit to their team leader,
+  // leaders submit to BDMs. Defaulting them to Inbox showed an empty list
+  // and made it look like there were no reports at all.
+  // Other receiving roles (BDM, team_leader) keep Inbox as default since
+  // they're the actual recipients in the team chain.
   const defaultTab =
     initialBox === 'inbox' || initialBox === 'sent' || initialBox === 'all'
       ? initialBox
-      : (canReceive ? 'inbox' : 'sent')
+      : (role === 'admin' || role === 'sub-admin') && canSeeAll
+        ? 'all'
+        : canReceive
+          ? 'inbox'
+          : 'sent'
   const [tab, setTab] = useState(defaultTab)
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
@@ -412,7 +444,8 @@ export default function DailyReportWorkspace({ currentUserRole }) {
 
                     {/* Audit timeline — visible to full admin and report
                         submitter; everyone else sees only their own actions
-                        (server scrubs the rest). */}
+                        (server scrubs the rest). Admin uses this to see
+                        which sub-admin approved / requested changes. */}
                     {r.auditEntries && r.auditEntries.length > 0 && (
                       <div className="rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2.5">
                         <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-2">Activity</p>
@@ -422,9 +455,9 @@ export default function DailyReportWorkspace({ currentUserRole }) {
                               <Clock size={11} className="mt-0.5 text-[var(--gray-500)] flex-shrink-0" />
                               <span className="flex-1">
                                 <span className="font-medium">{a.actor?.name || '—'}</span>
-                                {a.actor?.role && <span className="text-[var(--gray-500)]"> · {a.actor.role.replace('_', '-')}</span>}
+                                {a.actor?.role && <span className="text-[var(--gray-500)]"> · {ROLE_LABEL[a.actor.role] || a.actor.role}</span>}
                                 <span className="text-[var(--gray-500)]">
-                                  {' '}{a.fromStatus ? `changed status ${a.fromStatus.replace('_', ' ').toLowerCase()} → ${a.toStatus.replace('_', ' ').toLowerCase()}` : `submitted the report`}
+                                  {' '}{auditActionLabel(a)}
                                 </span>
                                 <span className="text-[var(--gray-500)]"> · {formatDateTime(a.createdAt)}</span>
                               </span>

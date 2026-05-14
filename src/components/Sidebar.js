@@ -468,6 +468,12 @@ export const memberSections = [
 
 const sectionsByRole = {
   admin: adminSections,
+  // sub-admin shares the admin sidebar — same routes, same access via the
+  // /admin URL prefix per src/proxy.js. Without this entry, the sidebar
+  // was empty when a sub-admin landed on /app/* (where the layout passes
+  // their actual role through), making sections look like they disappeared
+  // when they crossed back to /admin/*.
+  'sub-admin': adminSections,
   bdm: bdmSections,
   team_leader: leaderSections,
   team_member: memberSections,
@@ -738,7 +744,27 @@ function getBadgeCount(href, counts) {
 }
 
 function SidebarSection({ section, isCollapsed, pathname, badgeCounts }) {
+  // Persist open/closed state across navigations so a user collapsing CRM
+  // or FINANCE doesn't have it pop back open every time they switch
+  // between /app/* and /admin/* (which sit in different route groups and
+  // remount the entire shell). Keyed by section label so the four role
+  // sidebars share state for shared section names.
+  const storageKey = `bizotic-sidebar-section-${section.label}`
   const [open, setOpen] = useState(true)
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey)
+      if (saved === 'false') setOpen(false)
+      else if (saved === 'true') setOpen(true)
+    } catch { /* ignore */ }
+  }, [storageKey])
+  function toggle() {
+    setOpen(v => {
+      const next = !v
+      try { localStorage.setItem(storageKey, String(next)) } catch { /* ignore */ }
+      return next
+    })
+  }
 
   // Collapsed mode — icon only
   if (isCollapsed) {
@@ -773,7 +799,7 @@ function SidebarSection({ section, isCollapsed, pathname, badgeCounts }) {
       {/* Section heading — matching reference: 13px, 500 weight, uppercase, gray */}
       <div
         className="flex items-center justify-between cursor-pointer select-none"
-        onClick={() => setOpen(v => !v)}
+        onClick={toggle}
         style={{ padding: '8px 15px 12px', margin: '8px 0 0' }}
       >
         <span
@@ -997,6 +1023,24 @@ export default function Sidebar({ role }) {
             </span>
             {!displayedCollapsed && <span>Sign out</span>}
           </button>
+          {/* Build version — package.json version + short SHA. Bump
+              package.json to roll the visible label; the SHA refreshes
+              automatically on every deploy. */}
+          {!displayedCollapsed && (
+            <div
+              className="text-center"
+              style={{
+                fontSize: 10,
+                padding: '4px 15px 8px',
+                color: 'var(--gray-400)',
+                fontFamily: 'monospace',
+                letterSpacing: 0.5,
+              }}
+              title={`Build ${process.env.NEXT_PUBLIC_BUILD_SHA}`}
+            >
+              v{process.env.NEXT_PUBLIC_APP_VERSION}
+            </div>
+          )}
         </div>
       </aside>
     </>

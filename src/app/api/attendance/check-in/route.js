@@ -3,10 +3,10 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 
-// Office hours: 9:00 AM – 6:00 PM IST. 15-minute grace before LATE kicks in.
-const LATE_HOUR = 9
-const LATE_MINUTE = 15 // 9:15 AM IST — past this is marked LATE
-const ABSENT_CUTOFF_HOUR = 14 // 2:00 PM IST — check-in after this marks ABSENT
+// Office hours: 10:00 AM – 7:00 PM IST. 15-minute grace before LATE kicks in.
+const LATE_HOUR = 10
+const LATE_MINUTE = 16 // 10:16 AM IST — at or past this is LATE (10:15 is on time)
+const ABSENT_CUTOFF_HOUR = 15 // 3:00 PM IST — check-in after this marks ABSENT
 const WARNING_DAYS = 3 // warn for first 3 consecutive late days
 
 function getTodayIST() {
@@ -39,7 +39,7 @@ export async function POST() {
       return NextResponse.json({ attendance: existing, message: 'Already checked in' })
     }
 
-    // Check if late (after 9:15 AM IST) or past absent cutoff (2 PM IST)
+    // Check if late (10:16 AM IST or later) or past absent cutoff (3 PM IST)
     const isLate = nowIST.getHours() > LATE_HOUR || (nowIST.getHours() === LATE_HOUR && nowIST.getMinutes() >= LATE_MINUTE)
     const isAbsent = nowIST.getHours() >= ABSENT_CUTOFF_HOUR
     const status = isAbsent ? 'ABSENT' : 'PRESENT'
@@ -50,19 +50,19 @@ export async function POST() {
       create: { userId: user.id, date: today, checkIn: new Date(), status, isLate },
     })
 
-    // Past 2 PM cutoff — notify employee + admins about absent marking
+    // Past 3 PM cutoff — notify employee + admins about absent marking
     if (isAbsent) {
       createNotification({
         userId: user.id,
         type: 'MARKED_ABSENT',
         title: 'Marked Absent',
-        message: `You checked in after 2:00 PM. As per policy, you have been marked ABSENT for today.`,
+        message: `You checked in after 3:00 PM. As per policy, you have been marked ABSENT for today.`,
         link: null,
       })
       notifyAdmins(
         'MARKED_ABSENT',
         'Employee Marked Absent',
-        `${user.name} checked in after the 2:00 PM cutoff and has been marked ABSENT.`
+        `${user.name} checked in after the 3:00 PM cutoff and has been marked ABSENT.`
       )
       return NextResponse.json({ attendance, isLate, isAbsent }, { status: 201 })
     }
@@ -92,7 +92,7 @@ export async function POST() {
           userId: user.id,
           type: 'LATE_WARNING',
           title: 'Late Check-in Warning',
-          message: `You checked in late today (after 9:15 AM). Late streak: ${streak} day${streak > 1 ? 's' : ''}. ${WARNING_DAYS - streak > 0 ? `${WARNING_DAYS - streak} more will trigger salary deduction.` : 'Next late will trigger salary deduction.'}`,
+          message: `You checked in late today (after 10:15 AM). Late streak: ${streak} day${streak > 1 ? 's' : ''}. ${WARNING_DAYS - streak > 0 ? `${WARNING_DAYS - streak} more will trigger salary deduction.` : 'Next late will trigger salary deduction.'}`,
           link: null,
         })
         // Notify admins on every late
