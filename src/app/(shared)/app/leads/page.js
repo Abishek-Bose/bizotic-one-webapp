@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Plus, Search } from 'lucide-react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
+import ImportButton from '@/components/ImportButton'
 import { useToast } from '@/components/Toast'
 import PageHeader from '@/components/PageHeader'
 import AvatarCell from '@/components/AvatarCell'
@@ -21,8 +22,22 @@ const EXPORT_COLUMNS = [
   { label: 'Company', accessor: l => l.company || '' },
   { label: 'Phone', accessor: l => l.phone || '' },
   { label: 'Email', accessor: l => l.email || '' },
+  { label: 'District', accessor: l => l.district || '' },
+  { label: 'State', accessor: l => l.state || '' },
   { label: 'Status', accessor: l => l.status || '' },
   { label: 'Assigned To', accessor: l => l.assignedTo?.name || '' },
+]
+
+const IMPORT_COLUMNS = [
+  { label: 'Name', key: 'name' },
+  { label: 'Company', key: 'company' },
+  { label: 'Phone', key: 'phone' },
+  { label: 'Email', key: 'email' },
+  { label: 'District', key: 'district' },
+  { label: 'State', key: 'state' },
+  { label: 'Status', key: 'status' },
+  { label: 'Source', key: 'source' },
+  { label: 'Notes', key: 'notes' },
 ]
 
 const STATUS_BADGE = {
@@ -89,6 +104,29 @@ export default function LeadsListPage() {
   return (
     <div className="space-y-6">
       <PageHeader breadcrumb={['Home', 'CRM', 'Leads']} title="Leads" count={leads.length}>
+        {can('leads.create') && (
+          <ImportButton
+            columns={IMPORT_COLUMNS}
+            filename="leads"
+            onImport={async (rows) => {
+              const res = await fetch('/api/leads/import', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rows }),
+              })
+              const data = await res.json()
+              if (res.ok) {
+                toast.success(
+                  `Imported ${data.created} lead${data.created === 1 ? '' : 's'}` +
+                  (data.skipped ? `, skipped ${data.skipped} without a name` : ''),
+                )
+                fetchLeads()
+              } else {
+                toast.error(data.error || 'Import failed')
+              }
+            }}
+          />
+        )}
         <ExportButton columns={EXPORT_COLUMNS} rows={leads} filename="leads" title="Leads Report" />
         {can('leads.create') && (
           <Link href="/app/leads/new" className="flex items-center gap-2 btn btn-primary">
@@ -132,6 +170,8 @@ export default function LeadsListPage() {
           },
           { key: 'phone', label: 'Phone', cell: l => l.phone || '—', className: 'text-[var(--gray-500)]' },
           { key: 'email', label: 'Email', cell: l => l.email || '—', className: 'text-[var(--gray-500)]' },
+          { key: 'district', label: 'District', cell: l => l.district || '—', className: 'text-[var(--gray-500)]' },
+          { key: 'state', label: 'State', cell: l => l.state || '—', className: 'text-[var(--gray-500)]' },
           {
             key: 'status', label: 'Status',
             cell: l => (

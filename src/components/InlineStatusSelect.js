@@ -1,8 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef, useLayoutEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 
 // Clickable status badge that opens an inline dropdown for instant status change.
+//
+// The menu is rendered in a portal with position: fixed so it floats above the
+// page instead of being clipped by table `overflow` containers.
 //
 // Usage:
 //   <InlineStatusSelect
@@ -17,9 +21,34 @@ import { useState } from 'react'
 export default function InlineStatusSelect({ value, options = [], onChange }) {
   const [open, setOpen] = useState(false)
   const [updating, setUpdating] = useState(false)
+  const [pos, setPos] = useState(null)
+  const btnRef = useRef(null)
 
   const current = options.find(o => o.value === value)
   const badgeClass = current?.className || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+
+  const reposition = useCallback(() => {
+    const el = btnRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const menuHeight = options.length * 36 + 8
+    const flipUp = r.bottom + menuHeight > window.innerHeight && r.top > menuHeight
+    setPos({
+      left: r.left,
+      top: flipUp ? r.top - menuHeight - 4 : r.bottom + 4,
+    })
+  }, [options.length])
+
+  useLayoutEffect(() => {
+    if (!open) return
+    reposition()
+    window.addEventListener('scroll', reposition, true)
+    window.addEventListener('resize', reposition)
+    return () => {
+      window.removeEventListener('scroll', reposition, true)
+      window.removeEventListener('resize', reposition)
+    }
+  }, [open, reposition])
 
   async function handleSelect(newValue) {
     if (newValue === value) { setOpen(false); return }
@@ -35,6 +64,7 @@ export default function InlineStatusSelect({ value, options = [], onChange }) {
   return (
     <div className="relative inline-block">
       <button
+        ref={btnRef}
         onClick={() => setOpen(v => !v)}
         disabled={updating}
         className={`rounded-full px-2.5 py-0.5 text-xs font-medium cursor-pointer transition-opacity ${badgeClass} ${updating ? 'opacity-50' : 'hover:opacity-80'}`}
@@ -42,10 +72,13 @@ export default function InlineStatusSelect({ value, options = [], onChange }) {
         {updating ? '...' : (current?.label || value)}
       </button>
 
-      {open && (
+      {open && pos && createPortal(
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-1 z-20 dropdown-menu min-w-[130px]">
+          <div className="fixed inset-0 z-60" onClick={() => setOpen(false)} />
+          <div
+            className="fixed z-61 dropdown-menu min-w-32.5"
+            style={{ left: pos.left, top: pos.top }}
+          >
             {options.map(opt => (
               <button
                 key={opt.value}
@@ -59,7 +92,8 @@ export default function InlineStatusSelect({ value, options = [], onChange }) {
               </button>
             ))}
           </div>
-        </>
+        </>,
+        document.body
       )}
     </div>
   )

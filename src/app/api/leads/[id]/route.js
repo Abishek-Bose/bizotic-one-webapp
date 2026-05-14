@@ -55,6 +55,8 @@ export async function PUT(req, { params }) {
     if (body.company !== undefined) data.company = body.company || null
     if (body.phone !== undefined) data.phone = body.phone || null
     if (body.email !== undefined) data.email = body.email || null
+    if (body.district !== undefined) data.district = body.district || null
+    if (body.state !== undefined) data.state = body.state || null
     if (body.status !== undefined) data.status = body.status
     if (body.source !== undefined) data.source = body.source || null
     if (body.notes !== undefined) data.notes = body.notes || null

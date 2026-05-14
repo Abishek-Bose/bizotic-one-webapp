@@ -17,6 +17,8 @@ export default function LeadForm({ initial, leadId }) {
     company: initial?.company || '',
     phone: initial?.phone || '',
     email: initial?.email || '',
+    district: initial?.district || '',
+    state: initial?.state || '',
     status: initial?.status || 'NEW',
     source: initial?.source || '',
     notes: initial?.notes || '',
@@ -100,6 +102,24 @@ export default function LeadForm({ initial, leadId }) {
           <input
             value={form.phone}
             onChange={e => setForm({ ...form, phone: e.target.value })}
+            className="form-input w-full"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">District</label>
+          <input
+            value={form.district}
+            onChange={e => setForm({ ...form, district: e.target.value })}
+            className="form-input w-full"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">State</label>
+          <input
+            value={form.state}
+            onChange={e => setForm({ ...form, state: e.target.value })}
             className="form-input w-full"
           />
         </div>

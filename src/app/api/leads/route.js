@@ -79,7 +79,7 @@ export async function POST(req) {
     }
 
     const body = await req.json()
-    const { name, company, phone, email, status, source, notes, assignedToId, assignedAt } = body
+    const { name, company, phone, email, district, state, status, source, notes, assignedToId, assignedAt } = body
 
     if (!name) return NextResponse.json({ error: 'name is required' }, { status: 400 })
     if (status && !ALLOWED_STATUSES.includes(status)) {
@@ -92,6 +92,8 @@ export async function POST(req) {
         company: company || null,
         phone: phone || null,
         email: email || null,
+        district: district || null,
+        state: state || null,
         status: status || 'NEW',
         source: source || null,
         notes: notes || null,
