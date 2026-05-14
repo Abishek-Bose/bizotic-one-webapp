@@ -5,7 +5,10 @@ import { Bell, Clock, X, Circle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useToast } from '@/components/Toast'
+import { useUser } from '@/components/UserContext'
 import { playAlertSound, showBrowserNotification, requestNotificationPermission } from '@/lib/alertSound'
+import { getPusherClient } from '@/lib/pusherClient'
+import { userNotificationChannel, EVENT_NEW_NOTIFICATION } from '@/lib/pusherChannels'
 
 const LAST_SEEN_KEY = 'bizotic-notif-last-seen-id'
 
@@ -16,6 +19,7 @@ export default function NotificationBell() {
   const dropdownRef = useRef(null)
   const router = useRouter()
   const toast = useToast()
+  const { user } = useUser()
   const initialisedRef = useRef(false)
 
   const fetchNotifications = useCallback(async () => {
@@ -61,36 +65,29 @@ export default function NotificationBell() {
   useEffect(() => {
     requestNotificationPermission()
     fetchNotifications()
-    // Was 60s. SSE is primary (auto-reconnects); this poll is only a
-    // fallback for environments where SSE is blocked. 5 min is fine and
-    // cuts /api/notifications invocations by 80% on Vercel Fluid.
+    // Pusher (below) is the realtime primary. This poll is a pure fallback
+    // for environments where the websocket is blocked — 5 min is fine.
     const interval = setInterval(fetchNotifications, 5 * 60 * 1000)
     return () => clearInterval(interval)
   }, [fetchNotifications])
 
-  // Real-time push via Server-Sent Events
+  // Real-time push via Pusher. Each user has a private channel; the server
+  // fires EVENT_NEW_NOTIFICATION on it from createNotification(). On that
+  // event we just re-fetch the list (cheap, and keeps unreadCount accurate).
+  // Replaces the old /api/notifications/stream SSE connection that held a
+  // Vercel function open for the whole session.
   useEffect(() => {
-    if (typeof EventSource === 'undefined') return
-    let source
-    let reconnectTimer
-    function connect() {
-      try {
-        source = new EventSource('/api/notifications/stream')
-        source.onmessage = () => { fetchNotifications() }
-        source.onerror = () => {
-          source?.close()
-          // Reconnect with small backoff; EventSource also auto-reconnects
-          // but closing explicitly lets us control retry timing
-          reconnectTimer = setTimeout(connect, 5000)
-        }
-      } catch { /* ignore */ }
-    }
-    connect()
+    if (!user?.id) return
+    const pusher = getPusherClient()
+    if (!pusher) return
+    const channelName = userNotificationChannel(user.id)
+    const channel = pusher.subscribe(channelName)
+    channel.bind(EVENT_NEW_NOTIFICATION, () => { fetchNotifications() })
     return () => {
-      if (reconnectTimer) clearTimeout(reconnectTimer)
-      source?.close()
+      channel.unbind(EVENT_NEW_NOTIFICATION)
+      pusher.unsubscribe(channelName)
     }
-  }, [fetchNotifications])
+  }, [user?.id, fetchNotifications])
 
   useEffect(() => {
     function handleClickOutside(e) {

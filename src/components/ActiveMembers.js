@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { Users, ChevronRight, ArrowLeftToLine, ArrowRightToLine } from 'lucide-react'
 import { useSidebar } from './SidebarContext'
 import { useUser } from './UserContext'
+import { getPusherClient } from '@/lib/pusherClient'
+import { TEAM_PRESENCE_CHANNEL } from '@/lib/pusherChannels'
 
 const ROLE_ORDER = ['admin', 'sub-admin', 'bdm', 'team_leader', 'team_member']
 
@@ -17,15 +19,22 @@ const ROLE_LABELS = {
 
 export default function ActiveMembers() {
   const [allUsers, setAllUsers] = useState([])
+  // Live set of online user IDs — driven entirely by the Pusher presence
+  // channel. Replaces the old SSE stream + DB isOnline column, which held
+  // a Vercel function open for the whole session.
+  const [onlineIds, setOnlineIds] = useState(() => new Set())
   const { rightCollapsed: collapsed, toggleRightCollapsed } = useSidebar()
   const { user: currentUser } = useUser()
   const [loading, setLoading] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  // Filter the current user out — seeing yourself in your own team panel
-  // is redundant, and on collapsed layouts the avatar can visually crowd
-  // the left sidebar's Sign out button.
-  const users = allUsers.filter(u => u.id !== currentUser?.id)
+  // Roster minus the current user (seeing yourself in your own team panel
+  // is redundant), decorated with live online status from Pusher. Every
+  // downstream consumer reads `users` so the rest of the component is
+  // unchanged from the SSE version.
+  const users = allUsers
+    .filter(u => u.id !== currentUser?.id)
+    .map(u => ({ ...u, isOnline: onlineIds.has(u.id) }))
 
   useEffect(() => {
     function handleToggle() {
@@ -35,55 +44,52 @@ export default function ActiveMembers() {
     return () => window.removeEventListener('toggle-active-members', handleToggle)
   }, [])
 
-  const fetchUsers = useCallback(async () => {
-    try {
-      const res = await fetch('/api/users/online')
-      const data = await res.json()
-      setAllUsers(data.users || [])
-    } catch {
-      // silently fail
-    } finally {
-      setLoading(false)
-    }
+  // Fetch the full roster once. It changes rarely (a new hire or a
+  // deactivation), so no polling — the Pusher presence channel below
+  // supplies the live online/offline overlay in real time.
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/users/online')
+      .then(r => (r.ok ? r.json() : { users: [] }))
+      .then(d => { if (!cancelled) setAllUsers(d.users || []) })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
   }, [])
 
-  // Presence is now driven by a long-lived SSE stream — the connection itself
-  // is the heartbeat. Connection alive = online. Connection drop (tab close,
-  // sleep, network loss) = offline within ~30s. No more setInterval polling.
+  // Subscribe to the team presence channel. Pusher tracks who's connected,
+  // so member_added / member_removed events keep `onlineIds` in sync with
+  // zero polling and zero server function time after the auth handshake.
   useEffect(() => {
-    if (typeof EventSource === 'undefined') return
-    let source
-    let backoff = null
-    function open() {
-      source = new EventSource('/api/presence/stream')
-      source.onopen = () => { /* connected */ }
-      source.onerror = () => {
-        source?.close()
-        // EventSource auto-reconnects, but on hard failure (e.g. 401) it
-        // stops. Schedule our own retry with linear backoff capped at 30s.
-        if (!backoff) {
-          backoff = setTimeout(() => { backoff = null; open() }, 5000)
-        }
-      }
-    }
-    open()
+    const pusher = getPusherClient()
+    if (!pusher) return
+    const channel = pusher.subscribe(TEAM_PRESENCE_CHANNEL)
+
+    channel.bind('pusher:subscription_succeeded', (members) => {
+      const ids = new Set()
+      members.each((m) => ids.add(m.id))
+      setOnlineIds(ids)
+    })
+    channel.bind('pusher:member_added', (m) => {
+      setOnlineIds((prev) => {
+        const next = new Set(prev)
+        next.add(m.id)
+        return next
+      })
+    })
+    channel.bind('pusher:member_removed', (m) => {
+      setOnlineIds((prev) => {
+        const next = new Set(prev)
+        next.delete(m.id)
+        return next
+      })
+    })
+
     return () => {
-      if (backoff) clearTimeout(backoff)
-      source?.close()
+      channel.unbind_all()
+      pusher.unsubscribe(TEAM_PRESENCE_CHANNEL)
     }
   }, [])
-
-  // Refresh the visible roster periodically so other people's online/offline
-  // changes show up. The presence is now real-time on the server side; the
-  // poll is just a UI refresh and can be slower than before.
-  useEffect(() => {
-    fetchUsers()
-    // Was 30s. Presence is already real-time via the SSE stream — this poll
-    // is just a UI refresh fallback so 2 min is plenty and saves ~75% of
-    // /api/users/online invocations on the Vercel function counter.
-    const interval = setInterval(fetchUsers, 2 * 60 * 1000)
-    return () => clearInterval(interval)
-  }, [fetchUsers])
 
   const groupedByRole = ROLE_ORDER.map(role => ({
     role,

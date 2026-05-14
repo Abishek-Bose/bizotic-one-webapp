@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma'
-import { publish } from '@/lib/notificationEvents'
+import { triggerPusher } from '@/lib/pusher'
+import { userNotificationChannel, EVENT_NEW_NOTIFICATION } from '@/lib/pusherChannels'
 
 /**
  * Create a notification for a user
@@ -15,7 +16,13 @@ export async function createNotification({ userId, type, title, message, link })
     const notif = await prisma.notification.create({
       data: { userId, type, title, message, link },
     })
-    publish(userId, { event: 'notification', notification: notif })
+    // Fire the realtime push via Pusher. triggerPusher is fire-and-forget
+    // and never throws, so a Pusher outage can't break notification
+    // creation — the DB row is already written and the client's fallback
+    // poll will pick it up. Replaces the old in-memory SSE pub/sub.
+    await triggerPusher(userNotificationChannel(userId), EVENT_NEW_NOTIFICATION, {
+      id: notif.id,
+    })
   } catch (err) {
     console.error('Failed to create notification:', err)
   }
@@ -27,14 +34,16 @@ export async function createNotification({ userId, type, title, message, link })
  */
 export async function createNotifications(notifications) {
   try {
-    // Use createMany + fetch back to get IDs for publishing
     await prisma.notification.createMany({ data: notifications })
-    // Publish a lightweight signal per user so each connected client refreshes.
-    // We don't have the created rows here without another query, so just ping.
+    // One realtime ping per distinct user so each connected client
+    // refreshes its list. The client just re-fetches on the event, so we
+    // don't need the created rows here.
     const userIds = [...new Set(notifications.map(n => n.userId))]
-    for (const userId of userIds) {
-      publish(userId, { event: 'refresh' })
-    }
+    await Promise.all(
+      userIds.map(userId =>
+        triggerPusher(userNotificationChannel(userId), EVENT_NEW_NOTIFICATION, {}),
+      ),
+    )
   } catch (err) {
     console.error('Failed to create notifications:', err)
   }
