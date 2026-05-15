@@ -220,6 +220,10 @@ model User {
   loginAttempts   LoginAttempt[]
   calendarEvents  CalendarEvent[]
   netPriceQuotes  NetPriceQuote[]  @relation("UserNetPriceQuotes")
+  mcaActivities   McaActivity[]    @relation("McaActivityUser")
+  dscEntries      DscEntry[]       @relation("DscCreator")
+  supportTicketsRequested SupportTicket[] @relation("SupportTicketRequester")
+  supportTicketsAssigned  SupportTicket[] @relation("SupportTicketAssignee")
 }
 
 model ProfileRequest {
@@ -271,6 +275,11 @@ model Client {
   gstCancels          GstCancelEntry[]
   form10Entries       Form10Entry[]
   netPriceQuotes      NetPriceQuote[]  @relation("ClientNetPriceQuotes")
+  dscEntries          DscEntry[]       @relation("ClientDscEntries")
+  // Party type: "CLIENT" (default) or "COMPANY". A COMPANY party must carry
+  // a CIN; a CLIENT party leaves it null.
+  partyType           String           @default("CLIENT")
+  cin                 String?
 }
 
 model PartyAddress {
@@ -324,6 +333,14 @@ model Task {
   updatedAt    DateTime   @updatedAt
   completedAt  DateTime?
   startedAt    DateTime?
+  // Optional MCA Company Incorporation Forms fields. Populated only when
+  // category = "Company Incorporation Forms"; null otherwise.
+  mcaForm        String?
+  companyName    String?
+  cin            String?
+  mcaStatus      McaFilingStatus?
+  mcaFiledAt     DateTime?
+  mcaSrn         String?
   activities   Activity[]
   invoices     Billing[]
   invoice      Invoice?   @relation("InvoiceTask")
@@ -494,6 +511,7 @@ model Item {
   openingStockDate     DateTime?
   reorderPoint         Float?
   minStockQty          Float?
+  taskCategory         String?       @unique
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
   unit                 ItemUnit?     @relation(fields: [unitId], references: [id])
@@ -752,6 +770,7 @@ model Lead {
   company             String?
   phone               String?
   email               String?
+  city                String?
   district            String?
   state               String?
   status              LeadStatus @default(NEW)
@@ -771,6 +790,29 @@ model Lead {
 enum NetPriceQuoteStatus {
   DRAFT
   CONVERTED
+}
+
+enum DscStatus {
+  RENEWAL
+  NOT_RENEWAL
+}
+
+enum McaFilingStatus {
+  PENDING
+  FILLED
+}
+
+enum SupportTicketStatus {
+  OPEN
+  PENDING
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  MEDIUM
+  HIGH
 }
 
 model NetPriceQuote {
@@ -1214,4 +1256,100 @@ model UserPermissionOverride {
   @@unique([userId, permissionId])
   @@index([userId])
   @@index([permissionId])
+}
+
+// Support requests submitted via the in-app Support button. Persisted so
+// admins/sub-admins can monitor and triage them; the requester's name/
+// email/role are snapshotted so the ticket survives the user being deleted.
+model SupportTicket {
+  id             String                @id @default(cuid())
+  subject        String?
+  message        String
+  status         SupportTicketStatus   @default(OPEN)
+  priority       SupportTicketPriority @default(MEDIUM)
+  requesterId    String?
+  requesterName  String
+  requesterEmail String?
+  requesterRole  String?
+  assignedToId   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  requester      User?                 @relation("SupportTicketRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+  assignedTo     User?                 @relation("SupportTicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([priority])
+  @@index([createdAt])
+}
+
+// Per-client DSC (Digital Signature Certificate) record with renewal status.
+model DscEntry {
+  id           String    @id @default(cuid())
+  clientId     String
+  createdById  String
+  type         String?
+  dscClass     String?
+  startingDate DateTime?
+  validity     DateTime?
+  status       DscStatus @default(RENEWAL)
+  client       Client    @relation("ClientDscEntries", fields: [clientId], references: [id])
+  createdBy    User      @relation("DscCreator", fields: [createdById], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([clientId])
+  @@index([status])
+  @@index([validity])
+}
+
+// Audit log for the MCA sub-categories (Company Incorporation Forms,
+// Director & KYC Forms, etc.). Mirrors GstActivity — denormalised so a
+// DELETE doesn't orphan the trail; clientName / companyName / cin / form
+// captured at write time.
+model McaActivity {
+  id          String   @id @default(cuid())
+  userId      String
+  action      String
+  entityType  String
+  entityId    String?
+  entityLabel String?
+  clientName  String?
+  companyName String?
+  cin         String?
+  mcaForm     String?
+  details     String?
+  createdAt   DateTime @default(now())
+  user        User     @relation("McaActivityUser", fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([entityType])
+  @@index([userId])
+  @@index([cin])
+}
+
+// Admin-configured filing deadline for a specific MCA form. When a task is
+// created for that (category, form) its deadline pre-fills from here.
+// One row per (category, form) — keyed so an upsert can set/replace it.
+model McaFormDeadline {
+  id        String   @id @default(cuid())
+  category  String
+  form      String
+  deadline  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([category, form])
+}
+
+// Admin-configured deadline per Task category for non-MCA accounting
+// sections (Income Tax, Audit, Balance Sheet, CA Certificate, GST). When a
+// new task is created with that category, its deadline pre-fills from here.
+// MCA uses the more granular McaFormDeadline above instead.
+model TaskCategoryDeadline {
+  id        String   @id @default(cuid())
+  category  String   @unique
+  deadline  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

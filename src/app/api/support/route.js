@@ -1,42 +1,62 @@
 import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { sendSupportRequestEmail } from '@/lib/email'
 
-// POST /api/support — user submits a support request from the in-app modal.
-// Requester identity (name, email, role) is read from the session — never
-// from the request body — so users cannot spoof another user's address.
+export const runtime = 'nodejs'
+
+// POST /api/support — records a support request as a SupportTicket and emails
+// it to the support inbox. Available to any authenticated user; no extra
+// permission gate. The requester's name/email/role come from the session,
+// not the request body. Admins monitor the tickets at /admin/support-tickets.
 export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
 
     const body = await req.json().catch(() => ({}))
-    const subject = (body.subject || '').trim()
-    const message = (body.message || '').trim()
+    const subject = typeof body.subject === 'string' ? body.subject.trim() : ''
+    const message = typeof body.message === 'string' ? body.message.trim() : ''
 
-    if (!subject) return NextResponse.json({ error: 'Subject is required' }, { status: 400 })
-    if (!message) return NextResponse.json({ error: 'Message is required' }, { status: 400 })
-    if (subject.length > 200) return NextResponse.json({ error: 'Subject is too long' }, { status: 400 })
-    if (message.length > 5000) return NextResponse.json({ error: 'Message is too long' }, { status: 400 })
-
-    const to = process.env.SUPPORT_EMAIL || process.env.SES_FROM_EMAIL
-    if (!to) {
-      console.error('Support email not configured (SUPPORT_EMAIL / SES_FROM_EMAIL missing)')
-      return NextResponse.json({ error: 'Support is not configured. Please contact the administrator.' }, { status: 500 })
+    if (!message) {
+      return NextResponse.json({ error: 'Message is required' }, { status: 400 })
+    }
+    if (message.length > 4000) {
+      return NextResponse.json({ error: 'Message is too long (max 4000 characters)' }, { status: 400 })
     }
 
-    await sendSupportRequestEmail({
-      to,
-      requesterName: user.name,
-      requesterEmail: user.email,
-      requesterRole: user.role,
-      subject,
-      message,
+    // Persist the ticket first — it's the record admins monitor. If this
+    // fails the request fails; the email below is best-effort on top.
+    const ticket = await prisma.supportTicket.create({
+      data: {
+        subject: subject.slice(0, 150) || null,
+        message,
+        requesterId: user.id,
+        requesterName: user.name || 'Unknown',
+        requesterEmail: user.email || null,
+        requesterRole: user.role || null,
+      },
     })
 
-    return NextResponse.json({ success: true })
+    // Dedicated SUPPORT_EMAIL if set, otherwise reuse the SES sender address.
+    // Email is best-effort: a missing config doesn't lose the ticket.
+    const to = process.env.SUPPORT_EMAIL || process.env.SES_FROM_EMAIL
+    if (to) {
+      await sendSupportRequestEmail({
+        to,
+        requesterName: user.name || 'Unknown',
+        requesterEmail: user.email || '—',
+        requesterRole: user.role || '—',
+        subject: subject.slice(0, 150),
+        message,
+      })
+    } else {
+      console.warn('[support] no SUPPORT_EMAIL / SES_FROM_EMAIL — ticket saved, email skipped')
+    }
+
+    return NextResponse.json({ success: true, ticketId: ticket.id })
   } catch (err) {
     console.error('POST /api/support error:', err)
-    return NextResponse.json({ error: 'Failed to send support request' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

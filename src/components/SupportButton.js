@@ -1,10 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import { LifeBuoy, X, Phone, Mail } from 'lucide-react'
+import { Headset, X, Send, Phone, Mail } from 'lucide-react'
 import { useToast } from '@/components/Toast'
+import Alert from '@/components/Alert'
 
-const topbarBtnStyle = {
+// Topbar support button + contact-form modal. Lives in the header next to
+// the FAQ / Chat icons. Submits { subject, message } to /api/support, which
+// creates a SupportTicket row and emails the support inbox. The requester's
+// identity is resolved server-side from the session — the client only sends
+// the text. Admins triage tickets at /admin/support-tickets.
+//
+// Button styling mirrors the 38x38 topbar buttons in Header.js.
+
+const btnStyle = {
   width: 38,
   height: 38,
   borderRadius: 5,
@@ -15,154 +24,143 @@ const topbarBtnStyle = {
 }
 
 export default function SupportButton() {
-  const toast = useToast()
   const [open, setOpen] = useState(false)
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
-  const [sending, setSending] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const toast = useToast()
 
   function close() {
-    if (sending) return
     setOpen(false)
     setSubject('')
     setMessage('')
+    setError('')
+    setSubmitting(false)
   }
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!subject.trim() || !message.trim()) return
-    setSending(true)
+    setError('')
+    if (!message.trim()) {
+      setError('Please describe your issue')
+      return
+    }
+    setSubmitting(true)
     try {
       const res = await fetch('/api/support', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ subject: subject.trim(), message: message.trim() }),
       })
-      const data = await res.json().catch(() => ({}))
+      const data = await res.json()
       if (!res.ok) {
-        toast.error(data.error || 'Failed to send support request')
+        setError(data.error || 'Failed to send request')
         return
       }
-      toast.success('Support request sent. Our team will get back to you soon.')
-      setOpen(false)
-      setSubject('')
-      setMessage('')
+      toast.success('Support request sent — we’ll get back to you by email')
+      close()
     } catch {
-      toast.error('Network error')
+      setError('Network error')
     } finally {
-      setSending(false)
+      setSubmitting(false)
     }
   }
-
-  const inputClass = 'w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)]'
 
   return (
     <>
       <button
         onClick={() => setOpen(true)}
         title="Support"
-        aria-label="Support"
+        aria-label="Contact support"
         className="hidden sm:flex items-center justify-center transition-all"
-        style={topbarBtnStyle}
+        style={btnStyle}
         onMouseEnter={e => { e.currentTarget.style.background = 'var(--gray-100)'; e.currentTarget.style.borderColor = 'var(--gray-100)' }}
         onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'var(--border-color)' }}
       >
-        <LifeBuoy size={18} color="#10B981" />
+        <Headset size={18} className="text-emerald-600" />
       </button>
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-          onClick={close}
-        >
-          <div
-            className="relative w-full max-w-md rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-3.5">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
-                <LifeBuoy size={16} color="#10B981" /> Contact Support
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="card w-full max-w-md">
+            <div className="flex items-center justify-between border-b border-[var(--card-border)] px-5 py-3">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[var(--foreground)]">
+                <Headset size={16} className="text-emerald-600" />
+                Contact Support
+              </h2>
               <button
                 onClick={close}
-                className="rounded p-1 text-[var(--gray-500)] hover:text-[var(--foreground)]"
-                aria-label="Close"
+                className="rounded p-1 text-[var(--gray-500)] hover:bg-[var(--background)]"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4 p-5">
               <p className="text-xs text-[var(--gray-500)]">
-                Tell us what you need help with. We&apos;ll reply to the email on your account.
+                Describe your issue or question — our team will get back to you by email.
               </p>
 
+              {error && <Alert variant="danger">{error}</Alert>}
+
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
-                  Subject <span className="text-red-500">*</span>
-                </label>
+                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Subject</label>
                 <input
-                  required
                   value={subject}
                   onChange={e => setSubject(e.target.value)}
-                  placeholder="Briefly describe the issue"
-                  maxLength={200}
-                  className={inputClass}
+                  placeholder="Brief summary (optional)"
+                  maxLength={150}
+                  className="form-input w-full"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
-                  Message <span className="text-red-500">*</span>
-                </label>
+                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Message *</label>
                 <textarea
                   required
-                  rows={6}
+                  rows={5}
                   value={message}
                   onChange={e => setMessage(e.target.value)}
-                  placeholder="What happened? What were you trying to do?"
-                  maxLength={5000}
-                  className={inputClass}
+                  placeholder="Tell us what's going on…"
+                  maxLength={4000}
+                  className="form-input w-full"
                 />
-                <p className="mt-1 text-[11px] text-[var(--gray-500)]">{message.length}/5000</p>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--card-border)]">
+              <div className="flex justify-end gap-2 border-t border-[var(--card-border)] pt-4">
                 <button
                   type="button"
                   onClick={close}
-                  disabled={sending}
-                  className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] disabled:opacity-50"
+                  className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={sending || !subject.trim() || !message.trim()}
-                  className="btn btn-primary disabled:opacity-50"
-                >
-                  {sending ? 'Sending…' : 'Send request'}
+                <button type="submit" disabled={submitting} className="btn btn-primary disabled:opacity-50">
+                  <Send size={14} />
+                  {submitting ? 'Sending…' : 'Send Request'}
                 </button>
               </div>
             </form>
 
-            <div className="border-t border-[var(--card-border)] bg-[var(--background)] px-5 py-3 rounded-b-xl">
-              <p className="text-[11px] uppercase tracking-wide text-[var(--gray-500)] mb-2">
-                Need to reach the developer directly?
+            {/* Direct developer contact — for anything urgent or if email fails */}
+            <div className="border-t border-[var(--card-border)] bg-[var(--background)] px-5 py-3">
+              <p className="mb-2 text-xs font-medium text-[var(--gray-500)]">
+                Or reach the developer directly:
               </p>
-              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4 text-sm">
+              <div className="flex flex-col gap-1.5">
                 <a
                   href="tel:+919163311656"
-                  className="inline-flex items-center gap-2 font-medium text-[var(--foreground)] hover:text-[var(--primary)]"
+                  className="flex items-center gap-2 text-sm text-[var(--foreground)] hover:text-[var(--primary)]"
                 >
                   <Phone size={14} className="text-emerald-600" />
-                  +91-9163311656
+                  +91 91633 11656
                 </a>
                 <a
                   href="mailto:abishekbose@bizotictech.com"
-                  className="inline-flex items-center gap-2 font-medium text-[var(--foreground)] hover:text-[var(--primary)] break-all"
+                  className="flex items-center gap-2 text-sm text-[var(--foreground)] hover:text-[var(--primary)]"
                 >
-                  <Mail size={14} className="text-blue-600" />
+                  <Mail size={14} className="text-emerald-600" />
                   abishekbose@bizotictech.com
                 </a>
               </div>

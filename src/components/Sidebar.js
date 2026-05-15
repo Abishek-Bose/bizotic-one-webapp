@@ -9,7 +9,7 @@ import {
   ChevronDown, ChevronRight, ArrowLeftToLine, ArrowRightToLine, Calendar,
   Briefcase, UserPlus, CalendarOff, MapPin, Home, Plus, Minus,
   Calculator, Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
-  FileSpreadsheet,
+  FileSpreadsheet, LifeBuoy,
 } from 'lucide-react'
 import { useState, useEffect, useMemo } from 'react'
 import { useSidebar } from './SidebarContext'
@@ -186,6 +186,7 @@ export const adminSections = [
       { href: '/admin/departments', label: 'Departments', icon: Building2 },
       { href: '/admin/reports', label: 'Reports', icon: FileText, permission: 'reports.view_own' },
       { href: '/admin/audit-log', label: 'Audit Log', icon: ScrollText },
+      { href: '/admin/support-tickets', label: 'Support Tickets', icon: LifeBuoy },
       { href: '/admin/notifications', label: 'Notifications', icon: Bell },
       { href: '/admin/chat', label: 'Chat', icon: MessageCircle },
       { href: '/admin/company-settings', label: 'Company Settings', icon: Settings },
