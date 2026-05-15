@@ -22,6 +22,9 @@ export async function GET(req) {
     const status = searchParams.get('status')
     const clientId = searchParams.get('clientId')
     const category = searchParams.get('category')
+    // Comma-separated bundle for accounting overview/search pages (e.g. all
+    // Income Tax categories at once). Takes precedence over `category`.
+    const categoriesParam = searchParams.get('categories')
     const search = searchParams.get('search')
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '10', 10)
@@ -32,7 +35,12 @@ export async function GET(req) {
 
     if (status) where.status = status
     if (clientId) where.clientId = clientId
-    if (category) where.category = category
+    if (categoriesParam) {
+      const cats = categoriesParam.split(',').map(s => s.trim()).filter(Boolean)
+      if (cats.length) where.category = { in: cats }
+    } else if (category) {
+      where.category = category
+    }
 
     // Search by client name or category — wrapped in its own OR group.
     if (search) {

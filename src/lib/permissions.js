@@ -66,6 +66,12 @@ export const PERMISSION_CATALOG = [
   { key: 'netPriceQuotes.edit',   label: 'Edit Net Price Quotes',   module: 'Billing',   defaults: ['bdm', 'admin'] },
   { key: 'netPriceQuotes.delete', label: 'Delete Net Price Quotes', module: 'Billing',   defaults: ['bdm', 'admin'] },
 
+  // DSC (Digital Signature Certificates)
+  { key: 'dsc.view',   label: 'View DSC Entries',   module: 'Tasks', defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
+  { key: 'dsc.create', label: 'Create DSC Entries', module: 'Tasks', defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
+  { key: 'dsc.edit',   label: 'Edit DSC Entries',   module: 'Tasks', defaults: ['bdm', 'admin'] },
+  { key: 'dsc.delete', label: 'Delete DSC Entries', module: 'Tasks', defaults: ['bdm', 'admin'] },
+
   // Roles & Permissions — primary admin only
   { key: 'roles.view',          label: 'View Roles',               module: 'Roles',       defaults: ['admin'], adminOnly: true },
   { key: 'roles.manage',        label: 'Manage Roles & Permissions', module: 'Roles',     defaults: ['admin'], adminOnly: true },
