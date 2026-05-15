@@ -2,6 +2,16 @@ import { sendMail } from '@/lib/ses'
 
 const appUrl = process.env.APP_URL || 'http://localhost:3000'
 
+// Escape user-provided text so it can't inject HTML/script tags into emails.
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 function emailLayout(title, body) {
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -116,6 +126,33 @@ export async function sendDeadlineReminderEmail({ recipientEmail, recipientName,
   `)
 
   await sendMail({ to: recipientEmail, subject, html })
+}
+
+export async function sendSupportRequestEmail({ to, requesterName, requesterEmail, requesterRole, subject, message }) {
+  const safeSubject = escapeHtml(subject)
+  const safeName = escapeHtml(requesterName || 'Unknown user')
+  const safeEmail = escapeHtml(requesterEmail || '—')
+  const safeRole = escapeHtml(requesterRole || '—')
+  const safeMessage = escapeHtml(message).replace(/\r?\n/g, '<br />')
+
+  const emailSubject = `Support Request — ${subject}`
+  const html = emailLayout('New Support Request', `
+    <p style="color: #52525b; font-size: 14px; margin: 0 0 16px;">
+      A user has submitted a support request from the Bizotic app.
+    </p>
+    <table style="width: 100%; border-collapse: collapse;">
+      ${infoRow('From', safeName)}
+      ${infoRow('Email', safeEmail)}
+      ${infoRow('Role', safeRole)}
+      ${infoRow('Subject', safeSubject)}
+    </table>
+    <div style="margin-top: 16px; background: #f4f4f5; border-radius: 8px; padding: 12px 16px;">
+      <p style="color: #71717a; font-size: 12px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.04em;">Message</p>
+      <p style="color: #18181b; font-size: 14px; line-height: 1.55; margin: 0;">${safeMessage}</p>
+    </div>
+  `)
+
+  await sendMail({ to, subject: emailSubject, html, replyTo: requesterEmail || undefined })
 }
 
 export async function sendProfileRequestEmail({ adminEmail, adminName, requesterName, changes }) {

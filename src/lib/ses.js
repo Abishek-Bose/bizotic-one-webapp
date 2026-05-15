@@ -6,7 +6,7 @@ function isConfigured() {
   return !!(process.env.AWS_REGION && process.env.SES_FROM_EMAIL)
 }
 
-export async function sendMail({ to, subject, html }) {
+export async function sendMail({ to, subject, html, replyTo }) {
   if (!isConfigured()) {
     console.log(`[Email Skipped] To: ${to} | Subject: ${subject}`)
     return
@@ -16,6 +16,7 @@ export async function sendMail({ to, subject, html }) {
     await ses.send(new SendEmailCommand({
       Source: process.env.SES_FROM_EMAIL,
       Destination: { ToAddresses: [to] },
+      ReplyToAddresses: replyTo ? [replyTo] : undefined,
       Message: {
         Subject: { Data: subject, Charset: 'UTF-8' },
         Body: { Html: { Data: html, Charset: 'UTF-8' } },

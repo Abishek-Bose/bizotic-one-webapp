@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Maximize, Minimize, Command, LogOut, UserCircle, Settings, Search } from 'lucide-react'
 import { useTheme } from '@/components/ThemeProvider'
 import NotificationBell from '@/components/NotificationBell'
+import SupportButton from '@/components/SupportButton'
 import HeaderClock from '@/components/HeaderClock'
 import { isAdmin } from '@/lib/roles'
 const roleLabels = {
@@ -303,6 +304,9 @@ export default function Header({ user }) {
             <text x="12" y="16" textAnchor="middle" fontSize="12" fontWeight="bold" fill="white">?</text>
           </svg>
         </TopbarBtn>
+
+        {/* Support — life-buoy icon, opens contact-form modal */}
+        <SupportButton />
 
         {/* Notifications — bell with red dot */}
         <NotificationBell />
