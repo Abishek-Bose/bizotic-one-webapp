@@ -5,6 +5,7 @@ import { isAdmin } from '@/lib/roles'
 import { sendStatusChangeEmail } from '@/lib/email'
 import { createNotification } from '@/lib/notifications'
 import { tasksLink } from '@/lib/notificationLinks'
+import { convertProformaForTask } from '@/lib/autoInvoice'
 
 const VALID_STATUSES = ['ASSIGNED', 'PROCESSING', 'COMPLETED', 'ON_HOLD', 'REVISION']
 
@@ -92,6 +93,15 @@ export async function PUT(req, { params }) {
         details: `Status changed from ${task.status} to ${status}`
       }
     })
+
+    // On task completion, convert the auto-generated PROFORMA into a
+    // SALE_INVOICE if one exists. Best-effort — failure here doesn't roll
+    // back the status change.
+    if (status === 'COMPLETED') {
+      convertProformaForTask(updated, user.id).catch(err => {
+        console.error('autoInvoice convertProformaForTask failed:', err?.message || err)
+      })
+    }
 
     // Send email notification + in-app to the task creator (BDM/leader/member)
     const bdm = await prisma.user.findUnique({

@@ -6,6 +6,8 @@ import { isAdmin } from '@/lib/roles'
 import { sendTaskAssignedEmail } from '@/lib/email'
 import { createNotification } from '@/lib/notifications'
 import { tasksLink } from '@/lib/notificationLinks'
+import { generateProformaForTask } from '@/lib/autoInvoice'
+import { logMcaActivitySafe, mcaEntityTypeFor } from '@/lib/mcaActivity'
 
 // GET /api/tasks â€” List tasks (filtered by role)
 export async function GET(req) {
@@ -103,7 +105,11 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { clientId, category, description, deadline, teamLeaderId, bdmId, assignedAt } = await req.json()
+    const {
+      clientId, category, description, deadline, teamLeaderId, bdmId, assignedAt,
+      // Optional MCA-form fields (only populated when category is an MCA sub-category)
+      mcaForm, companyName, cin, mcaStatus, mcaSrn,
+    } = await req.json()
 
     if (!clientId || !category || !description || !deadline || !teamLeaderId) {
       return NextResponse.json(
@@ -147,6 +153,9 @@ export async function POST(req) {
       )
     }
 
+    const mcaEntityType = mcaEntityTypeFor(category)
+    const isMca = !!mcaEntityType
+
     const task = await prisma.task.create({
       data: {
         clientId,
@@ -156,13 +165,44 @@ export async function POST(req) {
         assignedById,
         teamLeaderId: teamLeaderId,
         assignedAt: assignedAt ? new Date(assignedAt) : new Date(),
-        status: 'ASSIGNED'
+        status: 'ASSIGNED',
+        // MCA structured fields — null for non-MCA tasks.
+        mcaForm: isMca ? (mcaForm || null) : null,
+        companyName: isMca ? (companyName || null) : null,
+        cin: isMca ? (cin || null) : null,
+        mcaStatus: isMca ? (mcaStatus || 'PENDING') : null,
+        mcaSrn: isMca ? (mcaSrn || null) : null,
+        mcaFiledAt: isMca && mcaStatus === 'FILLED' ? new Date() : null,
       },
       include: {
         client: { select: { id: true, clientName: true, clientShortCode: true } },
         assignedBy: { select: { id: true, name: true } },
         teamLeader: { select: { id: true, name: true } }
       }
+    })
+
+    // Audit log for MCA sub-categories — fire-and-forget so a logging issue
+    // can't fail the create.
+    if (isMca) {
+      logMcaActivitySafe({
+        userId: user.id,
+        action: 'CREATE',
+        entityType: mcaEntityType,
+        entityId: task.id,
+        entityLabel: category,
+        clientName: client.clientName,
+        companyName: task.companyName,
+        cin: task.cin,
+        mcaForm: task.mcaForm,
+        details: description,
+      })
+    }
+
+    // Auto-generate a PROFORMA invoice if the category maps to an Item via
+    // Item.taskCategory. Best-effort — invoice failure must not block task
+    // creation; we already returned 201 conceptually.
+    generateProformaForTask(task, user.id).catch(err => {
+      console.error('autoInvoice generateProformaForTask failed:', err?.message || err)
     })
 
     // Log activity

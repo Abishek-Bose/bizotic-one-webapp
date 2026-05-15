@@ -3,6 +3,8 @@ import prisma from '@/lib/prisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
+import { logMcaActivitySafe, mcaEntityTypeFor } from '@/lib/mcaActivity'
+
 // GET /api/tasks/[id] â€” Get single task with files
 export async function GET(req, { params }) {
   try {
@@ -98,6 +100,14 @@ export async function PUT(req, { params }) {
       }
     }
 
+    // MCA category transitions stamp `mcaFiledAt` when status flips to FILLED
+    // and clear it on transitions back to PENDING.
+    const mcaStatusChange =
+      body.mcaStatus !== undefined && body.mcaStatus !== existing.mcaStatus
+    const mcaFiledAtPatch = mcaStatusChange
+      ? { mcaFiledAt: body.mcaStatus === 'FILLED' ? new Date() : null }
+      : {}
+
     const task = await prisma.task.update({
       where: { id },
       data: {
@@ -107,6 +117,14 @@ export async function PUT(req, { params }) {
         ...(body.teamLeaderId && { teamLeaderId: body.teamLeaderId }),
         ...(body.bdmId && isAdmin(user) && { assignedById: body.bdmId }),
         ...(body.assignedAt !== undefined && { assignedAt: body.assignedAt ? new Date(body.assignedAt) : null }),
+        // MCA structured fields — only patched when present in the body so
+        // a normal task edit can't accidentally wipe them.
+        ...(body.mcaForm !== undefined && { mcaForm: body.mcaForm || null }),
+        ...(body.companyName !== undefined && { companyName: body.companyName || null }),
+        ...(body.cin !== undefined && { cin: body.cin || null }),
+        ...(body.mcaStatus !== undefined && { mcaStatus: body.mcaStatus || null }),
+        ...(body.mcaSrn !== undefined && { mcaSrn: body.mcaSrn || null }),
+        ...mcaFiledAtPatch,
       },
       include: {
         client: { select: { id: true, clientName: true, clientShortCode: true } },
@@ -114,6 +132,25 @@ export async function PUT(req, { params }) {
         teamLeader: { select: { id: true, name: true } }
       }
     })
+
+    // Audit log for MCA sub-categories. Use the post-update category so a
+    // recategorise to a non-MCA value still logs as the MCA module the
+    // user just moved away from.
+    const mcaEntityType = mcaEntityTypeFor(existing.category) || mcaEntityTypeFor(task.category)
+    if (mcaEntityType) {
+      logMcaActivitySafe({
+        userId: user.id,
+        action: 'UPDATE',
+        entityType: mcaEntityType,
+        entityId: task.id,
+        entityLabel: task.category,
+        clientName: task.client?.clientName,
+        companyName: task.companyName,
+        cin: task.cin,
+        mcaForm: task.mcaForm,
+        details: mcaStatusChange ? `Status: ${existing.mcaStatus || '—'} → ${task.mcaStatus || '—'}` : null,
+      })
+    }
 
     return NextResponse.json({ task })
   } catch (err) {
@@ -133,11 +170,32 @@ export async function DELETE(_req, { params }) {
     }
 
     const { id } = await params
-    const existing = await prisma.task.findUnique({ where: { id } })
+    const existing = await prisma.task.findUnique({
+      where: { id },
+      include: { client: { select: { clientName: true } } },
+    })
     if (!existing) return NextResponse.json({ error: 'Task not found' }, { status: 404 })
 
     await prisma.activity.deleteMany({ where: { taskId: id } })
     await prisma.task.delete({ where: { id } })
+
+    // Audit log for MCA sub-categories. Captures denormalised fields so the
+    // log row remains meaningful after the source task is gone.
+    const mcaEntityType = mcaEntityTypeFor(existing.category)
+    if (mcaEntityType) {
+      logMcaActivitySafe({
+        userId: user.id,
+        action: 'DELETE',
+        entityType: mcaEntityType,
+        entityId: existing.id,
+        entityLabel: existing.category,
+        clientName: existing.client?.clientName,
+        companyName: existing.companyName,
+        cin: existing.cin,
+        mcaForm: existing.mcaForm,
+        details: existing.description,
+      })
+    }
 
     return NextResponse.json({ ok: true })
   } catch (err) {
