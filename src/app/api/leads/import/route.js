@@ -21,6 +21,11 @@ export async function POST(req) {
       return NextResponse.json({ error: 'No rows to import' }, { status: 400 })
     }
 
+    // Assign every imported lead to the user doing the import. Non-admins
+    // only see leads where assignedToId === user.id (see GET /api/leads), so
+    // without this the importer's own uploads vanish from their list.
+    const now = new Date()
+
     const data = []
     let skipped = 0
     for (const r of rows) {
@@ -37,6 +42,8 @@ export async function POST(req) {
         status: ALLOWED_STATUSES.includes(status) ? status : 'NEW',
         source: (r.source || '').trim() || null,
         notes: (r.notes || '').trim() || null,
+        assignedToId: user.id,
+        assignedAt: now,
       })
     }
 
