@@ -3,7 +3,9 @@
 import { useState, useRef } from 'react'
 import { Upload, ChevronDown, FileSpreadsheet, FileDown } from 'lucide-react'
 
-// Import a CSV file and hand the parsed rows back to the caller.
+// Import a CSV or Excel (.xlsx / .xls) file and hand the parsed rows back to
+// the caller. The Excel parser is dynamically imported so the heavier xlsx
+// bundle is only fetched when someone actually uploads a spreadsheet.
 //
 // Usage:
 //   <ImportButton
@@ -15,7 +17,7 @@ import { Upload, ChevronDown, FileSpreadsheet, FileDown } from 'lucide-react'
 //     onImport={async (rows) => { await fetch('/api/leads/import', ...) }}
 //   />
 //
-// columns: [{ label, key }] — `label` is matched against the CSV header row
+// columns: [{ label, key }] — `label` is matched against the header row
 //          (case-insensitive); `key` is the field name on each returned row.
 // onImport: async (rows) => void — rows is an array of objects keyed by `key`.
 
@@ -53,6 +55,34 @@ function parseCSV(text) {
   return rows.filter(r => r.some(cell => cell.trim() !== ''))
 }
 
+// Parse .xlsx / .xls into the same array-of-arrays grid shape as parseCSV.
+// The xlsx package is loaded on demand so it doesn't ship in the main bundle.
+async function parseExcel(file) {
+  const XLSX = await import('xlsx')
+  const buf = await file.arrayBuffer()
+  const wb = XLSX.read(buf, { type: 'array' })
+  const sheetName = wb.SheetNames[0]
+  if (!sheetName) return []
+  const sheet = wb.Sheets[sheetName]
+  // header: 1 + defval keeps a stable column count even when leading cells
+  // are blank; raw: false coerces dates/numbers to display strings.
+  const grid = XLSX.utils.sheet_to_json(sheet, {
+    header: 1,
+    defval: '',
+    raw: false,
+    blankrows: false,
+  })
+  return grid
+    .map(r => (Array.isArray(r) ? r.map(c => (c == null ? '' : String(c))) : []))
+    .filter(r => r.some(c => c.trim() !== ''))
+}
+
+function isExcelFile(file) {
+  if (!file) return false
+  if (/\.xlsx?$/i.test(file.name)) return true
+  return /spreadsheet|excel/i.test(file.type || '')
+}
+
 export default function ImportButton({ columns, onImport, filename = 'import' }) {
   const [open, setOpen] = useState(false)
   const [importing, setImporting] = useState(false)
@@ -77,10 +107,11 @@ export default function ImportButton({ columns, onImport, filename = 'import' })
 
     setImporting(true)
     try {
-      const text = await file.text()
-      const grid = parseCSV(text)
+      const grid = isExcelFile(file)
+        ? await parseExcel(file)
+        : parseCSV(await file.text())
       if (grid.length < 2) {
-        alert('That CSV has no data rows. Download the template to see the expected format.')
+        alert('That file has no data rows. Download the template to see the expected format.')
         return
       }
       const headers = grid[0].map(h => h.trim().toLowerCase())
@@ -106,7 +137,7 @@ export default function ImportButton({ columns, onImport, filename = 'import' })
       <input
         ref={inputRef}
         type="file"
-        accept=".csv,text/csv"
+        accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
         onChange={handleFile}
         className="hidden"
       />
@@ -129,7 +160,7 @@ export default function ImportButton({ columns, onImport, filename = 'import' })
               className="dropdown-item w-full text-left flex items-center gap-2"
             >
               <FileSpreadsheet size={14} className="text-green-600" />
-              Upload CSV
+              Upload CSV / Excel
             </button>
             <button
               onClick={downloadTemplate}
