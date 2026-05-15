@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { LifeBuoy, X } from 'lucide-react'
+import { LifeBuoy, X, Phone, Mail } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 
 const topbarBtnStyle = {
@@ -145,6 +145,28 @@ export default function SupportButton() {
                 </button>
               </div>
             </form>
+
+            <div className="border-t border-[var(--card-border)] bg-[var(--background)] px-5 py-3 rounded-b-xl">
+              <p className="text-[11px] uppercase tracking-wide text-[var(--gray-500)] mb-2">
+                Need to reach the developer directly?
+              </p>
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4 text-sm">
+                <a
+                  href="tel:+919163311656"
+                  className="inline-flex items-center gap-2 font-medium text-[var(--foreground)] hover:text-[var(--primary)]"
+                >
+                  <Phone size={14} className="text-emerald-600" />
+                  +91-9163311656
+                </a>
+                <a
+                  href="mailto:abishekbose@bizotictech.com"
+                  className="inline-flex items-center gap-2 font-medium text-[var(--foreground)] hover:text-[var(--primary)] break-all"
+                >
+                  <Mail size={14} className="text-blue-600" />
+                  abishekbose@bizotictech.com
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       )}
