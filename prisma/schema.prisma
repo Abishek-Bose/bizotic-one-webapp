@@ -219,6 +219,7 @@ model User {
   wfhReviews      WfhRequest[]     @relation("WfhReviewer")
   loginAttempts   LoginAttempt[]
   calendarEvents  CalendarEvent[]
+  netPriceQuotes  NetPriceQuote[]  @relation("UserNetPriceQuotes")
 }
 
 model ProfileRequest {
@@ -269,6 +270,7 @@ model Client {
   gstRegistrations    GstRegistrationEntry[]
   gstCancels          GstCancelEntry[]
   form10Entries       Form10Entry[]
+  netPriceQuotes      NetPriceQuote[]  @relation("ClientNetPriceQuotes")
 }
 
 model PartyAddress {
@@ -498,6 +500,7 @@ model Item {
   category             ItemCategory? @relation(fields: [categoryId], references: [id])
   invoiceItems         InvoiceItem[]
   stockAdjustments     StockAdjustment[]
+  netPriceQuoteItems   NetPriceQuoteItem[]
 }
 
 model StockAdjustment {
@@ -566,6 +569,7 @@ model Invoice {
   client        Client        @relation(fields: [clientId], references: [id])
   createdBy     User          @relation("InvoiceCreator", fields: [createdById], references: [id])
   task          Task?         @relation("InvoiceTask", fields: [taskId], references: [id])
+  fromNetPriceQuote NetPriceQuote? @relation("NetPriceQuoteInvoice")
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 }
@@ -762,6 +766,59 @@ model Lead {
   assignedTo          User?      @relation("LeadAssignee", fields: [assignedToId], references: [id])
   convertedToClient   Client?    @relation("LeadToClient", fields: [convertedToClientId], references: [id])
   activities          Activity[]
+}
+
+enum NetPriceQuoteStatus {
+  DRAFT
+  CONVERTED
+}
+
+model NetPriceQuote {
+  id                    String              @id @default(cuid())
+  quoteNumber           String              @unique
+  clientId              String
+  createdById           String
+  status                NetPriceQuoteStatus @default(DRAFT)
+  quoteDate             DateTime            @default(now())
+  validUntil            DateTime?
+  notes                 String?
+  subtotal              Float               @default(0)
+  discountTotal         Float               @default(0)
+  totalGst              Float               @default(0)
+  grandTotal            Float               @default(0)
+  convertedToInvoiceId  String?             @unique
+  convertedAt           DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  client                Client              @relation("ClientNetPriceQuotes", fields: [clientId], references: [id])
+  createdBy             User                @relation("UserNetPriceQuotes", fields: [createdById], references: [id])
+  convertedToInvoice    Invoice?            @relation("NetPriceQuoteInvoice", fields: [convertedToInvoiceId], references: [id])
+  items                 NetPriceQuoteItem[]
+
+  @@index([clientId])
+  @@index([createdById])
+  @@index([status])
+}
+
+model NetPriceQuoteItem {
+  id              String        @id @default(cuid())
+  quoteId         String
+  itemId          String?
+  description     String
+  hsnCode         String?
+  qty             Float
+  unit            String?
+  rate            Float
+  taxPercent      Float         @default(0)
+  discountPercent Float         @default(0)
+  discountAmount  Float         @default(0)
+  taxableAmount   Float         @default(0)
+  taxAmount       Float         @default(0)
+  total           Float         @default(0)
+  quote           NetPriceQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  item            Item?         @relation(fields: [itemId], references: [id])
+
+  @@index([quoteId])
 }
 
 model GstFilingEntry {

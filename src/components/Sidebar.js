@@ -9,6 +9,7 @@ import {
   ChevronDown, ChevronRight, ArrowLeftToLine, ArrowRightToLine, Calendar,
   Briefcase, UserPlus, CalendarOff, MapPin, Home, Plus, Minus,
   Calculator, Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
+  FileSpreadsheet,
 } from 'lucide-react'
 import { useState, useEffect, useMemo } from 'react'
 import { useSidebar } from './SidebarContext'
@@ -160,6 +161,7 @@ export const adminSections = [
     label: 'FINANCE',
     links: [
       { href: '/admin/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' },
+      { href: '/admin/net-price-quotes', label: 'Net Price Quote', icon: FileSpreadsheet, permission: 'netPriceQuotes.view' },
       { href: '/admin/items', label: 'Items', icon: Package },
       { href: '/admin/expenses', label: 'Expenses', icon: Wallet },
     ],
@@ -264,6 +266,7 @@ export const bdmSections = [
     label: 'FINANCE',
     links: [
       { href: '/bdm/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' },
+      { href: '/bdm/net-price-quotes', label: 'Net Price Quote', icon: FileSpreadsheet, permission: 'netPriceQuotes.view' },
       { href: '/bdm/items', label: 'Items', icon: Package },
       { href: '/bdm/expenses', label: 'Expenses', icon: Wallet },
     ],
@@ -356,7 +359,13 @@ export const leaderSections = [
       { href: '/leader/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
     ],
   },
-  { label: 'FINANCE', links: [{ href: '/leader/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' }] },
+  {
+    label: 'FINANCE',
+    links: [
+      { href: '/leader/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' },
+      { href: '/leader/net-price-quotes', label: 'Net Price Quote', icon: FileSpreadsheet, permission: 'netPriceQuotes.view' },
+    ],
+  },
   {
     label: 'HR',
     links: [
@@ -445,7 +454,13 @@ export const memberSections = [
       { href: '/member/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
     ],
   },
-  { label: 'FINANCE', links: [{ href: '/member/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' }] },
+  {
+    label: 'FINANCE',
+    links: [
+      { href: '/member/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' },
+      { href: '/member/net-price-quotes', label: 'Net Price Quote', icon: FileSpreadsheet, permission: 'netPriceQuotes.view' },
+    ],
+  },
   {
     label: 'HR',
     links: [

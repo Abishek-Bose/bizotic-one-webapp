@@ -15,13 +15,23 @@ import { X } from 'lucide-react'
 //   title      ReactNode — sticky header
 //   children   ReactNode — scrollable body
 //   footer     ReactNode — sticky footer (e.g. Cancel + Submit buttons)
-//   size       'md' | 'lg' | 'xl' — desktop max-width (default 'md')
+//   size       'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' —
+//              desktop max-width (default 'md'). Larger sizes are useful
+//              for multi-column forms (e.g. Net Price Quote builder).
 //
 // Touch behavior: backdrop is fixed full-screen; content slides from
 // bottom with a transform so iOS Safari doesn't shift the layout.
 // Body scroll on the page is locked while the sheet is open.
 
-const SIZE_MAX_WIDTH = { md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-xl' }
+const SIZE_MAX_WIDTH = {
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
+  '3xl': 'max-w-3xl',
+  '4xl': 'max-w-4xl',
+  '5xl': 'max-w-5xl',
+}
 
 export default function BottomSheet({ open, onClose, title, children, footer, size = 'md' }) {
   useEffect(() => {

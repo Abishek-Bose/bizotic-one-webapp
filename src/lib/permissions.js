@@ -60,6 +60,12 @@ export const PERMISSION_CATALOG = [
   { key: 'billing.edit',        label: 'Edit Invoices',            module: 'Billing',     defaults: ['admin'] },
   { key: 'billing.delete',      label: 'Delete Invoices',          module: 'Billing',     defaults: ['admin'] },
 
+  // Net Price Quotes
+  { key: 'netPriceQuotes.view',   label: 'View Net Price Quotes',   module: 'Billing',   defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
+  { key: 'netPriceQuotes.create', label: 'Create Net Price Quotes', module: 'Billing',   defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
+  { key: 'netPriceQuotes.edit',   label: 'Edit Net Price Quotes',   module: 'Billing',   defaults: ['bdm', 'admin'] },
+  { key: 'netPriceQuotes.delete', label: 'Delete Net Price Quotes', module: 'Billing',   defaults: ['bdm', 'admin'] },
+
   // Roles & Permissions — primary admin only
   { key: 'roles.view',          label: 'View Roles',               module: 'Roles',       defaults: ['admin'], adminOnly: true },
   { key: 'roles.manage',        label: 'Manage Roles & Permissions', module: 'Roles',     defaults: ['admin'], adminOnly: true },
