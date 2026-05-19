@@ -224,6 +224,7 @@ model User {
   dscEntries      DscEntry[]       @relation("DscCreator")
   supportTicketsRequested SupportTicket[] @relation("SupportTicketRequester")
   supportTicketsAssigned  SupportTicket[] @relation("SupportTicketAssignee")
+  policiesUploaded        Policy[]
 }
 
 model ProfileRequest {
@@ -1030,6 +1031,22 @@ model Holiday {
   @@unique([name, date])
   @@index([date])
   @@index([type, isActive])
+}
+
+model Policy {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  fileUrl      String
+  fileKey      String
+  fileName     String
+  fileSize     Int
+  uploadedById String
+  uploader     User     @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([createdAt])
 }
 
 // Audit row for every login attempt — populated by the gate in /api/auth/login.

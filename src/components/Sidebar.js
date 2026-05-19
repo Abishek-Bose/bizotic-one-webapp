@@ -9,7 +9,7 @@ import {
   ChevronDown, ChevronRight, ArrowLeftToLine, ArrowRightToLine, Calendar,
   Briefcase, UserPlus, CalendarOff, MapPin, Home, Plus, Minus,
   Calculator, Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
-  FileSpreadsheet, LifeBuoy, FileCheck,
+  FileSpreadsheet, LifeBuoy, FileCheck, BookOpen,
 } from 'lucide-react'
 import { useState, useEffect, useMemo } from 'react'
 import { useSidebar } from './SidebarContext'
@@ -209,6 +209,7 @@ export const adminSections = [
       { href: '/admin/leave-requests', label: 'Leave Requests', icon: CalendarOff },
       { href: '/admin/wfh-requests', label: 'WFH Requests', icon: Home },
       { href: '/admin/holidays', label: 'Holidays', icon: Calendar },
+      { href: '/admin/policies', label: 'Policies', icon: BookOpen },
       { href: '/admin/profile-requests', label: 'Profile Requests', icon: ClipboardCheck },
     ],
   },
@@ -314,6 +315,7 @@ export const bdmSections = [
       { href: '/bdm/leave-requests', label: 'Leave Request', icon: CalendarOff },
       { href: '/bdm/wfh-requests', label: 'WFH Request', icon: Home },
       { href: '/bdm/holidays', label: 'Holidays', icon: Calendar },
+      { href: '/bdm/policies', label: 'Policies', icon: BookOpen },
     ],
   },
   {
@@ -409,6 +411,7 @@ export const leaderSections = [
       { href: '/leader/leave-requests', label: 'Leave Request', icon: CalendarOff },
       { href: '/leader/wfh-requests', label: 'WFH Request', icon: Home },
       { href: '/leader/holidays', label: 'Holidays', icon: Calendar },
+      { href: '/leader/policies', label: 'Policies', icon: BookOpen },
     ],
   },
   {
@@ -504,6 +507,7 @@ export const memberSections = [
       { href: '/member/leave-requests', label: 'Leave Request', icon: CalendarOff },
       { href: '/member/wfh-requests', label: 'WFH Request', icon: Home },
       { href: '/member/holidays', label: 'Holidays', icon: Calendar },
+      { href: '/member/policies', label: 'Policies', icon: BookOpen },
     ],
   },
   {
