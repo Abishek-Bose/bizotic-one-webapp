@@ -1007,7 +1007,7 @@ export default function Sidebar({ role }) {
             <img
               src="/apple-touch-icon.png"
               alt="Bizotic"
-              className="h-7 w-7 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.15)]"
+              className="size-7 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.15)]"
             />
           )}
 

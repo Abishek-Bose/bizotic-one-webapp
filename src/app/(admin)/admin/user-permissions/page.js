@@ -317,7 +317,7 @@ export default function UserPermissionsPage() {
                               checked={checked}
                               disabled={detail.hardCoded}
                               onChange={() => toggle(p.key)}
-                              className="h-4 w-4"
+                              className="size-4"
                             />
                           </div>
                         </label>

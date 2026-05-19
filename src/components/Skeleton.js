@@ -6,7 +6,7 @@ export function SkeletonCard() {
           <div className="h-3 w-20 rounded" style={{ background: 'var(--gray-100)' }} />
           <div className="mt-3 h-6 w-16 rounded" style={{ background: 'var(--gray-100)' }} />
         </div>
-        <div className="h-10 w-10 rounded-full" style={{ background: 'var(--gray-100)' }} />
+        <div className="size-10 rounded-full" style={{ background: 'var(--gray-100)' }} />
       </div>
       <div className="mt-3 h-2.5 w-24 rounded" style={{ background: 'var(--gray-100)' }} />
     </div>

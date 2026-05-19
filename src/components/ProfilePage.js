@@ -205,14 +205,14 @@ export default function ProfilePage() {
                 <img
                   src={user.profilePicture}
                   alt={user.name}
-                  className="h-20 w-20 rounded-full object-cover border-4 border-[var(--card-bg)]"
+                  className="size-20 rounded-full object-cover border-4 border-[var(--card-bg)]"
                 />
               ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--primary)] text-2xl font-bold text-white border-4 border-[var(--card-bg)]">
+                <div className="flex size-20 items-center justify-center rounded-full bg-[var(--primary)] text-2xl font-bold text-white border-4 border-[var(--card-bg)]">
                   {user?.name?.charAt(0)?.toUpperCase()}
                 </div>
               )}
-              <label className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--gray-500)] hover:text-[var(--primary)] cursor-pointer transition-colors">
+              <label className="absolute bottom-0 right-0 flex size-7 items-center justify-center rounded-full bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--gray-500)] hover:text-[var(--primary)] cursor-pointer transition-colors">
                 <Camera size={13} />
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleFileSelect} disabled={uploadingPicture} className="hidden" />
               </label>
@@ -268,10 +268,10 @@ export default function ProfilePage() {
               <img
                 src={user.profilePicture}
                 alt={user.name}
-                className="h-20 w-20 rounded-full object-cover border-2 border-[var(--card-border)]"
+                className="size-20 rounded-full object-cover border-2 border-[var(--card-border)]"
               />
             ) : (
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--primary)] text-2xl font-bold text-white dark:text-[var(--foreground)]">
+              <div className="flex size-20 items-center justify-center rounded-full bg-[var(--primary)] text-2xl font-bold text-white dark:text-[var(--foreground)]">
                 {user?.name?.charAt(0)?.toUpperCase()}
               </div>
             )}
@@ -320,7 +320,7 @@ export default function ProfilePage() {
                 >
                   <button
                     onClick={() => setPreviewOpen(false)}
-                    className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--primary)] text-white dark:text-[var(--foreground)] text-sm font-bold hover:bg-zinc-700 dark:hover:bg-zinc-300 transition-colors"
+                    className="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full bg-[var(--primary)] text-white dark:text-[var(--foreground)] text-sm font-bold hover:bg-zinc-700 dark:hover:bg-zinc-300 transition-colors"
                   >
                     <X size={14} />
                   </button>
@@ -419,7 +419,7 @@ export default function ProfilePage() {
                     {pendingRequest.requestedProfilePicture && (
                       <div className="mt-1 flex items-center gap-2">
                         <span>Profile Picture:</span>
-                        <img src={pendingRequest.requestedProfilePicture} alt="Requested" className="h-8 w-8 rounded-full object-cover" />
+                        <img src={pendingRequest.requestedProfilePicture} alt="Requested" className="size-8 rounded-full object-cover" />
                       </div>
                     )}
                   </div>
@@ -476,6 +476,7 @@ export default function ProfilePage() {
                 <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Employee ID</label>
                 <input
                   value={`EMP-${user.employeeId}`}
+                  readOnly
                   disabled
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)]/50 px-3 py-2 text-sm text-[var(--gray-500)]"
                 />
@@ -523,7 +524,7 @@ export default function ProfilePage() {
                         {r.requestedName && <span>Name: {r.requestedName} </span>}
                         {r.requestedEmail && <span>Email: {r.requestedEmail} </span>}
                         {r.requestedPhone !== null && r.requestedPhone !== undefined && <span>Phone: {r.requestedPhone || '(remove)'} </span>}
-                        {r.requestedProfilePicture && <span className="inline-flex items-center gap-1">Picture: <img src={r.requestedProfilePicture} alt="" className="h-4 w-4 rounded-full object-cover inline" /></span>}
+                        {r.requestedProfilePicture && <span className="inline-flex items-center gap-1">Picture: <img src={r.requestedProfilePicture} alt="" className="size-4 rounded-full object-cover inline" /></span>}
                       </div>
                       {r.rejectionNote && (
                         <p className="mt-1 text-red-600 dark:text-red-400">Reason: {r.rejectionNote}</p>

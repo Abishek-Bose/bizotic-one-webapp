@@ -58,7 +58,7 @@ export default function InvoiceAssetUpload({ label, value, onChange, assetType }
           <img
             src={value}
             alt={label}
-            className={`object-contain ${assetType === 'logo' ? 'h-16 w-16' : assetType === 'qr' ? 'h-16 w-16' : 'h-12 w-32'}`}
+            className={`object-contain ${assetType === 'logo' ? 'size-16' : assetType === 'qr' ? 'size-16' : 'h-12 w-32'}`}
           />
           <button
             type="button"
@@ -77,7 +77,7 @@ export default function InvoiceAssetUpload({ label, value, onChange, assetType }
         >
           {uploading ? (
             <>
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--card-border)] border-t-[var(--gray-500)]" />
+              <div className="size-4 animate-spin rounded-full border-2 border-[var(--card-border)] border-t-[var(--gray-500)]" />
               Uploading...
             </>
           ) : (

@@ -53,12 +53,12 @@ export default function OfficeLocationPage() {
     const ip = newIp.trim()
     if (!ip) return
     if (ipList.includes(ip)) { toast.error('Already in list'); return }
-    setIpList([...ipList, ip])
+    setIpList(prev => [...prev, ip])
     setNewIp('')
   }
 
   function removeIp(ip) {
-    setIpList(ipList.filter(x => x !== ip))
+    setIpList(prev => prev.filter(x => x !== ip))
   }
 
   async function handleSave(e) {

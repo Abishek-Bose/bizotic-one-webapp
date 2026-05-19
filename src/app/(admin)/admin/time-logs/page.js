@@ -159,9 +159,9 @@ function UserTimeCard({ group }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--table-border)] px-4 py-3">
         <div className="flex items-center gap-3 min-w-0">
           {user.profilePicture ? (
-            <img src={user.profilePicture} alt={user.name} className="h-9 w-9 rounded-full object-cover" />
+            <img src={user.profilePicture} alt={user.name} className="size-9 rounded-full object-cover" />
           ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--background)] text-sm font-bold text-[var(--gray-500)] dark:text-[var(--foreground)]">
+            <div className="flex size-9 items-center justify-center rounded-full bg-[var(--background)] text-sm font-bold text-[var(--gray-500)] dark:text-[var(--foreground)]">
               {user.name?.charAt(0)?.toUpperCase()}
             </div>
           )}
@@ -191,7 +191,7 @@ function UserTimeCard({ group }) {
             <div key={entry.id} className="flex items-center gap-3 py-1.5">
               {/* Timeline dot & line */}
               <div className="relative flex flex-col items-center">
-                <div className={`h-2.5 w-2.5 rounded-full ${entry.action === 'login' ? 'bg-green-500' : 'bg-red-400'}`} />
+                <div className={`size-2.5 rounded-full ${entry.action === 'login' ? 'bg-green-500' : 'bg-red-400'}`} />
                 {idx < entries.length - 1 && (
                   <div className="absolute top-3 h-6 w-px bg-[var(--background)]" />
                 )}

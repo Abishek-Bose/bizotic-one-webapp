@@ -376,7 +376,7 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
                     type="checkbox"
                     checked={!!docs[f.name]}
                     onChange={() => toggleDoc(f.name)}
-                    className="h-4 w-4 accent-[var(--primary)]"
+                    className="size-4 accent-[var(--primary)]"
                   />
                   <span>{f.label}</span>
                 </label>
@@ -389,7 +389,7 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
                     type="checkbox"
                     checked={!!docs.other}
                     onChange={() => toggleDoc('other')}
-                    className="h-4 w-4 accent-[var(--primary)]"
+                    className="size-4 accent-[var(--primary)]"
                   />
                   <span>Other</span>
                 </label>

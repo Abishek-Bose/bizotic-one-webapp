@@ -220,7 +220,7 @@ export default function LineItemsEditor({ items = [], onChange, gstType = 'CGST_
                   type="checkbox"
                   checked={row.priceWithTax}
                   onChange={e => updateRow(idx, 'priceWithTax', e.target.checked)}
-                  className="rounded border-[var(--card-border)] dark:border-[var(--card-border)] h-3 w-3"
+                  className="rounded border-[var(--card-border)] dark:border-[var(--card-border)] size-3"
                 />
                 <span className="text-[10px] text-[var(--gray-500)]">With Tax</span>
               </label>

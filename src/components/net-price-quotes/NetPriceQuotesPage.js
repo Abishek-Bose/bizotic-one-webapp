@@ -142,7 +142,7 @@ export default function NetPriceQuotesPage() {
                   checked={false}
                   onChange={() => handleConvert(q)}
                   title="Convert to invoice"
-                  className="h-4 w-4 cursor-pointer accent-[var(--primary)] disabled:opacity-40"
+                  className="size-4 cursor-pointer accent-[var(--primary)] disabled:opacity-40"
                 />
               )
             },

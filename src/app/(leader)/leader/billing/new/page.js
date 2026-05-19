@@ -36,7 +36,7 @@ const DOC_TYPE_CONFIG = {
 }
 
 export default function LeaderNewInvoicePage() {
-  return <Suspense fallback={<div className="flex items-center justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--card-border)] border-t-[var(--foreground)]" /></div>}><LeaderNewInvoiceForm /></Suspense>
+  return <Suspense fallback={<div className="flex items-center justify-center py-20"><div className="size-8 animate-spin rounded-full border-2 border-[var(--card-border)] border-t-[var(--foreground)]" /></div>}><LeaderNewInvoiceForm /></Suspense>
 }
 
 function LeaderNewInvoiceForm() {

@@ -134,7 +134,7 @@ export default function GlobalSearch() {
                         i === selected ? 'bg-[var(--primary-light)]' : ''
                       }`}
                     >
-                      <span className={`flex h-8 w-8 items-center justify-center rounded-lg shrink-0 ${colorClass}`}>
+                      <span className={`flex size-8 items-center justify-center rounded-lg shrink-0 ${colorClass}`}>
                         <Icon size={16} />
                       </span>
                       <div className="min-w-0 flex-1">

@@ -119,7 +119,7 @@ export default function DscManagementClient() {
         ) : entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
             <div
-              className="flex h-12 w-12 items-center justify-center rounded-full"
+              className="flex size-12 items-center justify-center rounded-full"
               style={{ background: 'var(--primary-light)', color: 'var(--primary)' }}
             >
               <FileSignature size={20} />

@@ -64,7 +64,7 @@ export default function DonutBreakdown({
             <div key={d.label} className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <span
-                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  className="inline-block size-2.5 rounded-full"
                   style={{ background: colors[i % colors.length] }}
                 />
                 <span className="text-[var(--foreground)]">{d.label}</span>

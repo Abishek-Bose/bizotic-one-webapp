@@ -130,12 +130,12 @@ export default function ProfileRequestsPage() {
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-[var(--gray-500)]">Picture:</span>
                         {r.user?.profilePicture ? (
-                          <img src={r.user.profilePicture} alt="Current" className="h-6 w-6 rounded-full object-cover" />
+                          <img src={r.user.profilePicture} alt="Current" className="size-6 rounded-full object-cover" />
                         ) : (
                           <span className="text-[var(--foreground)]">None</span>
                         )}
                         <span className="text-[var(--gray-500)]">&rarr;</span>
-                        <img src={r.requestedProfilePicture} alt="Requested" className="h-6 w-6 rounded-full object-cover border border-[var(--card-border)] dark:border-[var(--card-border)]" />
+                        <img src={r.requestedProfilePicture} alt="Requested" className="size-6 rounded-full object-cover border border-[var(--card-border)] dark:border-[var(--card-border)]" />
                       </div>
                     )}
                   </div>

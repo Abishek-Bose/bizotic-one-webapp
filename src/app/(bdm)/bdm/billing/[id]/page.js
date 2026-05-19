@@ -32,7 +32,7 @@ export default function BdmInvoiceDetailPage() {
 
   useEffect(() => { fetchInvoice() }, [id])
 
-  if (loading) return <div className="flex items-center justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--card-border)] border-t-[var(--foreground)]" /></div>
+  if (loading) return <div className="flex items-center justify-center py-20"><div className="size-8 animate-spin rounded-full border-2 border-[var(--card-border)] border-t-[var(--foreground)]" /></div>
   if (!invoice) return <div className="text-center py-20 text-[var(--gray-500)]">Invoice not found</div>
 
   const isDraft = invoice.status === 'DRAFT'
@@ -117,7 +117,7 @@ export default function BdmInvoiceDetailPage() {
             <div className="space-y-4">
               {invoice.payments?.map(p => (
                 <div key={p.id} className="relative pl-4 border-l-2 border-[var(--card-border)]">
-                  <div className="absolute -left-1.5 top-1 h-3 w-3 rounded-full bg-green-500" />
+                  <div className="absolute -left-1.5 top-1 size-3 rounded-full bg-green-500" />
                   <p className="text-sm font-medium text-[var(--foreground)]">₹{p.amount.toFixed(2)}</p>
                   <p className="text-xs text-[var(--gray-500)]">{p.mode} | {p.receiptNo || '-'}</p>
                   <p className="text-xs text-[var(--gray-500)]">{new Date(p.paidAt).toLocaleDateString('en-IN')}</p>

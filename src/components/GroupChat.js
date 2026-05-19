@@ -230,7 +230,7 @@ export default function GroupChat({ recipientId = null, partner = null, hideSide
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-10rem)]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2" style={{ borderRightColor: 'var(--border-color)', borderBottomColor: 'var(--border-color)', borderLeftColor: 'var(--border-color)', borderTopColor: 'var(--foreground)' }} />
+        <div className="size-8 animate-spin rounded-full border-2" style={{ borderRightColor: 'var(--border-color)', borderBottomColor: 'var(--border-color)', borderLeftColor: 'var(--border-color)', borderTopColor: 'var(--foreground)' }} />
       </div>
     )
   }
@@ -514,7 +514,7 @@ export default function GroupChat({ recipientId = null, partner = null, hideSide
           <div ref={emojiRef} className="px-5 py-2" style={{ borderTop: '1px solid var(--border-color)', background: 'var(--background)' }}>
             <div className="grid grid-cols-10 gap-1 max-h-36 overflow-y-auto">
               {EMOJI_LIST.map((emoji, i) => (
-                <button key={i} onClick={() => { setText(p => p + emoji) }} className="flex items-center justify-center h-8 w-8 rounded-lg text-lg transition-colors" style={{ ':hover': { background: 'var(--gray-100)' } }}
+                <button key={i} onClick={() => { setText(p => p + emoji) }} className="flex items-center justify-center size-8 rounded-lg text-lg transition-colors" style={{ ':hover': { background: 'var(--gray-100)' } }}
                   onMouseEnter={e => e.currentTarget.style.background = 'var(--gray-100)'}
                   onMouseLeave={e => e.currentTarget.style.background = ''}
                 >{emoji}</button>
@@ -583,7 +583,7 @@ export default function GroupChat({ recipientId = null, partner = null, hideSide
               style={{ width: 40, height: 40, background: 'var(--primary)' }}
             >
               {sending ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                <div className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
               ) : (
                 <SendHorizontal size={18} />
               )}

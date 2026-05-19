@@ -331,7 +331,7 @@ export default function AttendanceReport() {
           style={{ borderLeftWidth: '3px', borderLeftColor: 'var(--info)' }}
         >
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
+            className="flex size-8 shrink-0 items-center justify-center rounded-md"
             style={{ background: 'var(--info-light)' }}
           >
             <Info size={16} style={{ color: 'var(--info)' }} />

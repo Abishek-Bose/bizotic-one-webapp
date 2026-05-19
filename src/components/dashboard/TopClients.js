@@ -25,7 +25,7 @@ export default function TopClients() {
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-md animate-pulse" style={{ background: 'var(--gray-100)' }} />
+              <div className="size-9 rounded-md animate-pulse" style={{ background: 'var(--gray-100)' }} />
               <div className="flex-1">
                 <div className="h-3 w-28 rounded animate-pulse mb-1" style={{ background: 'var(--gray-100)' }} />
                 <div className="h-2.5 w-16 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
@@ -39,7 +39,7 @@ export default function TopClients() {
         <div className="space-y-3">
           {clients.map((c, i) => (
             <div key={c.id || i} className="flex items-center gap-3 rounded-md px-2 py-2 transition-colors" style={{ background: i % 2 === 0 ? 'var(--background)' : 'transparent' }}>
-              <div className="flex h-9 w-9 items-center justify-center rounded-md shrink-0" style={{ background: ['#2F80ED18', '#1ABE1718', '#FFA20118', '#E41F0718', '#3538CD18'][i] || '#2F80ED18' }}>
+              <div className="flex size-9 items-center justify-center rounded-md shrink-0" style={{ background: ['#2F80ED18', '#1ABE1718', '#FFA20118', '#E41F0718', '#3538CD18'][i] || '#2F80ED18' }}>
                 <Building2 size={16} style={{ color: ['#2F80ED', '#1ABE17', '#FFA201', '#E41F07', '#3538CD'][i] || '#2F80ED' }} />
               </div>
               <div className="flex-1 min-w-0">

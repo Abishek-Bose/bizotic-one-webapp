@@ -105,9 +105,11 @@ function BdmTasksPageBody({ categoryParam }) {
       fetch('/api/clients?limit=100&picker=true'),
       fetch('/api/users?limit=200&excludeAdmin=true'),
     ])
-    const tasksData = await tasksRes.json()
-    const clientsData = await clientsRes.json()
-    const usersData = await usersRes.json()
+    const [tasksData, clientsData, usersData] = await Promise.all([
+      tasksRes.json(),
+      clientsRes.json(),
+      usersRes.json(),
+    ])
     setTasks(tasksData.tasks || [])
     setTotalPages(tasksData.totalPages || 1)
     setClients(clientsData.clients || [])

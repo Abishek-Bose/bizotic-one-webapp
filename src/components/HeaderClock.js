@@ -273,7 +273,7 @@ export default function HeaderClock() {
                         <button
                           onClick={() => setSelectedDay(day === selectedDay ? null : day)}
                           title={holiday ? holiday.name : att ? `Attendance: ${att.status}` : undefined}
-                          className="relative flex items-center justify-center w-7 h-7 rounded-full text-xs font-medium transition-colors"
+                          className="relative flex items-center justify-center size-7 rounded-full text-xs font-medium transition-colors"
                           style={{
                             boxShadow: attRing,
                             color: isSelected
@@ -298,17 +298,17 @@ export default function HeaderClock() {
                       {(hasDeadline || holiday) && (
                         <div className="flex gap-0.5 mt-0.5">
                           {holiday && (
-                            <span className="block w-1 h-1 rounded-full" style={{ background: holiday.type === 'gazetted' ? 'var(--danger)' : 'var(--secondary)' }} />
+                            <span className="block size-1 rounded-full" style={{ background: holiday.type === 'gazetted' ? 'var(--danger)' : 'var(--secondary)' }} />
                           )}
                           {dayTasks.slice(0, holiday ? 2 : 3).map((t, idx) => (
                             <span
                               key={idx}
-                              className="block w-1 h-1 rounded-full"
+                              className="block size-1 rounded-full"
                               style={{ background: hasOverdue && t.status !== 'COMPLETED' ? 'var(--danger)' : (STATUS_DOT_COLORS[t.status] || 'var(--gray-300)') }}
                             />
                           ))}
                           {dayTasks.length > (holiday ? 2 : 3) && (
-                            <span className="block w-1 h-1 rounded-full" style={{ background: 'var(--gray-300)' }} />
+                            <span className="block size-1 rounded-full" style={{ background: 'var(--gray-300)' }} />
                           )}
                         </div>
                       )}
@@ -334,7 +334,7 @@ export default function HeaderClock() {
                   <div className="space-y-1 max-h-28 overflow-y-auto">
                     {monthHolidays.map(h => (
                       <div key={h.day} className="flex items-start gap-2">
-                        <span className="mt-0.5 block w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: h.type === 'gazetted' ? 'var(--danger)' : 'var(--secondary)' }} />
+                        <span className="mt-0.5 block size-1.5 rounded-full flex-shrink-0" style={{ background: h.type === 'gazetted' ? 'var(--danger)' : 'var(--secondary)' }} />
                         <div className="flex items-baseline gap-1.5 min-w-0">
                           <span className="text-[10px] font-semibold flex-shrink-0" style={{ color: 'var(--gray-500)' }}>{pad(h.day)}</span>
                           <span className="text-[10px] truncate" style={{ color: 'var(--foreground)' }}>{h.name}</span>
@@ -349,15 +349,15 @@ export default function HeaderClock() {
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid var(--sidebar-border)' }}>
                 <div className="flex flex-wrap gap-x-3 gap-y-1">
                   <div className="flex items-center gap-1">
-                    <span className="block w-2.5 h-2.5 rounded-full" style={{ boxShadow: '0 0 0 2px var(--success)' }} />
+                    <span className="block size-2.5 rounded-full" style={{ boxShadow: '0 0 0 2px var(--success)' }} />
                     <span className="text-[9px]" style={{ color: 'var(--gray-500)' }}>Present</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="block w-2.5 h-2.5 rounded-full" style={{ boxShadow: '0 0 0 2px var(--warning)' }} />
+                    <span className="block size-2.5 rounded-full" style={{ boxShadow: '0 0 0 2px var(--warning)' }} />
                     <span className="text-[9px]" style={{ color: 'var(--gray-500)' }}>Half Day</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="block w-2.5 h-2.5 rounded-full" style={{ boxShadow: '0 0 0 2px var(--danger)' }} />
+                    <span className="block size-2.5 rounded-full" style={{ boxShadow: '0 0 0 2px var(--danger)' }} />
                     <span className="text-[9px]" style={{ color: 'var(--gray-500)' }}>Absent</span>
                   </div>
                 </div>
@@ -386,7 +386,7 @@ export default function HeaderClock() {
                 {selectedHoliday && (
                   <div className="mb-2 pb-2" style={{ borderBottom: '1px solid var(--sidebar-border)' }}>
                     <div className="flex items-start gap-1.5">
-                      <span className="mt-0.5 block w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: selectedHoliday.type === 'gazetted' ? 'var(--danger)' : 'var(--secondary)' }} />
+                      <span className="mt-0.5 block size-1.5 rounded-full flex-shrink-0" style={{ background: selectedHoliday.type === 'gazetted' ? 'var(--danger)' : 'var(--secondary)' }} />
                       <div>
                         <p className="text-[10px] font-medium leading-tight" style={{ color: 'var(--danger)' }}>{selectedHoliday.name}</p>
                         <p className="text-[8px] capitalize" style={{ color: 'var(--gray-500)' }}>{selectedHoliday.type}</p>

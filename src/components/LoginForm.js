@@ -153,7 +153,7 @@ export default function LoginForm() {
           type="checkbox"
           checked={rememberMe}
           onChange={e => setRememberMe(e.target.checked)}
-          className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500/30 cursor-pointer"
+          className="size-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500/30 cursor-pointer"
         />
         Remember Me
       </label>

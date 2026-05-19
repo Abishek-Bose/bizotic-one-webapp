@@ -184,9 +184,9 @@ export default function AdminTeamsPage() {
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     {t.leader?.profilePicture ? (
-                      <img src={t.leader.profilePicture} alt="" className="h-6 w-6 rounded-full object-cover" />
+                      <img src={t.leader.profilePicture} alt="" className="size-6 rounded-full object-cover" />
                     ) : (
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--background)] text-xs font-medium text-[var(--gray-500)] dark:text-[var(--foreground)]">
+                      <div className="flex size-6 items-center justify-center rounded-full bg-[var(--background)] text-xs font-medium text-[var(--gray-500)] dark:text-[var(--foreground)]">
                         {t.leader?.name?.charAt(0)?.toUpperCase()}
                       </div>
                     )}

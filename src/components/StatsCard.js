@@ -12,7 +12,7 @@ export default function StatsCard({ label, value, subtitle, icon: Icon, iconBg, 
         </div>
         {Icon && (
           <div
-            className="flex h-10 w-10 items-center justify-center rounded-md"
+            className="flex size-10 items-center justify-center rounded-md"
             style={{ background: iconBg ? `${iconBg}18` : 'var(--primary-light)' }}
           >
             <Icon size={20} style={{ color: iconBg || 'var(--primary)' }} />

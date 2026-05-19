@@ -116,7 +116,7 @@ export default function ActiveMembers() {
           <div className="p-3 space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-full animate-pulse" style={{ background: 'var(--gray-100)' }} />
+                <div className="size-8 rounded-full animate-pulse" style={{ background: 'var(--gray-100)' }} />
                 <div className="h-3 w-24 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
               </div>
             ))}
@@ -185,31 +185,31 @@ export default function ActiveMembers() {
             {users.filter(u => u.isOnline).slice(0, 12).map(u => (
               <div key={u.id} className="relative" title={`${u.name} (Online)`}>
                 {u.profilePicture ? (
-                  <img src={u.profilePicture} alt={u.name} className="h-7 w-7 rounded-full object-cover" />
+                  <img src={u.profilePicture} alt={u.name} className="size-7 rounded-full object-cover" />
                 ) : (
                   <div
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold"
+                    className="flex size-7 items-center justify-center rounded-full text-xs font-bold"
                     style={{ background: 'var(--gray-100)', color: 'var(--gray-500)' }}
                   >
                     {u.name?.charAt(0)?.toUpperCase()}
                   </div>
                 )}
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full" style={{ background: 'var(--success)', border: '2px solid var(--card-bg)' }} />
+                <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full" style={{ background: 'var(--success)', border: '2px solid var(--card-bg)' }} />
               </div>
             ))}
             {users.filter(u => !u.isOnline).slice(0, 5).map(u => (
               <div key={u.id} className="relative opacity-50" title={`${u.name} (Offline)`}>
                 {u.profilePicture ? (
-                  <img src={u.profilePicture} alt={u.name} className="h-7 w-7 rounded-full object-cover" />
+                  <img src={u.profilePicture} alt={u.name} className="size-7 rounded-full object-cover" />
                 ) : (
                   <div
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold"
+                    className="flex size-7 items-center justify-center rounded-full text-xs font-bold"
                     style={{ background: 'var(--gray-100)', color: 'var(--gray-500)' }}
                   >
                     {u.name?.charAt(0)?.toUpperCase()}
                   </div>
                 )}
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full" style={{ background: 'var(--gray-300)', border: '2px solid var(--card-bg)' }} />
+                <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full" style={{ background: 'var(--gray-300)', border: '2px solid var(--card-bg)' }} />
               </div>
             ))}
           </div>
@@ -265,17 +265,17 @@ function UserRow({ user, isOnline }) {
     >
       <div className="relative shrink-0">
         {user.profilePicture ? (
-          <img src={user.profilePicture} alt={user.name} className="h-8 w-8 rounded-full object-cover" />
+          <img src={user.profilePicture} alt={user.name} className="size-8 rounded-full object-cover" />
         ) : (
           <div
-            className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold"
+            className="flex size-8 items-center justify-center rounded-full text-xs font-bold"
             style={{ background: 'var(--gray-100)', color: 'var(--gray-500)' }}
           >
             {user.name?.charAt(0)?.toUpperCase()}
           </div>
         )}
         <span
-          className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full"
+          className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full"
           style={{ background: isOnline ? 'var(--success)' : 'var(--gray-300)', border: '2px solid var(--card-bg)' }}
         />
       </div>

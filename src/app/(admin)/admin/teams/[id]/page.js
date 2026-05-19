@@ -116,9 +116,9 @@ export default function TeamDetailPage({ params }) {
           <p className="text-xs font-medium text-[var(--gray-500)] mb-2">Team Leader</p>
           <div className="flex items-center gap-3">
             {team.leader?.profilePicture ? (
-              <img src={team.leader.profilePicture} alt="" className="h-10 w-10 rounded-full object-cover" />
+              <img src={team.leader.profilePicture} alt="" className="size-10 rounded-full object-cover" />
             ) : (
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--primary)] text-sm font-bold text-white dark:text-[var(--foreground)]">
+              <div className="flex size-10 items-center justify-center rounded-full bg-[var(--primary)] text-sm font-bold text-white dark:text-[var(--foreground)]">
                 {team.leader?.name?.charAt(0)?.toUpperCase()}
               </div>
             )}
@@ -170,9 +170,9 @@ export default function TeamDetailPage({ params }) {
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     {m.profilePicture ? (
-                      <img src={m.profilePicture} alt="" className="h-8 w-8 rounded-full object-cover" />
+                      <img src={m.profilePicture} alt="" className="size-8 rounded-full object-cover" />
                     ) : (
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--background)] text-xs font-medium text-[var(--gray-500)] dark:text-[var(--foreground)]">
+                      <div className="flex size-8 items-center justify-center rounded-full bg-[var(--background)] text-xs font-medium text-[var(--gray-500)] dark:text-[var(--foreground)]">
                         {m.name?.charAt(0)?.toUpperCase()}
                       </div>
                     )}

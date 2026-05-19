@@ -14,9 +14,9 @@ export default function SnapshotTile({ label, value, chip, Icon, tone = 'blue', 
   const t = TONES[tone] || TONES.blue
   return (
     <div className={`relative overflow-hidden rounded-xl ${t.bg} p-5 min-h-[130px]`}>
-      <span className={`absolute -top-6 -right-6 h-24 w-24 rounded-full ${t.deco} pointer-events-none`} aria-hidden="true" />
+      <span className={`absolute -top-6 -right-6 size-24 rounded-full ${t.deco} pointer-events-none`} aria-hidden="true" />
       {Icon && (
-        <div className={`relative inline-flex h-10 w-10 items-center justify-center rounded-lg ${t.icon} text-white shadow-sm`}>
+        <div className={`relative inline-flex size-10 items-center justify-center rounded-lg ${t.icon} text-white shadow-sm`}>
           <Icon size={18} />
         </div>
       )}

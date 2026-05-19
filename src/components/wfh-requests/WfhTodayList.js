@@ -42,7 +42,7 @@ export default function WfhTodayList() {
       <ul className="divide-y divide-[var(--card-border)]">
         {requests.map(r => (
           <li key={r.id} className="flex items-center gap-4 px-5 py-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary-light)] text-[var(--primary)]">
+            <div className="flex size-9 items-center justify-center rounded-full bg-[var(--primary-light)] text-[var(--primary)]">
               <UserCircle size={22} />
             </div>
             <div className="flex-1 min-w-0">

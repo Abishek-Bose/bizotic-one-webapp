@@ -211,7 +211,7 @@ export default function UserLoginReportPage() {
                     <td className="px-4 py-3 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <div
-                          className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-medium text-white"
+                          className="size-8 rounded-full flex items-center justify-center text-xs font-medium text-white"
                           style={{ background: 'var(--primary)' }}
                         >
                           {(row.user?.name || row.name || '?').charAt(0).toUpperCase()}

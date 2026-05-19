@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -80,7 +80,7 @@ function UserChip({ user }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={user.profilePicture} alt={user.name} width={20} height={20} className="rounded-full object-cover" />
       ) : (
-        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--background)] text-[10px] font-semibold text-[var(--foreground)]">
+        <span className="inline-flex size-5 items-center justify-center rounded-full bg-[var(--background)] text-[10px] font-semibold text-[var(--foreground)]">
           {initials}
         </span>
       )}
@@ -170,6 +170,7 @@ export default function DailyReportWorkspace({ currentUserRole }) {
     if (!initialId || deepLinkHandledRef.current || loading) return
     deepLinkHandledRef.current = true
     let cancelled = false
+    let scrollTimer
     ;(async () => {
       try {
         const res = await fetch(`/api/reports/${initialId}`)
@@ -185,13 +186,16 @@ export default function DailyReportWorkspace({ currentUserRole }) {
           setComments(c => ({ ...c, [data.report.id]: data.report.comments }))
         }
         // Scroll after the row mounts
-        setTimeout(() => {
+        scrollTimer = setTimeout(() => {
           const el = document.getElementById(`report-${data.report.id}`)
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
         }, 100)
       } catch { /* ignore */ }
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      if (scrollTimer) clearTimeout(scrollTimer)
+    }
   }, [initialId, loading])
 
   async function handleSubmit(e) {

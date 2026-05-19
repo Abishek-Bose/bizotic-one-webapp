@@ -39,7 +39,7 @@ export default function TaskPipeline({ tasks = [] }) {
             {stages.map(s => (
               <div key={s.key} className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: s.color }} />
+                  <div className="size-2.5 rounded-full shrink-0" style={{ background: s.color }} />
                   <span className="text-xs font-medium" style={{ color: 'var(--foreground)' }}>{s.label}</span>
                 </div>
                 <div className="flex items-center gap-3">

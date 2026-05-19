@@ -168,7 +168,7 @@ export default function BdmDashboard() {
         <div className="flex flex-wrap gap-4 mt-3">
           {taskBreakdown.map((segment, i) => (
             <div key={i} className="flex items-center gap-1.5">
-              <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: segment.color }} />
+              <div className="size-2.5 rounded-full" style={{ backgroundColor: segment.color }} />
               <span className="text-xs text-[var(--gray-500)]">
                 {segment.label} ({segment.count})
               </span>

@@ -103,7 +103,7 @@ export default function Alert({
           type="button"
           aria-label="Close"
           onClick={handleDismiss}
-          className="absolute right-3 top-3 inline-flex h-6 w-6 items-center justify-center rounded opacity-60 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-offset-1"
+          className="absolute right-3 top-3 inline-flex size-6 items-center justify-center rounded opacity-60 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-offset-1"
         >
           <X size={14} />
         </button>

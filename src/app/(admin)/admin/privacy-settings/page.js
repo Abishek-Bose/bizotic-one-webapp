@@ -187,7 +187,7 @@ export default function PrivacySettingsPage() {
                       checked={groupVisible}
                       disabled={groupProtected}
                       onChange={() => toggle(gk)}
-                      className="h-4 w-4"
+                      className="size-4"
                     />
                     <span className="text-sm font-bold text-[var(--foreground)] tracking-wide">
                       {group.label}
@@ -218,7 +218,7 @@ export default function PrivacySettingsPage() {
                             checked={!isHidden(ik) && groupVisible}
                             disabled={itemProtected || !groupVisible}
                             onChange={() => toggle(ik)}
-                            className="h-4 w-4 ml-6"
+                            className="size-4 ml-6"
                           />
                           <span className={`text-sm ${itemHidden ? 'text-[var(--gray-500)]' : 'text-[var(--foreground)]'}`}>
                             {link.label}
@@ -243,7 +243,7 @@ export default function PrivacySettingsPage() {
                                     checked={!isHidden(ck) && !isHidden(ik) && groupVisible}
                                     disabled={childProtected}
                                     onChange={() => toggle(ck)}
-                                    className="h-3.5 w-3.5"
+                                    className="size-3.5"
                                   />
                                   <span className={`text-xs ${childHiddenOrParent ? 'text-[var(--gray-500)]' : 'text-[var(--foreground)]'}`}>
                                     {child.label}

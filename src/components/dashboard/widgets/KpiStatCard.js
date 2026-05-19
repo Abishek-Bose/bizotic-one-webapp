@@ -55,7 +55,7 @@ export default function KpiStatCard({
         </div>
         {Icon && (
           <div
-            className="flex h-10 w-10 items-center justify-center rounded-md"
+            className="flex size-10 items-center justify-center rounded-md"
             style={{ background: iconBg }}
           >
             <Icon size={20} style={{ color: iconColor }} />

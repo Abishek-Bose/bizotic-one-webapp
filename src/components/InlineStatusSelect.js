@@ -85,7 +85,7 @@ export default function InlineStatusSelect({ value, options = [], onChange }) {
                 onClick={() => handleSelect(opt.value)}
                 className={`dropdown-item w-full text-left ${opt.value === value ? 'font-semibold' : ''}`}
               >
-                <span className={`inline-block w-2 h-2 rounded-full mr-2 ${opt.dotClass || ''}`}
+                <span className={`inline-block size-2 rounded-full mr-2 ${opt.dotClass || ''}`}
                   style={!opt.dotClass ? { background: opt.value === value ? 'var(--primary)' : 'var(--gray-300)' } : undefined}
                 />
                 {opt.label}

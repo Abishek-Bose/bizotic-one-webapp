@@ -74,7 +74,7 @@ function AccessDenied({ pathname }) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="card max-w-md w-full p-8 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300">
+        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300">
           <Lock size={22} />
         </div>
         <h1 className="mb-2 text-lg font-bold text-[var(--foreground)]">Access denied</h1>

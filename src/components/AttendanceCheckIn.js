@@ -92,7 +92,7 @@ export default function AttendanceCheckIn() {
       <div className="mx-3 md:mx-5 lg:mx-6 mt-3">
         <div className="card flex items-center justify-between gap-3 px-4 py-3" style={{ borderLeftWidth: '3px', borderLeftColor: 'var(--info)' }}>
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md" style={{ background: 'var(--info-light)' }}>
+            <div className="flex size-9 items-center justify-center rounded-md" style={{ background: 'var(--info-light)' }}>
               <Clock size={18} style={{ color: 'var(--info)' }} />
             </div>
             <div>
@@ -119,7 +119,7 @@ export default function AttendanceCheckIn() {
       <div className="mx-3 md:mx-5 lg:mx-6 mt-3">
         <div className="card flex items-center justify-between gap-3 px-4 py-3" style={{ borderLeftWidth: '3px', borderLeftColor: 'var(--success)' }}>
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md" style={{ background: 'var(--success-light)' }}>
+            <div className="flex size-9 items-center justify-center rounded-md" style={{ background: 'var(--success-light)' }}>
               <CheckCircle2 size={18} style={{ color: 'var(--success)' }} />
             </div>
             <div>
@@ -149,7 +149,7 @@ export default function AttendanceCheckIn() {
       <div className="mx-3 md:mx-5 lg:mx-6 mt-3">
         <div className="card flex items-center justify-between gap-3 px-4 py-3" style={{ borderLeftWidth: '3px', borderLeftColor: 'var(--gray-500)' }}>
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md" style={{ background: 'var(--background)' }}>
+            <div className="flex size-9 items-center justify-center rounded-md" style={{ background: 'var(--background)' }}>
               <Clock size={18} style={{ color: 'var(--gray-500)' }} />
             </div>
             <div>

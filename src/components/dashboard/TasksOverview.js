@@ -57,7 +57,7 @@ export default function TasksOverview({ tasks = [] }) {
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-2">
             {data.map(d => (
               <div key={d.name} className="flex items-center gap-2">
-                <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: d.color }} />
+                <div className="size-2.5 rounded-full shrink-0" style={{ background: d.color }} />
                 <span className="text-xs" style={{ color: 'var(--gray-500)' }}>{d.name}</span>
                 <span className="text-xs font-bold ml-auto" style={{ color: 'var(--foreground)' }}>{d.value}</span>
               </div>
