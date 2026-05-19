@@ -7,6 +7,12 @@ import BottomSheet from '@/components/mobile/BottomSheet'
 
 export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
   const [form, setForm] = useState({ startDate: '', endDate: '', reason: '' })
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
   const fieldId = useId()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')

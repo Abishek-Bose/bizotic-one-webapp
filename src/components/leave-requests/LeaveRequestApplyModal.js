@@ -15,6 +15,12 @@ const LEAVE_TYPES = [
 
 export default function LeaveRequestApplyModal({ open, onClose, onSaved }) {
   const [form, setForm] = useState({ leaveType: 'CASUAL', startDate: '', endDate: '', reason: '' })
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
   const fieldId = useId()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')

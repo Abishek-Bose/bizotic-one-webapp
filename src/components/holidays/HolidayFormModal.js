@@ -22,6 +22,12 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
     name: '', date: '', endDate: '', type: 'GAZETTED', locationsCsv: 'India', isActive: true, notes: '',
   })
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
   const fieldId = useId()
   const [error, setError] = useState('')
 

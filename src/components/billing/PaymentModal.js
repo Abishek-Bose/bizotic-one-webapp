@@ -28,6 +28,12 @@ export default function PaymentModal({
     paidAt: new Date().toISOString().split('T')[0],
   })
   const [clients, setClients] = useState([])
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
   const fieldId = useId()
   const [showClients, setShowClients] = useState(false)
   const [saving, setSaving] = useState(false)

@@ -47,6 +47,12 @@ export default function CalendarEventForm({ event, defaultDate, onClose, onSaved
     reminderMinutes: 15,
   })
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
   const fieldId = useId()
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')

@@ -38,6 +38,12 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
   const [error, setError] = useState('')
 
   useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
+
+  useEffect(() => {
     if (item) {
       setForm({
         name: item.name || '',

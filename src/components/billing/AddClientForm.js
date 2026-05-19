@@ -42,6 +42,17 @@ export default function AddClientForm({ client, onClose, onSaved }) {
 
   const [form, setForm] = useState({ ...INITIAL_FORM })
 
+
+
+  useEffect(() => {
+
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+
+    document.addEventListener('keydown', handler)
+
+    return () => document.removeEventListener('keydown', handler)
+
+  }, [onClose])
   const fieldId = useId()
   const [tab, setTab] = useState('gst')
   const [saving, setSaving] = useState(false)

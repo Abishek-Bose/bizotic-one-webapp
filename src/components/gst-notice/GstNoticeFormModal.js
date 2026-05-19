@@ -22,6 +22,12 @@ function toDateInput(d) {
 
 export default function GstNoticeFormModal({ open, onClose, editing, onSaved }) {
   const [clients, setClients] = useState([])
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
   const fieldId = useId()
   const [form, setForm] = useState({
     clientId: '',

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useId } from 'react'
+import { useState, useId, useEffect } from 'react'
 import { X, Plus, Minus } from 'lucide-react'
 
 const REASONS = [
@@ -15,6 +15,12 @@ const REASONS = [
 export default function StockAdjustModal({ item, onClose, onSaved }) {
   const [direction, setDirection] = useState('add') // 'add' | 'remove'
   const [qty, setQty] = useState('')
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
   const fieldId = useId()
   const [reason, setReason] = useState('CORRECTION')
   const [notes, setNotes] = useState('')

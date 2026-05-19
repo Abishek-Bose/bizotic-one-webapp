@@ -1,12 +1,18 @@
 'use client'
 
-import { useState, useId } from 'react'
+import { useState, useId, useEffect } from 'react'
 import { X, Upload, Trash2 } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 
 export default function ChatSettingsModal({ settings, onClose, onSaved }) {
   const toast = useToast()
   const [name, setName] = useState(settings?.name || 'Company Chat')
+
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
   const fieldId = useId()
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(settings?.logoUrl || null)
