@@ -176,8 +176,13 @@ export async function DELETE(_req, { params }) {
     })
     if (!existing) return NextResponse.json({ error: 'Task not found' }, { status: 404 })
 
-    await prisma.activity.deleteMany({ where: { taskId: id } })
-    await prisma.task.delete({ where: { id } })
+    await prisma.$transaction([
+      prisma.file.deleteMany({ where: { taskId: id } }),
+      prisma.billing.deleteMany({ where: { taskId: id } }),
+      prisma.invoice.updateMany({ where: { taskId: id }, data: { taskId: null } }),
+      prisma.activity.deleteMany({ where: { taskId: id } }),
+      prisma.task.delete({ where: { id } }),
+    ])
 
     // Audit log for MCA sub-categories. Captures denormalised fields so the
     // log row remains meaningful after the source task is gone.
