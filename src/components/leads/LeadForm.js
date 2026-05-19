@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/Toast'
 import Alert from '@/components/Alert'
@@ -12,6 +12,7 @@ export default function LeadForm({ initial, leadId }) {
   const router = useRouter()
   const toast = useToast()
   const [users, setUsers] = useState([])
+  const fieldId = useId()
   const [form, setForm] = useState({
     name: initial?.name || '',
     company: initial?.company || '',
@@ -69,8 +70,8 @@ export default function LeadForm({ initial, leadId }) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Lead Name *</label>
-          <input
+          <label htmlFor={`${fieldId}-name`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Lead Name *</label>
+          <input id={`${fieldId}-name`}
             required
             value={form.name}
             onChange={e => setForm({ ...form, name: e.target.value })}
@@ -79,8 +80,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Company</label>
-          <input
+          <label htmlFor={`${fieldId}-company`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Company</label>
+          <input id={`${fieldId}-company`}
             value={form.company}
             onChange={e => setForm({ ...form, company: e.target.value })}
             className="form-input w-full"
@@ -88,8 +89,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Email</label>
-          <input
+          <label htmlFor={`${fieldId}-email`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Email</label>
+          <input id={`${fieldId}-email`}
             type="email"
             value={form.email}
             onChange={e => setForm({ ...form, email: e.target.value })}
@@ -98,8 +99,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Phone</label>
-          <input
+          <label htmlFor={`${fieldId}-phone`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Phone</label>
+          <input id={`${fieldId}-phone`}
             value={form.phone}
             onChange={e => setForm({ ...form, phone: e.target.value })}
             className="form-input w-full"
@@ -107,8 +108,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">District</label>
-          <input
+          <label htmlFor={`${fieldId}-district`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">District</label>
+          <input id={`${fieldId}-district`}
             value={form.district}
             onChange={e => setForm({ ...form, district: e.target.value })}
             className="form-input w-full"
@@ -116,8 +117,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">State</label>
-          <input
+          <label htmlFor={`${fieldId}-state`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">State</label>
+          <input id={`${fieldId}-state`}
             value={form.state}
             onChange={e => setForm({ ...form, state: e.target.value })}
             className="form-input w-full"
@@ -125,8 +126,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Status</label>
-          <select
+          <label htmlFor={`${fieldId}-status`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Status</label>
+          <select id={`${fieldId}-status`}
             value={form.status}
             onChange={e => setForm({ ...form, status: e.target.value })}
             className="form-input w-full"
@@ -136,8 +137,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Source</label>
-          <input
+          <label htmlFor={`${fieldId}-source`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Source</label>
+          <input id={`${fieldId}-source`}
             value={form.source}
             onChange={e => setForm({ ...form, source: e.target.value })}
             placeholder="Website, Referral, Cold Call..."
@@ -146,8 +147,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Assigned To</label>
-          <select
+          <label htmlFor={`${fieldId}-assignedToId`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Assigned To</label>
+          <select id={`${fieldId}-assignedToId`}
             value={form.assignedToId}
             onChange={e => {
               const next = e.target.value
@@ -167,8 +168,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Date of Assigned</label>
-          <DateInput
+          <label htmlFor={`${fieldId}-assignedAt`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Date of Assigned</label>
+          <DateInput id={`${fieldId}-assignedAt`}
             value={form.assignedAt}
             onChange={e => setForm({ ...form, assignedAt: e.target.value })}
             disabled={!form.assignedToId}
@@ -177,8 +178,8 @@ export default function LeadForm({ initial, leadId }) {
         </div>
 
         <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes</label>
-          <textarea
+          <label htmlFor={`${fieldId}-notes`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes</label>
+          <textarea id={`${fieldId}-notes`}
             rows={3}
             value={form.notes}
             onChange={e => setForm({ ...form, notes: e.target.value })}

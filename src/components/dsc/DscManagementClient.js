@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useId } from 'react'
 import {
   Plus, Search, X, Loader2, Pencil, Trash2, FileSignature,
 } from 'lucide-react'
@@ -44,6 +44,7 @@ export default function DscManagementClient() {
   const toast = useToast()
   const hasPerm = useHasPermission()
   const [mounted, setMounted] = useState(false)
+  const fieldId = useId()
   useEffect(() => { setMounted(true) }, [])
 
   const canCreate = mounted && hasPerm('dsc.create')
@@ -432,10 +433,10 @@ function DscFormSheet({ open, onClose, onSaved, editing }) {
         {/* Type + Class */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">
+            <label htmlFor={`${fieldId}-type`} className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">
               Type
             </label>
-            <input
+            <input id={`${fieldId}-type`}
               value={type}
               onChange={e => setType(e.target.value)}
               placeholder="e.g. Individual, Organisation"
@@ -443,10 +444,10 @@ function DscFormSheet({ open, onClose, onSaved, editing }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">
+            <label htmlFor={`${fieldId}-dscClass`} className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">
               Class
             </label>
-            <input
+            <input id={`${fieldId}-dscClass`}
               value={dscClass}
               onChange={e => setDscClass(e.target.value)}
               placeholder="e.g. Class 3, DGFT"
@@ -458,10 +459,10 @@ function DscFormSheet({ open, onClose, onSaved, editing }) {
         {/* Starting + Validity */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">
+            <label htmlFor={`${fieldId}-startingDate`} className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">
               Starting Date
             </label>
-            <DateInput
+            <DateInput id={`${fieldId}-startingDate`}
               value={startingDate}
               onChange={e => setStartingDate(e.target.value)}
               placeholder="Starting Date (DD-MM-YYYY)"
@@ -469,10 +470,10 @@ function DscFormSheet({ open, onClose, onSaved, editing }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">
+            <label htmlFor={`${fieldId}-validity`} className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--gray-500)]">
               Validity (expiry)
             </label>
-            <DateInput
+            <DateInput id={`${fieldId}-validity`}
               value={validity}
               onChange={e => setValidity(e.target.value)}
               placeholder="Validity (DD-MM-YYYY)"

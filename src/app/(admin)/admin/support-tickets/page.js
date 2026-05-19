@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { Search, Filter, RefreshCw, X, LifeBuoy } from 'lucide-react'
 import Pagination from '@/components/Pagination'
 import PageHeader from '@/components/PageHeader'
@@ -39,6 +39,7 @@ function formatRole(role) {
 
 export default function SupportTicketsPage() {
   const [tickets, setTickets] = useState([])
+  const fieldId = useId()
   const [stats, setStats] = useState({ total: 0, OPEN: 0, PENDING: 0, RESOLVED: 0, CLOSED: 0 })
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
@@ -178,12 +179,12 @@ export default function SupportTicketsPage() {
               </Select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">From Date</label>
-              <DateInput value={from} onChange={e => setFrom(e.target.value)} className="form-input" />
+              <label htmlFor={`${fieldId}-from`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">From Date</label>
+              <DateInput id={`${fieldId}-from`} value={from} onChange={e => setFrom(e.target.value)} className="form-input" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">To Date</label>
-              <DateInput value={to} onChange={e => setTo(e.target.value)} className="form-input" />
+              <label htmlFor={`${fieldId}-to`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">To Date</label>
+              <DateInput id={`${fieldId}-to`} value={to} onChange={e => setTo(e.target.value)} className="form-input" />
             </div>
             {hasActiveFilters && (
               <button

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { X, Trash2 } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 
@@ -47,6 +47,7 @@ export default function CalendarEventForm({ event, defaultDate, onClose, onSaved
     reminderMinutes: 15,
   })
   const [saving, setSaving] = useState(false)
+  const fieldId = useId()
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
 
@@ -146,8 +147,8 @@ export default function CalendarEventForm({ event, defaultDate, onClose, onSaved
           )}
 
           <div>
-            <label className={labelClass}>Title <span className="text-red-500">*</span></label>
-            <input
+            <label htmlFor={`${fieldId}-title`} className={labelClass}>Title <span className="text-red-500">*</span></label>
+            <input id={`${fieldId}-title`}
               required
               value={form.title}
               onChange={e => set('title', e.target.value)}
@@ -158,14 +159,14 @@ export default function CalendarEventForm({ event, defaultDate, onClose, onSaved
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Type</label>
-              <select value={form.type} onChange={e => set('type', e.target.value)} className={inputClass}>
+              <label htmlFor={`${fieldId}-type`} className={labelClass}>Type</label>
+              <select id={`${fieldId}-type`} value={form.type} onChange={e => set('type', e.target.value)} className={inputClass}>
                 {TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelClass}>Reminder</label>
-              <select
+              <label htmlFor={`${fieldId}-reminderMinutes`} className={labelClass}>Reminder</label>
+              <select id={`${fieldId}-reminderMinutes`}
                 value={form.reminderMinutes}
                 onChange={e => set('reminderMinutes', e.target.value)}
                 className={inputClass}
@@ -177,8 +178,8 @@ export default function CalendarEventForm({ event, defaultDate, onClose, onSaved
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Starts at <span className="text-red-500">*</span></label>
-              <input
+              <label htmlFor={`${fieldId}-startAt`} className={labelClass}>Starts at <span className="text-red-500">*</span></label>
+              <input id={`${fieldId}-startAt`}
                 required
                 type="datetime-local"
                 value={form.startAt}
@@ -187,8 +188,8 @@ export default function CalendarEventForm({ event, defaultDate, onClose, onSaved
               />
             </div>
             <div>
-              <label className={labelClass}>Ends at</label>
-              <input
+              <label htmlFor={`${fieldId}-endAt`} className={labelClass}>Ends at</label>
+              <input id={`${fieldId}-endAt`}
                 type="datetime-local"
                 value={form.endAt}
                 onChange={e => set('endAt', e.target.value)}
@@ -198,8 +199,8 @@ export default function CalendarEventForm({ event, defaultDate, onClose, onSaved
           </div>
 
           <div>
-            <label className={labelClass}>Description</label>
-            <textarea
+            <label htmlFor={`${fieldId}-description`} className={labelClass}>Description</label>
+            <textarea id={`${fieldId}-description`}
               value={form.description}
               onChange={e => set('description', e.target.value)}
               placeholder="Optional notes"

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { X, RefreshCw } from 'lucide-react'
 import Alert from '@/components/Alert'
 
@@ -50,6 +50,7 @@ const EMPTY_DOCS = {
 
 export default function GstDetailModal({ open, onClose, onSaved, defaultClientId = '', lockClient = false }) {
   const [clients, setClients] = useState([])
+  const fieldId = useId()
   const [selectedClientId, setSelectedClientId] = useState('')
   const [form, setForm] = useState(EMPTY_FIRM)
   const [docs, setDocs] = useState(EMPTY_DOCS)
@@ -234,8 +235,8 @@ export default function GstDetailModal({ open, onClose, onSaved, defaultClientId
 
           {/* Client selector */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client *</label>
-            <select
+            <label htmlFor={`${fieldId}-selectedClientId`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client *</label>
+            <select id={`${fieldId}-selectedClientId`}
               required
               value={selectedClientId}
               onChange={e => setSelectedClientId(e.target.value)}

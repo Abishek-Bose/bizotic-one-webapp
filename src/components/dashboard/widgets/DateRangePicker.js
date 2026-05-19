@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 import DateInput from '@/components/DateInput'
 
@@ -14,6 +14,7 @@ function toIso(d) {
 
 export default function DateRangePicker({ value, onChange }) {
   const [open, setOpen] = useState(false)
+  const fieldId = useId()
   const [from, setFrom] = useState(value?.from || toIso(Date.now() - 7 * 86400000))
   const [to, setTo] = useState(value?.to || toIso(Date.now()))
   const popoverRef = useRef(null)
@@ -78,16 +79,16 @@ export default function DateRangePicker({ value, onChange }) {
         <div className="absolute right-0 top-full mt-2 z-30 w-72 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-3 shadow-lg">
           <div className="space-y-2">
             <div>
-              <label className="text-xs font-medium text-[var(--gray-500)]">From</label>
-              <DateInput
+              <label htmlFor={`${fieldId}-from`} className="text-xs font-medium text-[var(--gray-500)]">From</label>
+              <DateInput id={`${fieldId}-from`}
                 value={from}
                 onChange={e => setFrom(e.target.value)}
                 className="form-input mt-1 w-full text-sm"
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-[var(--gray-500)]">To</label>
-              <DateInput
+              <label htmlFor={`${fieldId}-to`} className="text-xs font-medium text-[var(--gray-500)]">To</label>
+              <DateInput id={`${fieldId}-to`}
                 value={to}
                 onChange={e => setTo(e.target.value)}
                 className="form-input mt-1 w-full text-sm"

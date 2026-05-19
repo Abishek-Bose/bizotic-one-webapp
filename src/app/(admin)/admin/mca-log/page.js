@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { Search, Filter, RefreshCw } from 'lucide-react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
@@ -58,6 +58,7 @@ function formatRole(role) {
 
 export default function McaLogPage() {
   const [activities, setActivities] = useState([])
+  const fieldId = useId()
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -170,12 +171,12 @@ export default function McaLogPage() {
               </Select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">From Date</label>
-              <DateInput value={from} onChange={e => setFrom(e.target.value)} className="form-input" />
+              <label htmlFor={`${fieldId}-from`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">From Date</label>
+              <DateInput id={`${fieldId}-from`} value={from} onChange={e => setFrom(e.target.value)} className="form-input" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">To Date</label>
-              <DateInput value={to} onChange={e => setTo(e.target.value)} className="form-input" />
+              <label htmlFor={`${fieldId}-to`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">To Date</label>
+              <DateInput id={`${fieldId}-to`} value={to} onChange={e => setTo(e.target.value)} className="form-input" />
             </div>
             {hasActiveFilters && (
               <button

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useId } from 'react'
 import { Plus, Trash2, X, Search } from 'lucide-react'
 import BottomSheet from '@/components/mobile/BottomSheet'
 import { useToast } from '@/components/Toast'
@@ -36,6 +36,7 @@ function calcLine(it) {
 // ──────────────────────────────────────────
 function ClientPicker({ value, onChange }) {
   const [query, setQuery] = useState(value?.clientName || '')
+  const fieldId = useId()
   const [results, setResults] = useState([])
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -322,8 +323,8 @@ export default function NetPriceQuoteForm({ quote, onClose, onSaved }) {
             )}
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Valid Until</label>
-            <input
+            <label htmlFor={`${fieldId}-validUntil`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Valid Until</label>
+            <input id={`${fieldId}-validUntil`}
               type="date"
               value={validUntil}
               onChange={e => setValidUntil(e.target.value)}
@@ -438,8 +439,8 @@ export default function NetPriceQuoteForm({ quote, onClose, onSaved }) {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes</label>
-            <textarea
+            <label htmlFor={`${fieldId}-notes`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes</label>
+            <textarea id={`${fieldId}-notes`}
               rows={4}
               value={notes}
               onChange={e => setNotes(e.target.value)}

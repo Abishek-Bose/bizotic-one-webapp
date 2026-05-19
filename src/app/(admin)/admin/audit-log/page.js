@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import { Search, Filter, RefreshCw } from 'lucide-react'
@@ -44,6 +44,7 @@ const EXPORT_COLUMNS = [
 
 export default function AuditLogPage() {
   const [activities, setActivities] = useState([])
+  const fieldId = useId()
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
@@ -164,8 +165,8 @@ export default function AuditLogPage() {
         {showFilters && (
           <div className="flex flex-wrap items-end gap-3 rounded-lg border border-[var(--card-border)] bg-[var(--background)]/50 p-4">
             <div className="w-full sm:w-auto sm:min-w-[160px]">
-              <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Action Type</label>
-              <select
+              <label htmlFor={`${fieldId}-action`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">Action Type</label>
+              <select id={`${fieldId}-action`}
                 value={action}
                 onChange={(e) => { setAction(e.target.value); setPage(1) }}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] py-1.5 px-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100"
@@ -176,16 +177,16 @@ export default function AuditLogPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">From Date</label>
-              <DateInput
+              <label htmlFor={`${fieldId}-from`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">From Date</label>
+              <DateInput id={`${fieldId}-from`}
                 value={from}
                 onChange={(e) => { setFrom(e.target.value); setPage(1) }}
                 className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] py-1.5 px-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">To Date</label>
-              <DateInput
+              <label htmlFor={`${fieldId}-to`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">To Date</label>
+              <DateInput id={`${fieldId}-to`}
                 value={to}
                 onChange={(e) => { setTo(e.target.value); setPage(1) }}
                 className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] py-1.5 px-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100"

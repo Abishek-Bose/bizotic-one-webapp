@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { Plus, Receipt, Upload, X } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
@@ -11,6 +11,7 @@ const CATEGORIES = ['Salary', 'Travel', 'Food', 'Office Supplies', 'Communicatio
 
 export default function BdmExpensesPage() {
   const [expenses, setExpenses] = useState([])
+  const fieldId = useId()
   const [loading, setLoading] = useState(true)
   const [categoryFilter, setCategoryFilter] = useState('')
   const [dateFrom, setDateFrom] = useState('')
@@ -151,8 +152,8 @@ export default function BdmExpensesPage() {
             </div>
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category</label>
-                <select value={form.category} onChange={e => setForm(prev => ({ ...prev, category: e.target.value, customCategory: '' }))} className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none">
+                <label htmlFor={`${fieldId}-category`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category</label>
+                <select id={`${fieldId}-category`} value={form.category} onChange={e => setForm(prev => ({ ...prev, category: e.target.value, customCategory: '' }))} className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none">
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 {form.category === 'Other' && (
@@ -167,17 +168,17 @@ export default function BdmExpensesPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Amount *</label>
-                  <input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} required className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none" />
+                  <label htmlFor={`${fieldId}-amount`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Amount *</label>
+                  <input id={`${fieldId}-amount`} type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} required className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date *</label>
-                  <DateInput value={form.date} onChange={e => setForm(prev => ({ ...prev, date: e.target.value }))} required className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none" />
+                  <label htmlFor={`${fieldId}-date`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date *</label>
+                  <DateInput id={`${fieldId}-date`} value={form.date} onChange={e => setForm(prev => ({ ...prev, date: e.target.value }))} required className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Description</label>
-                <textarea value={form.description} onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))} rows={2} className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none resize-none" />
+                <label htmlFor={`${fieldId}-description`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Description</label>
+                <textarea id={`${fieldId}-description`} value={form.description} onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))} rows={2} className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none resize-none" />
               </div>
               <div>
                 <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-[var(--card-border)] px-4 py-3 text-sm text-[var(--gray-500)]">

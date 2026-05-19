@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/Toast'
 import Alert from '@/components/Alert'
@@ -13,6 +13,7 @@ export default function DealForm({ initial, dealId }) {
   const router = useRouter()
   const toast = useToast()
   const [users, setUsers] = useState([])
+  const fieldId = useId()
   const [clients, setClients] = useState([])
   const [form, setForm] = useState({
     name: initial?.name || '',
@@ -76,8 +77,8 @@ export default function DealForm({ initial, dealId }) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Deal Name *</label>
-          <input
+          <label htmlFor={`${fieldId}-name`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Deal Name *</label>
+          <input id={`${fieldId}-name`}
             required
             value={form.name}
             onChange={e => setForm({ ...form, name: e.target.value })}
@@ -86,8 +87,8 @@ export default function DealForm({ initial, dealId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Value (₹) *</label>
-          <input
+          <label htmlFor={`${fieldId}-value`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Value (₹) *</label>
+          <input id={`${fieldId}-value`}
             required
             type="number"
             step="0.01"
@@ -98,8 +99,8 @@ export default function DealForm({ initial, dealId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Probability (%)</label>
-          <input
+          <label htmlFor={`${fieldId}-probability`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Probability (%)</label>
+          <input id={`${fieldId}-probability`}
             type="number"
             min="0"
             max="100"
@@ -110,8 +111,8 @@ export default function DealForm({ initial, dealId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Stage</label>
-          <select
+          <label htmlFor={`${fieldId}-stage`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Stage</label>
+          <select id={`${fieldId}-stage`}
             value={form.stage}
             onChange={e => setForm({ ...form, stage: e.target.value })}
             className="form-input w-full"
@@ -121,8 +122,8 @@ export default function DealForm({ initial, dealId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Pipeline</label>
-          <select
+          <label htmlFor={`${fieldId}-pipeline`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Pipeline</label>
+          <select id={`${fieldId}-pipeline`}
             value={form.pipeline}
             onChange={e => setForm({ ...form, pipeline: e.target.value })}
             className="form-input w-full"
@@ -141,8 +142,8 @@ export default function DealForm({ initial, dealId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Lead by *</label>
-          <select
+          <label htmlFor={`${fieldId}-ownerId`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Lead by *</label>
+          <select id={`${fieldId}-ownerId`}
             required
             value={form.ownerId}
             onChange={e => setForm({ ...form, ownerId: e.target.value })}
@@ -154,8 +155,8 @@ export default function DealForm({ initial, dealId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client *</label>
-          <select
+          <label htmlFor={`${fieldId}-clientId`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client *</label>
+          <select id={`${fieldId}-clientId`}
             required
             value={form.clientId}
             onChange={e => setForm({ ...form, clientId: e.target.value })}
@@ -167,8 +168,8 @@ export default function DealForm({ initial, dealId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Expected Close Date</label>
-          <DateInput
+          <label htmlFor={`${fieldId}-expectedCloseDate`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Expected Close Date</label>
+          <DateInput id={`${fieldId}-expectedCloseDate`}
             value={form.expectedCloseDate}
             onChange={e => setForm({ ...form, expectedCloseDate: e.target.value })}
             className="form-input w-full"
@@ -176,8 +177,8 @@ export default function DealForm({ initial, dealId }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Tags (comma-separated)</label>
-          <input
+          <label htmlFor={`${fieldId}-tags`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Tags (comma-separated)</label>
+          <input id={`${fieldId}-tags`}
             value={form.tags}
             onChange={e => setForm({ ...form, tags: e.target.value })}
             placeholder="enterprise, hot-lead, q4"
@@ -186,8 +187,8 @@ export default function DealForm({ initial, dealId }) {
         </div>
 
         <div className="sm:col-span-2">
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Description</label>
-          <textarea
+          <label htmlFor={`${fieldId}-description`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Description</label>
+          <textarea id={`${fieldId}-description`}
             rows={3}
             value={form.description}
             onChange={e => setForm({ ...form, description: e.target.value })}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { X, Plus, Minus } from 'lucide-react'
 
 const REASONS = [
@@ -15,6 +15,7 @@ const REASONS = [
 export default function StockAdjustModal({ item, onClose, onSaved }) {
   const [direction, setDirection] = useState('add') // 'add' | 'remove'
   const [qty, setQty] = useState('')
+  const fieldId = useId()
   const [reason, setReason] = useState('CORRECTION')
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
@@ -88,8 +89,8 @@ export default function StockAdjustModal({ item, onClose, onSaved }) {
 
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Quantity</label>
-            <input
+            <label htmlFor={`${fieldId}-qty`} className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Quantity</label>
+            <input id={`${fieldId}-qty`}
               type="number" min="0" step="0.01" value={qty}
               onChange={e => setQty(e.target.value)}
               placeholder="0"
@@ -98,8 +99,8 @@ export default function StockAdjustModal({ item, onClose, onSaved }) {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Reason</label>
-            <select
+            <label htmlFor={`${fieldId}-reason`} className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Reason</label>
+            <select id={`${fieldId}-reason`}
               value={reason} onChange={e => setReason(e.target.value)}
               className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
             >
@@ -107,8 +108,8 @@ export default function StockAdjustModal({ item, onClose, onSaved }) {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Notes (optional)</label>
-            <input
+            <label htmlFor={`${fieldId}-notes`} className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Notes (optional)</label>
+            <input id={`${fieldId}-notes`}
               type="text" value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder="e.g. Box damaged in transit"

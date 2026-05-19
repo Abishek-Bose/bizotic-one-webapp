@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useId } from 'react'
 import { X } from 'lucide-react'
 import Alert from '@/components/Alert'
 import DateInput from '@/components/DateInput'
@@ -137,6 +137,8 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
   const isAnnual = mode === 'annual'
 
   const [clients, setClients] = useState([])
+
+  const fieldId = useId()
   const [form, setForm] = useState({
     clientId: '',
     clientName: '',
@@ -278,8 +280,8 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
           {error && <Alert variant="danger">{error}</Alert>}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Link Existing Client (optional — auto-fills fields)</label>
-            <select
+            <label htmlFor={`${fieldId}-clientId`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Link Existing Client (optional — auto-fills fields)</label>
+            <select id={`${fieldId}-clientId`}
               value={form.clientId}
               onChange={e => handleClientPick(e.target.value)}
               className="form-input w-full"
@@ -293,8 +295,8 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client Name *</label>
-              <input
+              <label htmlFor={`${fieldId}-clientName`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client Name *</label>
+              <input id={`${fieldId}-clientName`}
                 required
                 value={form.clientName}
                 onChange={e => setForm({ ...form, clientName: e.target.value })}
@@ -302,34 +304,34 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Firm Name</label>
-              <input
+              <label htmlFor={`${fieldId}-firmName`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Firm Name</label>
+              <input id={`${fieldId}-firmName`}
                 value={form.firmName}
                 onChange={e => setForm({ ...form, firmName: e.target.value })}
                 className="form-input w-full"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">GST No.</label>
-              <input
+              <label htmlFor={`${fieldId}-gstNo`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">GST No.</label>
+              <input id={`${fieldId}-gstNo`}
                 value={form.gstNo}
                 onChange={e => setForm({ ...form, gstNo: e.target.value })}
                 className="form-input w-full font-mono text-xs"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Mobile No.</label>
-              <input
+              <label htmlFor={`${fieldId}-mobileNo`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Mobile No.</label>
+              <input id={`${fieldId}-mobileNo`}
                 value={form.mobileNo}
                 onChange={e => setForm({ ...form, mobileNo: e.target.value })}
                 className="form-input w-full"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">
+              <label htmlFor={`${fieldId}-month`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">
                 {isAnnual ? 'Financial Year *' : isQuarterly ? 'Quarter *' : 'Month *'}
               </label>
-              <select
+              <select id={`${fieldId}-month`}
                 required
                 value={form.month}
                 onChange={e => setForm({ ...form, month: e.target.value })}
@@ -342,7 +344,7 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">
+              <label htmlFor={`${fieldId}-dueDate`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">
                 Due Date <span className="text-[10px] font-normal opacity-70">(auto, {
                   isAnnual
                     ? '31st Dec of FY-end year'
@@ -351,15 +353,15 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
                       : 'fixed'
                 })</span>
               </label>
-              <DateInput
+              <DateInput id={`${fieldId}-dueDate`}
                 value={form.dueDate}
                 disabled
                 className="form-input w-full bg-[var(--background)] text-[var(--gray-500)] cursor-not-allowed"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Status</label>
-              <select
+              <label htmlFor={`${fieldId}-status`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Status</label>
+              <select id={`${fieldId}-status`}
                 value={form.status}
                 onChange={e => setForm({ ...form, status: e.target.value })}
                 className="form-input w-full"
@@ -368,16 +370,16 @@ export default function GstFilingFormModal({ open, onClose, filingType, editing,
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Filed Date</label>
-              <DateInput
+              <label htmlFor={`${fieldId}-filedDate`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Filed Date</label>
+              <DateInput id={`${fieldId}-filedDate`}
                 value={form.filedDate}
                 onChange={e => setForm({ ...form, filedDate: e.target.value })}
                 className="form-input w-full"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes</label>
-              <textarea
+              <label htmlFor={`${fieldId}-notes`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes</label>
+              <textarea id={`${fieldId}-notes`}
                 rows={2}
                 value={form.notes}
                 onChange={e => setForm({ ...form, notes: e.target.value })}

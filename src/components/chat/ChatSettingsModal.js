@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { X, Upload, Trash2 } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 
 export default function ChatSettingsModal({ settings, onClose, onSaved }) {
   const toast = useToast()
   const [name, setName] = useState(settings?.name || 'Company Chat')
+  const fieldId = useId()
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(settings?.logoUrl || null)
   const [removeLogo, setRemoveLogo] = useState(false)
@@ -113,10 +114,10 @@ export default function ChatSettingsModal({ settings, onClose, onSaved }) {
 
           {/* Name */}
           <div>
-            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
+            <label htmlFor={`${fieldId}-name`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
               Group name <span className="text-red-500">*</span>
             </label>
-            <input
+            <input id={`${fieldId}-name`}
               required
               value={name}
               onChange={e => setName(e.target.value)}

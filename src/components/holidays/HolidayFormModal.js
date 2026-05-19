@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { X } from 'lucide-react'
 import Alert from '@/components/Alert'
 import DateInput from '@/components/DateInput'
@@ -22,6 +22,7 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
     name: '', date: '', endDate: '', type: 'GAZETTED', locationsCsv: 'India', isActive: true, notes: '',
   })
   const [submitting, setSubmitting] = useState(false)
+  const fieldId = useId()
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -103,8 +104,8 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
           {error && <Alert variant="danger">{error}</Alert>}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Holiday Name *</label>
-            <input
+            <label htmlFor={`${fieldId}-name`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Holiday Name *</label>
+            <input id={`${fieldId}-name`}
               required
               value={form.name}
               onChange={e => setForm({ ...form, name: e.target.value })}
@@ -115,8 +116,8 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Date *</label>
-              <DateInput
+              <label htmlFor={`${fieldId}-date`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Date *</label>
+              <DateInput id={`${fieldId}-date`}
                 required
                 value={form.date}
                 onChange={e => setForm({ ...form, date: e.target.value })}
@@ -124,8 +125,8 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">End Date <span className="opacity-70">(multi-day)</span></label>
-              <DateInput
+              <label htmlFor={`${fieldId}-endDate`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">End Date <span className="opacity-70">(multi-day)</span></label>
+              <DateInput id={`${fieldId}-endDate`}
                 value={form.endDate}
                 onChange={e => setForm({ ...form, endDate: e.target.value })}
                 className="form-input w-full"
@@ -135,8 +136,8 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Type *</label>
-              <select
+              <label htmlFor={`${fieldId}-type`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Type *</label>
+              <select id={`${fieldId}-type`}
                 value={form.type}
                 onChange={e => setForm({ ...form, type: e.target.value })}
                 className="form-input w-full"
@@ -158,10 +159,10 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">
+            <label htmlFor={`${fieldId}-locationsCsv`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">
               Locations <span className="opacity-70">(comma-separated, e.g. India, USA)</span>
             </label>
-            <input
+            <input id={`${fieldId}-locationsCsv`}
               value={form.locationsCsv}
               onChange={e => setForm({ ...form, locationsCsv: e.target.value })}
               className="form-input w-full"
@@ -170,8 +171,8 @@ export default function HolidayFormModal({ open, onClose, editing, onSaved }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes</label>
-            <textarea
+            <label htmlFor={`${fieldId}-notes`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes</label>
+            <textarea id={`${fieldId}-notes`}
               rows={2}
               value={form.notes}
               onChange={e => setForm({ ...form, notes: e.target.value })}

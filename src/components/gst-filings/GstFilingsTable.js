@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { Plus, Upload, Search, Pencil, Trash2, RefreshCw, X, Download } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
@@ -92,6 +92,7 @@ function fyForMonth(d) {
 export default function GstFilingsTable({ filingType, title, readOnly = false }) {
   const isAnnual = ANNUAL_TYPES.has(filingType)
   const [filings, setFilings] = useState([])
+  const fieldId = useId()
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -555,8 +556,8 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
             </div>
             <form onSubmit={handleSync} className="p-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">GSTIN *</label>
-                <input
+                <label htmlFor={`${fieldId}-syncGstin`} className="block text-sm font-medium text-[var(--foreground)] mb-1">GSTIN *</label>
+                <input id={`${fieldId}-syncGstin`}
                   type="text"
                   value={syncGstin}
                   onChange={e => setSyncGstin(e.target.value)}
@@ -567,8 +568,8 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Financial Year *</label>
-                <select value={syncFy} onChange={e => setSyncFy(e.target.value)} required className="form-input w-full">
+                <label htmlFor={`${fieldId}-syncFy`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Financial Year *</label>
+                <select id={`${fieldId}-syncFy`} value={syncFy} onChange={e => setSyncFy(e.target.value)} required className="form-input w-full">
                   {buildFyOptions().map(fy => <option key={fy} value={fy}>{fy}</option>)}
                 </select>
               </div>

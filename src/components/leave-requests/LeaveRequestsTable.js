@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useId } from 'react'
 import { Plus, CheckCircle2, XCircle, Ban, CalendarCheck, Clock, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
@@ -37,6 +37,7 @@ function daysBetween(start, end) {
 // `mode` — 'admin' shows reviewer actions; 'employee' shows Apply + Cancel own
 export default function LeaveRequestsTable({ mode = 'employee', title = 'Leave Requests' }) {
   const [requests, setRequests] = useState([])
+  const fieldId = useId()
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -346,8 +347,8 @@ export default function LeaveRequestsTable({ mode = 'employee', title = 'Leave R
                 {formatDate(decisionFor.request.startDate)} → {formatDate(decisionFor.request.endDate)} ({daysBetween(decisionFor.request.startDate, decisionFor.request.endDate)} day(s))
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes (optional)</label>
-                <textarea
+                <label htmlFor={`${fieldId}-decisionNote`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes (optional)</label>
+                <textarea id={`${fieldId}-decisionNote`}
                   rows={3}
                   value={decisionNote}
                   onChange={e => setDecisionNote(e.target.value)}

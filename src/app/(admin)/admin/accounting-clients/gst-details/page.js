@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { Plus, Pencil, Search, X } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import PageHeader from '@/components/PageHeader'
@@ -20,6 +20,7 @@ const DOC_FIELDS = [
 
 export default function AccountingGstDetailsPage() {
   const [details, setDetails] = useState([])
+  const fieldId = useId()
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [showModal, setShowModal] = useState(false)
@@ -197,8 +198,8 @@ export default function AccountingGstDetailsPage() {
             </div>
             <form onSubmit={handleSubmit} className="p-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Accounting Client *</label>
-                <select name="accountingClientId" defaultValue={editingDetail?.accountingClientId || ''} required
+                <label htmlFor={`${fieldId}-accountingClientId`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Accounting Client *</label>
+                <select id={`${fieldId}-accountingClientId`} name="accountingClientId" defaultValue={editingDetail?.accountingClientId || ''} required
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]">
                   <option value="">Select Client</option>
                   {clients.map(c => <option key={c.id} value={c.id}>{c.clientName} ({c.clientShortCode})</option>)}
@@ -206,13 +207,13 @@ export default function AccountingGstDetailsPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Firm Name *</label>
-                  <input name="firmName" defaultValue={editingDetail?.firmName || ''} required
+                  <label htmlFor={`${fieldId}-firmName`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Firm Name *</label>
+                  <input id={`${fieldId}-firmName`} name="firmName" defaultValue={editingDetail?.firmName || ''} required
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Firm Type *</label>
-                  <select name="firmType" defaultValue={editingDetail?.firmType || ''} required
+                  <label htmlFor={`${fieldId}-firmType`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Firm Type *</label>
+                  <select id={`${fieldId}-firmType`} name="firmType" defaultValue={editingDetail?.firmType || ''} required
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]">
                     <option value="">Select</option>
                     <option value="INDIVIDUAL">Individual</option>
@@ -223,24 +224,24 @@ export default function AccountingGstDetailsPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Email *</label>
-                  <input name="email" type="email" defaultValue={editingDetail?.email || ''} required
+                  <label htmlFor={`${fieldId}-email`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Email *</label>
+                  <input id={`${fieldId}-email`} name="email" type="email" defaultValue={editingDetail?.email || ''} required
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Mobile *</label>
-                  <input name="mobile" defaultValue={editingDetail?.mobile || ''} required
+                  <label htmlFor={`${fieldId}-mobile`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Mobile *</label>
+                  <input id={`${fieldId}-mobile`} name="mobile" defaultValue={editingDetail?.mobile || ''} required
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Authorised Person *</label>
-                <input name="authorisedPerson" defaultValue={editingDetail?.authorisedPerson || ''} required
+                <label htmlFor={`${fieldId}-authorisedPerson`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Authorised Person *</label>
+                <input id={`${fieldId}-authorisedPerson`} name="authorisedPerson" defaultValue={editingDetail?.authorisedPerson || ''} required
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Business Address *</label>
-                <textarea name="businessAddress" rows={2} defaultValue={editingDetail?.businessAddress || ''} required
+                <label htmlFor={`${fieldId}-businessAddress`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Business Address *</label>
+                <textarea id={`${fieldId}-businessAddress`} name="businessAddress" rows={2} defaultValue={editingDetail?.businessAddress || ''} required
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
               </div>
               <div>
@@ -255,8 +256,8 @@ export default function AccountingGstDetailsPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Other Description</label>
-                <input name="otherDescription" defaultValue={editingDetail?.otherDescription || ''}
+                <label htmlFor={`${fieldId}-otherDescription`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Other Description</label>
+                <input id={`${fieldId}-otherDescription`} name="otherDescription" defaultValue={editingDetail?.otherDescription || ''}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
               </div>
               <div className="flex justify-end gap-3 pt-2">

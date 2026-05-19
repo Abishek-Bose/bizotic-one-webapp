@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { X } from 'lucide-react'
 import Alert from '@/components/Alert'
 
 export default function ConvertLeadModal({ open, onClose, leadId, onConverted }) {
   const [bdms, setBdms] = useState([])
+  const fieldId = useId()
   const [form, setForm] = useState({
     clientShortCode: '',
     bdmId: '',
@@ -74,8 +75,8 @@ export default function ConvertLeadModal({ open, onClose, leadId, onConverted })
           {error && <Alert variant="danger">{error}</Alert>}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client Short Code *</label>
-            <input
+            <label htmlFor={`${fieldId}-clientShortCode`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Client Short Code *</label>
+            <input id={`${fieldId}-clientShortCode`}
               required
               value={form.clientShortCode}
               onChange={e => setForm({ ...form, clientShortCode: e.target.value })}
@@ -85,8 +86,8 @@ export default function ConvertLeadModal({ open, onClose, leadId, onConverted })
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Assign BDM *</label>
-            <select
+            <label htmlFor={`${fieldId}-bdmId`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Assign BDM *</label>
+            <select id={`${fieldId}-bdmId`}
               required
               value={form.bdmId}
               onChange={e => setForm({ ...form, bdmId: e.target.value })}
@@ -99,16 +100,16 @@ export default function ConvertLeadModal({ open, onClose, leadId, onConverted })
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">GSTIN</label>
-              <input
+              <label htmlFor={`${fieldId}-gstin`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">GSTIN</label>
+              <input id={`${fieldId}-gstin`}
                 value={form.gstin}
                 onChange={e => setForm({ ...form, gstin: e.target.value })}
                 className="form-input w-full"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">State</label>
-              <input
+              <label htmlFor={`${fieldId}-state`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">State</label>
+              <input id={`${fieldId}-state`}
                 value={form.state}
                 onChange={e => setForm({ ...form, state: e.target.value })}
                 className="form-input w-full"
@@ -117,8 +118,8 @@ export default function ConvertLeadModal({ open, onClose, leadId, onConverted })
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Billing Address</label>
-            <textarea
+            <label htmlFor={`${fieldId}-billingAddress`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Billing Address</label>
+            <textarea id={`${fieldId}-billingAddress`}
               rows={2}
               value={form.billingAddress}
               onChange={e => setForm({ ...form, billingAddress: e.target.value })}

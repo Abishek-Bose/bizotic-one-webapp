@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useId } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
   FileText, Image as ImageIcon, Send, Calendar, ChevronDown, ChevronUp,
@@ -117,6 +117,7 @@ export default function DailyReportWorkspace({ currentUserRole }) {
           ? 'inbox'
           : 'sent'
   const [tab, setTab] = useState(defaultTab)
+  const fieldId = useId()
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
@@ -305,16 +306,16 @@ export default function DailyReportWorkspace({ currentUserRole }) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Title</label>
-              <input
+              <label htmlFor={`${fieldId}-title`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Title</label>
+              <input id={`${fieldId}-title`}
                 type="text" value={title} onChange={e => setTitle(e.target.value)}
                 placeholder="e.g. Completed onboarding screen"
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Report Date</label>
-              <DateInput
+              <label htmlFor={`${fieldId}-reportDate`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Report Date</label>
+              <DateInput id={`${fieldId}-reportDate`}
                 value={reportDate} onChange={e => setReportDate(e.target.value)}
                 max={new Date().toISOString().slice(0, 10)}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
@@ -323,8 +324,8 @@ export default function DailyReportWorkspace({ currentUserRole }) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Description</label>
-            <textarea
+            <label htmlFor={`${fieldId}-description`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Description</label>
+            <textarea id={`${fieldId}-description`}
               rows={4} value={description} onChange={e => setDescription(e.target.value)}
               placeholder="What you worked on, progress, blockers..."
               className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"

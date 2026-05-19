@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { MapPin, Crosshair, Plus, Trash2 } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 
 export default function OfficeLocationPage() {
   const [form, setForm] = useState({ lat: '', lng: '', radiusMeters: 150 })
+  const fieldId = useId()
   const [ipList, setIpList] = useState([])
   const [newIp, setNewIp] = useState('')
   const [loading, setLoading] = useState(true)
@@ -121,8 +122,8 @@ export default function OfficeLocationPage() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Latitude *</label>
-            <input
+            <label htmlFor={`${fieldId}-lat`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Latitude *</label>
+            <input id={`${fieldId}-lat`}
               required
               type="number"
               step="any"
@@ -133,8 +134,8 @@ export default function OfficeLocationPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Longitude *</label>
-            <input
+            <label htmlFor={`${fieldId}-lng`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Longitude *</label>
+            <input id={`${fieldId}-lng`}
               required
               type="number"
               step="any"
@@ -145,8 +146,8 @@ export default function OfficeLocationPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Radius (metres) *</label>
-            <input
+            <label htmlFor={`${fieldId}-radiusMeters`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Radius (metres) *</label>
+            <input id={`${fieldId}-radiusMeters`}
               required
               type="number"
               min={10}

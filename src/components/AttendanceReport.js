@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { ChevronLeft, ChevronRight, UserCheck, UserX, Clock, CalendarDays, Timer, Hourglass, AlarmClock, Pencil, X, Check, Users, Plane, Info } from 'lucide-react'
 import SnapshotTile from '@/components/SnapshotTile'
 import { useToast } from '@/components/Toast'
@@ -69,6 +69,7 @@ const EXPORT_COLUMNS = [
 export default function AttendanceReport() {
   const now = new Date()
   const [month, setMonth] = useState(now.getMonth() + 1)
+  const fieldId = useId()
   const [year, setYear] = useState(now.getFullYear())
   const [records, setRecords] = useState([])
   const [summary, setSummary] = useState({ present: 0, absent: 0, halfDay: 0, totalHours: 0 })
@@ -450,8 +451,8 @@ export default function AttendanceReport() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Check In</label>
-                <input
+                <label htmlFor={`${fieldId}-checkIn`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Check In</label>
+                <input id={`${fieldId}-checkIn`}
                   type="datetime-local"
                   value={editForm.checkIn}
                   onChange={e => setEditForm(f => ({ ...f, checkIn: e.target.value }))}
@@ -459,8 +460,8 @@ export default function AttendanceReport() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Check Out</label>
-                <input
+                <label htmlFor={`${fieldId}-checkOut`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Check Out</label>
+                <input id={`${fieldId}-checkOut`}
                   type="datetime-local"
                   value={editForm.checkOut}
                   onChange={e => setEditForm(f => ({ ...f, checkOut: e.target.value }))}
@@ -468,8 +469,8 @@ export default function AttendanceReport() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Status</label>
-                <select
+                <label htmlFor={`${fieldId}-status`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Status</label>
+                <select id={`${fieldId}-status`}
                   value={editForm.status}
                   onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -481,8 +482,8 @@ export default function AttendanceReport() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Notes</label>
-                <input
+                <label htmlFor={`${fieldId}-notes`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Notes</label>
+                <input id={`${fieldId}-notes`}
                   value={editForm.notes}
                   onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))}
                   placeholder="e.g. Power outage, corrected time"

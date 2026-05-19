@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { ArrowLeft, Save, Loader2, Plus, Trash2, Star, Building2 } from 'lucide-react'
 import Link from 'next/link'
 import { useToast } from '@/components/Toast'
@@ -67,6 +67,7 @@ export default function CompanySettingsPage() {
   const [isNew, setIsNew] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [deleting, setDeleting] = useState(null)
+  const fieldId = useId()
 
   const fetchProfiles = async () => {
     try {
@@ -263,8 +264,9 @@ export default function CompanySettingsPage() {
       <div className="card p-5">
         <div className="flex items-end gap-4">
           <div className="flex-1">
-            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Profile Name</label>
+            <label htmlFor={`${fieldId}-profileName`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Profile Name</label>
             <input
+              id={`${fieldId}-profileName`}
               value={form.profileName}
               onChange={e => update('profileName', e.target.value)}
               placeholder="e.g. Shiv Enterprises, Main Company"
@@ -289,32 +291,32 @@ export default function CompanySettingsPage() {
           <h2 className="text-sm font-semibold text-[var(--foreground)]">Company Details</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Company Name</label>
-              <input value={form.companyName} onChange={e => update('companyName', e.target.value)} placeholder="e.g. SHIV ENTERPRISES" className={inputCls} />
+              <label htmlFor={`${fieldId}-companyName`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Company Name</label>
+              <input id={`${fieldId}-companyName`} value={form.companyName} onChange={e => update('companyName', e.target.value)} placeholder="e.g. SHIV ENTERPRISES" className={inputCls} />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Address</label>
-              <textarea value={form.companyAddress} onChange={e => update('companyAddress', e.target.value)} rows={2} placeholder="Company address" className={`${inputCls} resize-none`} />
+              <label htmlFor={`${fieldId}-companyAddress`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Address</label>
+              <textarea id={`${fieldId}-companyAddress`} value={form.companyAddress} onChange={e => update('companyAddress', e.target.value)} rows={2} placeholder="Company address" className={`${inputCls} resize-none`} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">GSTIN</label>
-              <input value={form.companyGstin} onChange={e => update('companyGstin', e.target.value)} placeholder="e.g. 10KVXPK4305J1Z9" className={inputCls} />
+              <label htmlFor={`${fieldId}-companyGstin`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">GSTIN</label>
+              <input id={`${fieldId}-companyGstin`} value={form.companyGstin} onChange={e => update('companyGstin', e.target.value)} placeholder="e.g. 10KVXPK4305J1Z9" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">PAN</label>
-              <input value={form.companyPan} onChange={e => update('companyPan', e.target.value)} placeholder="e.g. ABCDE1234F" className={inputCls} />
+              <label htmlFor={`-companyPan`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">PAN</label>
+              <input id={`-companyPan`} value={form.companyPan} onChange={e => update('companyPan', e.target.value)} placeholder="e.g. ABCDE1234F" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Email</label>
-              <input value={form.companyEmail} onChange={e => update('companyEmail', e.target.value)} placeholder="company@example.com" className={inputCls} />
+              <label htmlFor={`-companyEmail`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Email</label>
+              <input id={`-companyEmail`} value={form.companyEmail} onChange={e => update('companyEmail', e.target.value)} placeholder="company@example.com" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Phone</label>
-              <input value={form.companyPhone} onChange={e => update('companyPhone', e.target.value)} placeholder="+91 9876543210" className={inputCls} />
+              <label htmlFor={`-companyPhone`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Phone</label>
+              <input id={`-companyPhone`} value={form.companyPhone} onChange={e => update('companyPhone', e.target.value)} placeholder="+91 9876543210" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State</label>
-              <select value={form.companyState} onChange={e => update('companyState', e.target.value)} className={inputCls}>
+              <label htmlFor={`-companyState`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State</label>
+              <select id={`-companyState`} value={form.companyState} onChange={e => update('companyState', e.target.value)} className={inputCls}>
                 <option value="">Select State</option>
                 {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -327,20 +329,20 @@ export default function CompanySettingsPage() {
           <h2 className="text-sm font-semibold text-[var(--foreground)]">Bank Details</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Bank Name</label>
-              <input value={form.bankName} onChange={e => update('bankName', e.target.value)} placeholder="e.g. IDBI BANK" className={inputCls} />
+              <label htmlFor={`-bankName`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Bank Name</label>
+              <input id={`-bankName`} value={form.bankName} onChange={e => update('bankName', e.target.value)} placeholder="e.g. IDBI BANK" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Account No.</label>
-              <input value={form.bankAccountNo} onChange={e => update('bankAccountNo', e.target.value)} placeholder="e.g. 1961102000008884" className={inputCls} />
+              <label htmlFor={`-bankAccountNo`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Account No.</label>
+              <input id={`-bankAccountNo`} value={form.bankAccountNo} onChange={e => update('bankAccountNo', e.target.value)} placeholder="e.g. 1961102000008884" className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">IFSC Code</label>
-              <input value={form.bankIfsc} onChange={e => update('bankIfsc', e.target.value)} placeholder="e.g. IBKL0001961" className={inputCls} />
+              <label htmlFor={`-bankIfsc`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">IFSC Code</label>
+              <input id={`-bankIfsc`} value={form.bankIfsc} onChange={e => update('bankIfsc', e.target.value)} placeholder="e.g. IBKL0001961" className={inputCls} />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Branch</label>
-              <input value={form.bankBranch} onChange={e => update('bankBranch', e.target.value)} placeholder="e.g. MAHNAR BAZAR" className={inputCls} />
+              <label htmlFor={`-bankBranch`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Branch</label>
+              <input id={`-bankBranch`} value={form.bankBranch} onChange={e => update('bankBranch', e.target.value)} placeholder="e.g. MAHNAR BAZAR" className={inputCls} />
             </div>
           </div>
         </div>

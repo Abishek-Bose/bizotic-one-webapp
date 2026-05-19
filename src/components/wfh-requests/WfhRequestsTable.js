@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useId } from 'react'
 import { Plus, CheckCircle2, XCircle, Ban, Users, X, Search, Trash2 } from 'lucide-react'
 import BottomSheet from '@/components/mobile/BottomSheet'
 import { useToast } from '@/components/Toast'
@@ -31,6 +31,7 @@ function daysBetween(start, end) {
 
 export default function WfhRequestsTable({ mode = 'employee', title = 'Work From Home Requests' }) {
   const [requests, setRequests] = useState([])
+  const fieldId = useId()
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -426,8 +427,8 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">From *</label>
-                  <DateInput
+                  <label htmlFor={`${fieldId}-grantStart`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">From *</label>
+                  <DateInput id={`${fieldId}-grantStart`}
                     required
                     value={grantStart}
                     onChange={e => setGrantStart(e.target.value)}
@@ -435,8 +436,8 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">To *</label>
-                  <DateInput
+                  <label htmlFor={`${fieldId}-grantEnd`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">To *</label>
+                  <DateInput id={`${fieldId}-grantEnd`}
                     required
                     value={grantEnd}
                     onChange={e => setGrantEnd(e.target.value)}
@@ -445,8 +446,8 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Reason (optional)</label>
-                <input
+                <label htmlFor={`${fieldId}-grantReason`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Reason (optional)</label>
+                <input id={`${fieldId}-grantReason`}
                   type="text"
                   value={grantReason}
                   onChange={e => setGrantReason(e.target.value)}
@@ -568,8 +569,8 @@ export default function WfhRequestsTable({ mode = 'employee', title = 'Work From
                 {formatDate(decisionFor.request.startDate)} → {formatDate(decisionFor.request.endDate)} ({daysBetween(decisionFor.request.startDate, decisionFor.request.endDate)} day(s))
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes (optional)</label>
-                <textarea
+                <label htmlFor={`${fieldId}-decisionNote`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Notes (optional)</label>
+                <textarea id={`${fieldId}-decisionNote`}
                   rows={3}
                   value={decisionNote}
                   onChange={e => setDecisionNote(e.target.value)}

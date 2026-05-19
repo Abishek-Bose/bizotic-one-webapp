@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { Search, RefreshCw, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 
@@ -83,6 +83,7 @@ function PortalField({ label, value, mono, danger }) {
 
 function Section({ title, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen)
+  const fieldId = useId()
   return (
     <div className="rounded-lg border border-[var(--card-border)] overflow-hidden">
       <button
@@ -338,8 +339,8 @@ export default function GstTaxpayerPage() {
           <div className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Financial Year</label>
-                <select
+                <label htmlFor={`${fieldId}-fy`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Financial Year</label>
+                <select id={`${fieldId}-fy`}
                   value={fy}
                   onChange={e => { setFy(e.target.value); setReturns([]); setShowTable(false); setShowFreq(false) }}
                   className="form-input"

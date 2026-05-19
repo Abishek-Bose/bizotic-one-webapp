@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import Alert from '@/components/Alert'
 import DateInput from '@/components/DateInput'
 import BottomSheet from '@/components/mobile/BottomSheet'
 
 export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
   const [form, setForm] = useState({ startDate: '', endDate: '', reason: '' })
+  const fieldId = useId()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -74,8 +75,8 @@ export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Start Date *</label>
-            <DateInput
+            <label htmlFor={`${fieldId}-startDate`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Start Date *</label>
+            <DateInput id={`${fieldId}-startDate`}
               required
               value={form.startDate}
               onChange={e => setForm({ ...form, startDate: e.target.value })}
@@ -83,8 +84,8 @@ export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">End Date *</label>
-            <DateInput
+            <label htmlFor={`${fieldId}-endDate`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">End Date *</label>
+            <DateInput id={`${fieldId}-endDate`}
               required
               value={form.endDate}
               onChange={e => setForm({ ...form, endDate: e.target.value })}
@@ -94,8 +95,8 @@ export default function WfhRequestApplyModal({ open, onClose, onSaved }) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Reason *</label>
-          <textarea
+          <label htmlFor={`${fieldId}-reason`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Reason *</label>
+          <textarea id={`${fieldId}-reason`}
             rows={3}
             required
             value={form.reason}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { Search, Plus, Star, MoreVertical, Pencil, Trash2 } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
@@ -27,6 +27,7 @@ const CATEGORIES = [
 export default function AdminFaqPage() {
   const toast = useToast()
   const [faqs, setFaqs] = useState([])
+  const fieldId = useId()
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -269,8 +270,8 @@ export default function AdminFaqPage() {
               {editing ? 'Edit FAQ' : 'Add FAQ'}
             </h2>
 
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Question</label>
-            <input
+            <label htmlFor={`${fieldId}-question`} className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Question</label>
+            <input id={`${fieldId}-question`}
               type="text"
               value={form.question}
               onChange={e => setForm({ ...form, question: e.target.value })}
@@ -287,8 +288,8 @@ export default function AdminFaqPage() {
               }}
             />
 
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Category</label>
-            <select
+            <label htmlFor={`${fieldId}-category`} className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Category</label>
+            <select id={`${fieldId}-category`}
               value={form.category}
               onChange={e => setForm({ ...form, category: e.target.value })}
               className="w-full mb-3"
@@ -306,8 +307,8 @@ export default function AdminFaqPage() {
               {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
 
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Answer</label>
-            <textarea
+            <label htmlFor={`${fieldId}-answer`} className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Answer</label>
+            <textarea id={`${fieldId}-answer`}
               value={form.answer}
               onChange={e => setForm({ ...form, answer: e.target.value })}
               rows={3}
@@ -324,8 +325,8 @@ export default function AdminFaqPage() {
               }}
             />
 
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Status</label>
-            <select
+            <label htmlFor={`${fieldId}-status`} className="block text-xs font-medium mb-1" style={{ color: 'var(--gray-500)' }}>Status</label>
+            <select id={`${fieldId}-status`}
               value={form.status}
               onChange={e => setForm({ ...form, status: e.target.value })}
               className="w-full mb-4"

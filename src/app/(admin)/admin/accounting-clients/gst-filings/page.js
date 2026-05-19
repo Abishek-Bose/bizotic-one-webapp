@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { Plus, Search, Pencil, Trash2, X, RefreshCw } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
@@ -58,6 +58,7 @@ function fyForMonth(d) {
 
 export default function AccountingGstFilingsPage() {
   const [filings, setFilings] = useState([])
+  const fieldId = useId()
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
@@ -311,8 +312,8 @@ export default function AccountingGstFilingsPage() {
             </div>
             <form onSubmit={handleSync} className="p-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Accounting Client *</label>
-                <select value={syncClientId} onChange={e => setSyncClientId(e.target.value)} required
+                <label htmlFor={`${fieldId}-syncClientId`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Accounting Client *</label>
+                <select id={`${fieldId}-syncClientId`} value={syncClientId} onChange={e => setSyncClientId(e.target.value)} required
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]">
                   <option value="">Select Client</option>
                   {clients.filter(c => c.gstin).map(c => (
@@ -322,8 +323,8 @@ export default function AccountingGstFilingsPage() {
                 <p className="mt-1 text-xs text-[var(--gray-500)]">Only clients with a GSTIN are shown.</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Financial Year *</label>
-                <select value={syncFy} onChange={e => setSyncFy(e.target.value)} required
+                <label htmlFor={`${fieldId}-syncFy`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Financial Year *</label>
+                <select id={`${fieldId}-syncFy`} value={syncFy} onChange={e => setSyncFy(e.target.value)} required
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]">
                   {buildFyOptions().map(fy => <option key={fy} value={fy}>{fy}</option>)}
                 </select>
@@ -392,8 +393,8 @@ export default function AccountingGstFilingsPage() {
             </div>
             <form onSubmit={handleSubmit} className="p-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Accounting Client *</label>
-                <select name="accountingClientId" defaultValue={editing?.accountingClientId || ''} required
+                <label htmlFor={`${fieldId}-accountingClientId`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Accounting Client *</label>
+                <select id={`${fieldId}-accountingClientId`} name="accountingClientId" defaultValue={editing?.accountingClientId || ''} required
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]">
                   <option value="">Select Client</option>
                   {clients.map(c => <option key={c.id} value={c.id}>{c.clientName} ({c.clientShortCode})</option>)}
@@ -401,16 +402,16 @@ export default function AccountingGstFilingsPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Filing Type *</label>
-                  <select name="filingType" defaultValue={editing?.filingType || ''} required
+                  <label htmlFor={`${fieldId}-filingType`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Filing Type *</label>
+                  <select id={`${fieldId}-filingType`} name="filingType" defaultValue={editing?.filingType || ''} required
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]">
                     <option value="">Select</option>
                     {FILING_TYPES.map(t => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Status</label>
-                  <select name="status" defaultValue={editing?.status || 'PENDING'}
+                  <label htmlFor={`${fieldId}-status`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Status</label>
+                  <select id={`${fieldId}-status`} name="status" defaultValue={editing?.status || 'PENDING'}
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]">
                     {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
@@ -418,8 +419,8 @@ export default function AccountingGstFilingsPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Month *</label>
-                  <input type="month" name="month" required
+                  <label htmlFor={`${fieldId}-month`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Month *</label>
+                  <input id={`${fieldId}-month`} type="month" name="month" required
                     defaultValue={editing?.month ? new Date(editing.month).toISOString().slice(0, 7) : ''}
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
                 </div>
@@ -437,8 +438,8 @@ export default function AccountingGstFilingsPage() {
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Notes</label>
-                <textarea name="notes" rows={2} defaultValue={editing?.notes || ''}
+                <label htmlFor={`${fieldId}-notes`} className="block text-sm font-medium text-[var(--foreground)] mb-1">Notes</label>
+                <textarea id={`${fieldId}-notes`} name="notes" rows={2} defaultValue={editing?.notes || ''}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--foreground)] py-2 px-3 text-sm outline-none focus:border-[var(--primary)]" />
               </div>
               <div className="flex justify-end gap-3 pt-2">

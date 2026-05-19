@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { Plus, Trash2, MapPin, Star } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import { validatePhone, validateGstin, normalisePhone, normaliseGstin } from '@/lib/validation'
@@ -41,6 +41,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
   const isEdit = !!client
 
   const [form, setForm] = useState({ ...INITIAL_FORM })
+
+  const fieldId = useId()
   const [tab, setTab] = useState('gst')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -237,10 +239,10 @@ export default function AddClientForm({ client, onClose, onSaved }) {
           {/* Top Fields */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className={labelClass}>
+              <label htmlFor={`${fieldId}-clientName`} className={labelClass}>
                 Party Name <span className="text-red-500">*</span>
               </label>
-              <input
+              <input id={`${fieldId}-clientName`}
                 required
                 value={form.clientName}
                 onChange={e => set('clientName', e.target.value)}
@@ -249,8 +251,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
               />
             </div>
             <div>
-              <label className={labelClass}>GSTIN</label>
-              <input
+              <label htmlFor={`${fieldId}-gstin`} className={labelClass}>GSTIN</label>
+              <input id={`${fieldId}-gstin`}
                 value={form.gstin}
                 onChange={e => set('gstin', e.target.value.toUpperCase())}
                 placeholder="e.g. 22AAAAA0000A1Z5"
@@ -259,8 +261,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
               />
             </div>
             <div>
-              <label className={labelClass}>Phone Number</label>
-              <input
+              <label htmlFor={`${fieldId}-phone`} className={labelClass}>Phone Number</label>
+              <input id={`${fieldId}-phone`}
                 value={form.phone}
                 onChange={e => set('phone', e.target.value)}
                 placeholder="e.g. 9876543210"
@@ -296,8 +298,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className={labelClass}>GST Type</label>
-                  <select
+                  <label htmlFor={`${fieldId}-gstRegistrationType`} className={labelClass}>GST Type</label>
+                  <select id={`${fieldId}-gstRegistrationType`}
                     value={form.gstRegistrationType}
                     onChange={e => set('gstRegistrationType', e.target.value)}
                     className={inputClass}
@@ -309,8 +311,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
                   </select>
                 </div>
                 <div>
-                  <label className={labelClass}>State</label>
-                  <select
+                  <label htmlFor={`${fieldId}-state`} className={labelClass}>State</label>
+                  <select id={`${fieldId}-state`}
                     value={form.state}
                     onChange={e => set('state', e.target.value)}
                     className={inputClass}
@@ -322,8 +324,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
                   </select>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className={labelClass}>Email</label>
-                  <input
+                  <label htmlFor={`${fieldId}-email`} className={labelClass}>Email</label>
+                  <input id={`${fieldId}-email`}
                     type="email"
                     value={form.email}
                     onChange={e => set('email', e.target.value)}
@@ -333,8 +335,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
                 </div>
               </div>
               <div>
-                <label className={labelClass}>Billing Address</label>
-                <textarea
+                <label htmlFor={`${fieldId}-billingAddress`} className={labelClass}>Billing Address</label>
+                <textarea id={`${fieldId}-billingAddress`}
                   value={form.billingAddress}
                   onChange={e => set('billingAddress', e.target.value)}
                   placeholder="Enter billing address"
@@ -343,8 +345,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
                 />
               </div>
               <div>
-                <label className={labelClass}>Shipping Address</label>
-                <textarea
+                <label htmlFor={`${fieldId}-shippingAddress`} className={labelClass}>Shipping Address</label>
+                <textarea id={`${fieldId}-shippingAddress`}
                   value={form.shippingAddress}
                   onChange={e => set('shippingAddress', e.target.value)}
                   placeholder="Enter shipping address (leave blank if same as billing)"
@@ -418,8 +420,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
           {tab === 'credit' && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className={labelClass}>Credit Limit (₹)</label>
-                <input
+                <label htmlFor={`${fieldId}-creditLimit`} className={labelClass}>Credit Limit (₹)</label>
+                <input id={`${fieldId}-creditLimit`}
                   type="number"
                   step="0.01"
                   min="0"
@@ -431,8 +433,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
                 <p className="mt-1 text-xs text-[var(--gray-500)]">Maximum credit allowed for this party</p>
               </div>
               <div>
-                <label className={labelClass}>Opening Balance (₹)</label>
-                <input
+                <label htmlFor={`${fieldId}-openingBalance`} className={labelClass}>Opening Balance (₹)</label>
+                <input id={`${fieldId}-openingBalance`}
                   type="number"
                   step="0.01"
                   value={form.openingBalance}
@@ -443,8 +445,8 @@ export default function AddClientForm({ client, onClose, onSaved }) {
                 <p className="mt-1 text-xs text-[var(--gray-500)]">Starting balance — added to live balance calc</p>
               </div>
               <div className="sm:col-span-2">
-                <label className={labelClass}>Payment Terms</label>
-                <select
+                <label htmlFor={`${fieldId}-paymentTerms`} className={labelClass}>Payment Terms</label>
+                <select id={`${fieldId}-paymentTerms`}
                   value={form.paymentTerms}
                   onChange={e => set('paymentTerms', e.target.value)}
                   className={inputClass}

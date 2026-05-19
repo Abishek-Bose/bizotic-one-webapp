@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { X, RefreshCw } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import DateInput from '@/components/DateInput'
@@ -10,6 +10,7 @@ const TAX_RATES = [0, 5, 12, 18, 28]
 export default function AddItemForm({ item, categories, units, onClose, onSaved }) {
   const toast = useToast()
   const isEdit = !!item
+  const fieldId = useId()
 
   const [form, setForm] = useState({
     name: '',
@@ -172,10 +173,11 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Item Name */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
+              <label htmlFor={`${fieldId}-name`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
                 Item Name <span className="text-red-500">*</span>
               </label>
               <input
+                id={`${fieldId}-name`}
                 required
                 value={form.name}
                 onChange={e => set('name', e.target.value)}
@@ -186,8 +188,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* HSN / SAC Code */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{form.type === 'service' ? 'SAC Code' : 'HSN Code'}</label>
+              <label htmlFor={`${fieldId}-hsnCode`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{form.type === 'service' ? 'SAC Code' : 'HSN Code'}</label>
               <input
+                id={`${fieldId}-hsnCode`}
                 value={form.hsnCode}
                 onChange={e => set('hsnCode', e.target.value)}
                 placeholder={form.type === 'service' ? 'e.g. 998314' : 'e.g. 8471'}
@@ -197,8 +200,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Unit */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Unit</label>
+              <label htmlFor={`${fieldId}-unitId`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Unit</label>
               <select
+                id={`${fieldId}-unitId`}
                 value={form.unitId}
                 onChange={e => set('unitId', e.target.value)}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -212,8 +216,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Category */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category</label>
+              <label htmlFor={`${fieldId}-categoryId`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category</label>
               <select
+                id={`${fieldId}-categoryId`}
                 value={form.categoryId}
                 onChange={e => set('categoryId', e.target.value)}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -227,9 +232,10 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Item Code */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Item Code</label>
+              <label htmlFor={`${fieldId}-itemCode`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Item Code</label>
               <div className="flex gap-2">
                 <input
+                  id={`${fieldId}-itemCode`}
                   value={form.itemCode}
                   onChange={e => set('itemCode', e.target.value)}
                   placeholder="e.g. PRD-001"
@@ -248,8 +254,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Image URL */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Image URL</label>
+              <label htmlFor={`${fieldId}-imageUrl`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Image URL</label>
               <input
+                id={`${fieldId}-imageUrl`}
                 value={form.imageUrl}
                 onChange={e => set('imageUrl', e.target.value)}
                 placeholder="https://..."
@@ -280,8 +287,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Sale Price */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Sale Price</label>
+                <label htmlFor={`${fieldId}-salePrice`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Sale Price</label>
                 <input
+                  id={`${fieldId}-salePrice`}
                   type="number"
                   step="0.01"
                   min="0"
@@ -302,8 +310,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
               {/* Wholesale Price */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Wholesale Price</label>
+                <label htmlFor={`${fieldId}-wholesalePrice`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Wholesale Price</label>
                 <input
+                  id={`${fieldId}-wholesalePrice`}
                   type="number"
                   step="0.01"
                   min="0"
@@ -316,8 +325,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
               {/* Purchase Price */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Purchase Price</label>
+                <label htmlFor={`${fieldId}-purchasePrice`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Purchase Price</label>
                 <input
+                  id={`${fieldId}-purchasePrice`}
                   type="number"
                   step="0.01"
                   min="0"
@@ -338,8 +348,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
               {/* Tax Rate */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Tax Rate (%)</label>
+                <label htmlFor={`${fieldId}-taxRate`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Tax Rate (%)</label>
                 <select
+                  id={`${fieldId}-taxRate`}
                   value={form.taxRate}
                   onChange={e => set('taxRate', e.target.value)}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -362,8 +373,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Stock Qty */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Current Stock Qty</label>
+                <label htmlFor={`${fieldId}-stockQty`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Current Stock Qty</label>
                 <input
+                  id={`${fieldId}-stockQty`}
                   type="number"
                   step="0.01"
                   value={form.stockQty}
@@ -375,8 +387,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
               {/* Stock Value */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Stock Value (₹)</label>
+                <label htmlFor={`${fieldId}-stockValue`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Stock Value (₹)</label>
                 <input
+                  id={`${fieldId}-stockValue`}
                   type="number"
                   step="0.01"
                   min="0"
@@ -389,8 +402,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
               {/* Opening Stock */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Opening Stock</label>
+                <label htmlFor={`${fieldId}-openingStock`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Opening Stock</label>
                 <input
+                  id={`${fieldId}-openingStock`}
                   type="number"
                   step="0.01"
                   value={form.openingStock}
@@ -403,8 +417,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
               {/* Opening Stock Date */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">As of Date</label>
+                <label htmlFor={`${fieldId}-openingStockDate`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">As of Date</label>
                 <DateInput
+                  id={`${fieldId}-openingStockDate`}
                   value={form.openingStockDate}
                   onChange={e => set('openingStockDate', e.target.value)}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -413,8 +428,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
               {/* Reorder Point */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Reorder Point</label>
+                <label htmlFor={`${fieldId}-reorderPoint`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Reorder Point</label>
                 <input
+                  id={`${fieldId}-reorderPoint`}
                   type="number"
                   step="0.01"
                   min="0"
@@ -428,8 +444,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
               {/* Min Stock Qty */}
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Min Stock Qty</label>
+                <label htmlFor={`${fieldId}-minStockQty`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Min Stock Qty</label>
                 <input
+                  id={`${fieldId}-minStockQty`}
                   type="number"
                   step="0.01"
                   min="0"

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { Plus, Pencil, Trash2, Search, Package, Box, SlidersHorizontal } from 'lucide-react'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
@@ -24,6 +24,7 @@ const EXPORT_COLUMNS = [
 
 export default function AdminItemsPage() {
   const [tab, setTab] = useState('PRODUCTS')
+  const fieldId = useId()
   const toast = useToast()
 
   // Items state
@@ -478,8 +479,8 @@ export default function AdminItemsPage() {
             )}
             <form onSubmit={handleCatSubmit} className="flex flex-col sm:flex-row gap-3 sm:items-end">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category Name</label>
-                <input
+                <label htmlFor={`${fieldId}-name`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category Name</label>
+                <input id={`${fieldId}-name`}
                   required
                   value={catForm.name}
                   onChange={e => setCatForm({ ...catForm, name: e.target.value })}
@@ -564,8 +565,8 @@ export default function AdminItemsPage() {
             )}
             <form onSubmit={handleUnitSubmit} className="flex flex-col sm:flex-row gap-3 sm:items-end">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Unit Name</label>
-                <input
+                <label htmlFor={`${fieldId}-name`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Unit Name</label>
+                <input id={`${fieldId}-name`}
                   required
                   value={unitForm.name}
                   onChange={e => setUnitForm({ ...unitForm, name: e.target.value })}
@@ -574,8 +575,8 @@ export default function AdminItemsPage() {
                 />
               </div>
               <div className="flex-1">
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Short Name</label>
-                <input
+                <label htmlFor={`${fieldId}-shortName`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Short Name</label>
+                <input id={`${fieldId}-shortName`}
                   required
                   value={unitForm.shortName}
                   onChange={e => setUnitForm({ ...unitForm, shortName: e.target.value })}

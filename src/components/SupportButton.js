@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { Headset, X, Send, Phone, Mail } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Alert from '@/components/Alert'
@@ -25,6 +25,7 @@ const btnStyle = {
 
 export default function SupportButton() {
   const [open, setOpen] = useState(false)
+  const fieldId = useId()
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -105,8 +106,8 @@ export default function SupportButton() {
               {error && <Alert variant="danger">{error}</Alert>}
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Subject</label>
-                <input
+                <label htmlFor={`${fieldId}-subject`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Subject</label>
+                <input id={`${fieldId}-subject`}
                   value={subject}
                   onChange={e => setSubject(e.target.value)}
                   placeholder="Brief summary (optional)"
@@ -116,8 +117,8 @@ export default function SupportButton() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Message *</label>
-                <textarea
+                <label htmlFor={`${fieldId}-message`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Message *</label>
+                <textarea id={`${fieldId}-message`}
                   required
                   rows={5}
                   value={message}

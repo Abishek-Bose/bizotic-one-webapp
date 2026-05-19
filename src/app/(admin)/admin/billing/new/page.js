@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, Suspense, useId } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Search, Image, FileText, Plus, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
@@ -80,6 +80,8 @@ function NewInvoiceForm() {
   })
 
   const [invoiceNumber, setInvoiceNumber] = useState('Loading...')
+
+  const fieldId = useId()
   const [lineItems, setLineItems] = useState([])
   const [calculatedItems, setCalculatedItems] = useState([])
   const [clients, setClients] = useState([])
@@ -467,8 +469,8 @@ function NewInvoiceForm() {
           <div className="grid grid-cols-2 gap-4">
             {/* Invoice Number */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{config.numberLabel}</label>
-              <input
+              <label htmlFor={`${fieldId}-invoiceNumber`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{config.numberLabel}</label>
+              <input id={`${fieldId}-invoiceNumber`}
                 value={invoiceNumber}
                 readOnly
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--gray-500)] outline-none"
@@ -477,8 +479,8 @@ function NewInvoiceForm() {
 
             {/* Invoice Date */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label>
-              <DateInput
+              <label htmlFor={`${fieldId}-invoiceDate`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label>
+              <DateInput id={`${fieldId}-invoiceDate`}
                 value={form.invoiceDate}
                 onChange={e => setForm(prev => ({ ...prev, invoiceDate: e.target.value }))}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -487,8 +489,8 @@ function NewInvoiceForm() {
 
             {/* State of Supply */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State of Supply</label>
-              <select
+              <label htmlFor={`${fieldId}-stateOfSupply`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State of Supply</label>
+              <select id={`${fieldId}-stateOfSupply`}
                 value={form.stateOfSupply}
                 onChange={e => {
                   const stateOfSupply = e.target.value
@@ -516,8 +518,8 @@ function NewInvoiceForm() {
 
             {/* GST Type */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">GST Type</label>
-              <select
+              <label htmlFor={`${fieldId}-gstType`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">GST Type</label>
+              <select id={`${fieldId}-gstType`}
                 value={form.gstType}
                 onChange={e => setForm(prev => ({ ...prev, gstType: e.target.value }))}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -530,8 +532,8 @@ function NewInvoiceForm() {
 
             {/* PDF Template */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">PDF Template</label>
-              <select
+              <label htmlFor={`${fieldId}-template`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">PDF Template</label>
+              <select id={`${fieldId}-template`}
                 value={form.template}
                 onChange={e => setForm(prev => ({ ...prev, template: e.target.value }))}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -544,8 +546,8 @@ function NewInvoiceForm() {
 
             {/* Invoice Language */}
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Invoice Language</label>
-              <select
+              <label htmlFor={`${fieldId}-language`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Invoice Language</label>
+              <select id={`${fieldId}-language`}
                 value={form.language}
                 onChange={e => setForm(prev => ({ ...prev, language: e.target.value }))}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -562,8 +564,8 @@ function NewInvoiceForm() {
             {/* Due Date */}
             {documentType === 'SALE_INVOICE' && (
               <div>
-                <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Due Date</label>
-                <DateInput
+                <label htmlFor={`${fieldId}-dueDate`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Due Date</label>
+                <DateInput id={`${fieldId}-dueDate`}
                   value={form.dueDate}
                   onChange={e => setForm(prev => ({ ...prev, dueDate: e.target.value }))}
                   className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -593,8 +595,8 @@ function NewInvoiceForm() {
           {/* Company Profile Selector */}
           {companyProfiles.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Company Profile</label>
-              <select
+              <label htmlFor={`${fieldId}-selectedProfileId`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Company Profile</label>
+              <select id={`${fieldId}-selectedProfileId`}
                 value={selectedProfileId}
                 onChange={e => handleProfileChange(e.target.value)}
                 className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -619,8 +621,8 @@ function NewInvoiceForm() {
           )}
 
           <div>
-            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Description / Notes</label>
-            <textarea
+            <label htmlFor={`${fieldId}-notes`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Description / Notes</label>
+            <textarea id={`${fieldId}-notes`}
               value={form.notes}
               onChange={e => setForm(prev => ({ ...prev, notes: e.target.value }))}
               rows={3}
@@ -657,32 +659,32 @@ function NewInvoiceForm() {
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Bank Name</label>
-                  <input
+                  <label htmlFor={`${fieldId}-bankName`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">Bank Name</label>
+                  <input id={`${fieldId}-bankName`}
                     value={form.bankName}
                     onChange={e => setForm(prev => ({ ...prev, bankName: e.target.value }))}
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Branch</label>
-                  <input
+                  <label htmlFor={`${fieldId}-bankBranch`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">Branch</label>
+                  <input id={`${fieldId}-bankBranch`}
                     value={form.bankBranch}
                     onChange={e => setForm(prev => ({ ...prev, bankBranch: e.target.value }))}
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Account No.</label>
-                  <input
+                  <label htmlFor={`${fieldId}-bankAccountNo`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">Account No.</label>
+                  <input id={`${fieldId}-bankAccountNo`}
                     value={form.bankAccountNo}
                     onChange={e => setForm(prev => ({ ...prev, bankAccountNo: e.target.value }))}
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">IFSC Code</label>
-                  <input
+                  <label htmlFor={`${fieldId}-bankIfsc`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">IFSC Code</label>
+                  <input id={`${fieldId}-bankIfsc`}
                     value={form.bankIfsc}
                     onChange={e => setForm(prev => ({ ...prev, bankIfsc: e.target.value }))}
                     className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
@@ -690,8 +692,8 @@ function NewInvoiceForm() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Terms & Conditions</label>
-                <textarea
+                <label htmlFor={`${fieldId}-termsAndConditions`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">Terms & Conditions</label>
+                <textarea id={`${fieldId}-termsAndConditions`}
                   value={form.termsAndConditions}
                   onChange={e => setForm(prev => ({ ...prev, termsAndConditions: e.target.value }))}
                   rows={2}

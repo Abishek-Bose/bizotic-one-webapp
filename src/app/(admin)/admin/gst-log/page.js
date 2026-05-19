@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { Search, Filter, RefreshCw } from 'lucide-react'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
@@ -62,6 +62,7 @@ function formatRole(role) {
 
 export default function GstLogPage() {
   const [activities, setActivities] = useState([])
+  const fieldId = useId()
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -154,8 +155,8 @@ export default function GstLogPage() {
         {showFilters && (
           <div className="flex flex-wrap items-end gap-3 rounded-lg border border-[var(--card-border)] bg-[var(--background)]/50 p-4">
             <div className="min-w-[160px]">
-              <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Action</label>
-              <select
+              <label htmlFor={`${fieldId}-action`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">Action</label>
+              <select id={`${fieldId}-action`}
                 value={action}
                 onChange={e => setAction(e.target.value)}
                 className="form-input"
@@ -164,8 +165,8 @@ export default function GstLogPage() {
               </select>
             </div>
             <div className="min-w-[180px]">
-              <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">Module</label>
-              <select
+              <label htmlFor={`${fieldId}-entityType`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">Module</label>
+              <select id={`${fieldId}-entityType`}
                 value={entityType}
                 onChange={e => setEntityType(e.target.value)}
                 className="form-input"
@@ -174,12 +175,12 @@ export default function GstLogPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">From Date</label>
-              <DateInput value={from} onChange={e => setFrom(e.target.value)} className="form-input" />
+              <label htmlFor={`${fieldId}-from`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">From Date</label>
+              <DateInput id={`${fieldId}-from`} value={from} onChange={e => setFrom(e.target.value)} className="form-input" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--gray-500)] mb-1">To Date</label>
-              <DateInput value={to} onChange={e => setTo(e.target.value)} className="form-input" />
+              <label htmlFor={`${fieldId}-to`} className="block text-xs font-medium text-[var(--gray-500)] mb-1">To Date</label>
+              <DateInput id={`${fieldId}-to`} value={to} onChange={e => setTo(e.target.value)} className="form-input" />
             </div>
             {hasActiveFilters && (
               <button

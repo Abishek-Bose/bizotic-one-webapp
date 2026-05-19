@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, Suspense, useId } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Search, Image, Plus, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
@@ -54,6 +54,7 @@ function BdmNewInvoiceForm() {
     roundOff: false, received: '',
   })
   const [invoiceNumber, setInvoiceNumber] = useState('Loading...')
+  const fieldId = useId()
   const [calculatedItems, setCalculatedItems] = useState([])
   const [clients, setClients] = useState([])
   const [showClients, setShowClients] = useState(false)
@@ -286,10 +287,10 @@ function BdmNewInvoiceForm() {
         <div className="card p-5 space-y-4">
           <h2 className="text-sm font-semibold text-[var(--foreground)]">Invoice Details</h2>
           <div className="grid grid-cols-2 gap-4">
-            <div><label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{config.numberLabel}</label><input value={invoiceNumber} readOnly className={`${inputCls} bg-[var(--background)] text-[var(--gray-500)]`} /></div>
-            <div><label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label><DateInput value={form.invoiceDate} onChange={e => setForm(prev => ({ ...prev, invoiceDate: e.target.value }))} className={inputCls} /></div>
-            <div><label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State of Supply</label><select value={form.stateOfSupply} onChange={e => setForm(prev => ({ ...prev, stateOfSupply: e.target.value }))} className={inputCls}><option value="">Select</option>{INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}</select></div>
-            <div><label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">GST Type</label><select value={form.gstType} onChange={e => setForm(prev => ({ ...prev, gstType: e.target.value }))} className={inputCls}>{GST_TYPES.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}</select></div>
+            <div><label htmlFor={`${fieldId}-invoiceNumber`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{config.numberLabel}</label><input id={`${fieldId}-invoiceNumber`} value={invoiceNumber} readOnly className={`${inputCls} bg-[var(--background)] text-[var(--gray-500)]`} /></div>
+            <div><label htmlFor={`${fieldId}-invoiceDate`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Date</label><DateInput id={`${fieldId}-invoiceDate`} value={form.invoiceDate} onChange={e => setForm(prev => ({ ...prev, invoiceDate: e.target.value }))} className={inputCls} /></div>
+            <div><label htmlFor={`${fieldId}-stateOfSupply`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">State of Supply</label><select id={`${fieldId}-stateOfSupply`} value={form.stateOfSupply} onChange={e => setForm(prev => ({ ...prev, stateOfSupply: e.target.value }))} className={inputCls}><option value="">Select</option>{INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}</select></div>
+            <div><label htmlFor={`${fieldId}-gstType`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">GST Type</label><select id={`${fieldId}-gstType`} value={form.gstType} onChange={e => setForm(prev => ({ ...prev, gstType: e.target.value }))} className={inputCls}>{GST_TYPES.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}</select></div>
           </div>
         </div>
       </div>
@@ -305,8 +306,8 @@ function BdmNewInvoiceForm() {
         {/* Company Profile Selector */}
         {companyProfiles.length > 0 && (
           <div>
-            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Company Profile</label>
-            <select
+            <label htmlFor={`${fieldId}-selectedProfileId`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Company Profile</label>
+            <select id={`${fieldId}-selectedProfileId`}
               value={selectedProfileId}
               onChange={e => handleProfileChange(e.target.value)}
               className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"

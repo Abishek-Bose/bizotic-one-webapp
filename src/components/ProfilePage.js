@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { User, Mail, Shield, Calendar, KeyRound, Phone, Hash, Clock, X, Upload, Eye, Briefcase, Camera } from 'lucide-react'
 import { SkeletonCard } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
@@ -32,6 +32,7 @@ export default function ProfilePage() {
   const [previewOpen, setPreviewOpen] = useState(false)
   const [cropSrc, setCropSrc] = useState(null)
   const toast = useToast()
+  const fieldId = useId()
 
   const isAdmin = checkIsAdmin(user)
 
@@ -440,8 +441,9 @@ export default function ProfilePage() {
 
           <form onSubmit={handleProfileUpdate} className="space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Full Name</label>
+              <label htmlFor={`${fieldId}-name`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Full Name</label>
               <input
+                id={`${fieldId}-name`}
                 required
                 value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })}
@@ -450,8 +452,9 @@ export default function ProfilePage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Email</label>
+              <label htmlFor={`${fieldId}-email`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Email</label>
               <input
+                id={`${fieldId}-email`}
                 type="email"
                 required
                 value={form.email}
@@ -461,8 +464,9 @@ export default function ProfilePage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Phone Number</label>
+              <label htmlFor={`${fieldId}-phone`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Phone Number</label>
               <input
+                id={`${fieldId}-phone`}
                 type="tel"
                 value={form.phone}
                 onChange={e => setForm({ ...form, phone: e.target.value })}
@@ -473,8 +477,9 @@ export default function ProfilePage() {
             </div>
             {user?.employeeId && (
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Employee ID</label>
+                <label htmlFor={`${fieldId}-employeeId`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Employee ID</label>
                 <input
+                  id={`${fieldId}-employeeId`}
                   value={`EMP-${user.employeeId}`}
                   readOnly
                   disabled
@@ -552,8 +557,9 @@ export default function ProfilePage() {
         <form onSubmit={handlePasswordChange} className="space-y-4">
           {passwordError && <p className="rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{passwordError}</p>}
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Current Password</label>
+            <label htmlFor={`${fieldId}-currentPassword`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Current Password</label>
             <input
+              id={`${fieldId}-currentPassword`}
               type="password"
               required
               value={passwordForm.currentPassword}
@@ -562,8 +568,9 @@ export default function ProfilePage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">New Password</label>
+            <label htmlFor={`${fieldId}-newPassword`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">New Password</label>
             <input
+              id={`${fieldId}-newPassword`}
               type="password"
               required
               minLength={6}
@@ -573,8 +580,9 @@ export default function ProfilePage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Confirm New Password</label>
+            <label htmlFor={`${fieldId}-confirmPassword`} className="mb-1 block text-xs font-medium text-[var(--gray-500)]">Confirm New Password</label>
             <input
+              id={`${fieldId}-confirmPassword`}
               type="password"
               required
               minLength={6}
