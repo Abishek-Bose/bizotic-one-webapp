@@ -30,42 +30,48 @@ export default function OnboardingPage() {
     }
   }
 
+  const inputClass =
+    'w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground placeholder-(--gray-500) outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.15)]'
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-6 py-12">
-      <div className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+    <div className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
+      <div className="w-full max-w-lg rounded-2xl border border-(--card-border) bg-(--card-bg) p-8 shadow-sm">
         <img src="/logo.png" alt="Bizotic" className="mx-auto mb-6 h-12 w-auto" />
-        <h1 className="mb-1 text-center text-2xl font-semibold text-gray-900">Set up your firm</h1>
-        <p className="mb-6 text-center text-sm text-gray-500">
+        <h1 className="mb-1 text-center text-2xl font-semibold text-foreground">Set up your firm</h1>
+        <p className="mb-6 text-center text-sm text-(--body-color)">
           A few details to tailor your workspace. Your 14-day trial starts now.
         </p>
 
         {error && (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+          <div className="mb-4 rounded-md border border-(--danger) bg-(--danger-light) px-3 py-2 text-sm text-(--danger)">
+            {error}
+          </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="firmName" className="mb-1 block text-sm font-medium text-gray-700">Firm name</label>
+            <label htmlFor="firmName" className="mb-1 block text-sm font-medium text-foreground">Firm name</label>
             <input id="firmName" type="text" required value={form.firmName} onChange={update('firmName')}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
+              className={inputClass}
               placeholder="Acme & Co. Chartered Accountants" />
           </div>
           <div>
-            <label htmlFor="gstin" className="mb-1 block text-sm font-medium text-gray-700">GSTIN <span className="text-gray-400">(optional)</span></label>
+            <label htmlFor="gstin" className="mb-1 block text-sm font-medium text-foreground">
+              GSTIN <span className="text-(--gray-500)">(optional)</span>
+            </label>
             <input id="gstin" type="text" value={form.gstin} onChange={update('gstin')}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase focus:border-gray-900 focus:outline-none"
+              className={`${inputClass} uppercase`}
               placeholder="22AAAAA0000A1Z5" />
           </div>
           <div>
-            <label htmlFor="teamSize" className="mb-1 block text-sm font-medium text-gray-700">Team size</label>
-            <select id="teamSize" value={form.teamSize} onChange={update('teamSize')}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none">
+            <label htmlFor="teamSize" className="mb-1 block text-sm font-medium text-foreground">Team size</label>
+            <select id="teamSize" value={form.teamSize} onChange={update('teamSize')} className={inputClass}>
               <option value="">Select…</option>
               {TEAM_SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           <button type="submit" disabled={loading}
-            className="w-full rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60">
+            className="w-full cursor-pointer rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60">
             {loading ? 'Setting up…' : 'Enter Bizotic'}
           </button>
         </form>

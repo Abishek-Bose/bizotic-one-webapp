@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-background">
       <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
         {/* Left — Form */}
         <div className="flex min-h-screen flex-col overflow-y-auto px-6 py-8 lg:px-16">
@@ -23,8 +23,8 @@ export default function LoginPage() {
 
               <div>
                 <div className="mb-6">
-                  <h3 className="mb-2 text-2xl font-semibold text-gray-900">Sign In</h3>
-                  <p className="text-sm text-gray-500">
+                  <h3 className="mb-2 text-2xl font-semibold text-foreground">Sign In</h3>
+                  <p className="text-sm text-(--body-color)">
                     Access the Bizotic CRM dashboard using your email and password.
                   </p>
                 </div>
@@ -36,7 +36,7 @@ export default function LoginPage() {
             </div>
 
             <div className="pt-8 text-center">
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-(--body-color)">
                 Copyright &copy; {new Date().getFullYear()} - Bizotic Technologies
               </p>
             </div>
@@ -45,7 +45,7 @@ export default function LoginPage() {
 
         {/* Right — Illustration panel */}
         <div
-          className="hidden bg-gray-100 bg-cover bg-center lg:block"
+          className="hidden bg-(--light-300) bg-cover bg-center lg:block"
           style={{ backgroundImage: 'url(/login_cover.png)' }}
           aria-hidden="true"
         />

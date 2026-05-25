@@ -23,6 +23,10 @@ export async function POST(req) {
     const firmName = typeof body.firmName === 'string' ? body.firmName.trim() : ''
     const email = (typeof body.email === 'string' ? body.email : '').trim().toLowerCase()
     const password = typeof body.password === 'string' ? body.password : ''
+    // Optional phone in E.164 form (e.g. +919876543210). Front-end concatenates
+    // country code + number; if either is missing we accept the field as blank.
+    const rawPhone = typeof body.phone === 'string' ? body.phone.trim() : ''
+    const acceptTerms = body.acceptTerms === true
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: 'A valid email is required' }, { status: 400 })
@@ -33,6 +37,20 @@ export async function POST(req) {
     if (!firmName) {
       return NextResponse.json({ error: 'Firm name is required' }, { status: 400 })
     }
+    if (!acceptTerms) {
+      return NextResponse.json({ error: 'You must accept the Terms & Conditions' }, { status: 400 })
+    }
+
+    // Phone validation: must look like E.164 (+ followed by 10-15 digits) or
+    // be empty. Reject obviously malformed values so a typo doesn't slip into
+    // the WhatsApp pipeline.
+    if (rawPhone && !/^\+\d{10,15}$/.test(rawPhone)) {
+      return NextResponse.json(
+        { error: 'Phone must include the country code (e.g. +919876543210)' },
+        { status: 400 }
+      )
+    }
+    const phone = rawPhone || null
 
     const existing = await prisma.user.findFirst({
       where: { email: { equals: email, mode: 'insensitive' } },
@@ -59,9 +77,11 @@ export async function POST(req) {
           name: name || firmName,
           email,
           password: hashed,
+          phone,
           role: 'admin',        // reuse admin for in-app permissions
           orgRole: 'org-owner', // billing / ownership marker
           emailVerified: false,
+          acceptedTermsAt: new Date(),
         },
       })
       await tx.emailVerificationToken.create({

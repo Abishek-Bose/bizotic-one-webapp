@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-background">
       <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
         <div className="flex min-h-screen flex-col overflow-y-auto px-6 py-8 lg:px-16">
           <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
@@ -42,16 +42,16 @@ export default function ForgotPasswordPage() {
               </div>
 
               {submitted ? (
-                <div className="rounded-lg border border-green-200 bg-green-50 p-6 text-center">
-                  <CheckCircle2 className="mx-auto mb-3 text-green-600" size={28} />
-                  <h3 className="mb-2 text-xl font-semibold text-gray-900">Check your inbox</h3>
-                  <p className="text-sm text-gray-600">
-                    If an account exists for <strong>{email}</strong>, we&apos;ve sent a password reset link.
+                <div className="rounded-lg border border-(--success) bg-(--success-light) p-6 text-center">
+                  <CheckCircle2 className="mx-auto mb-3 text-(--success)" size={28} />
+                  <h3 className="mb-2 text-xl font-semibold text-foreground">Check your inbox</h3>
+                  <p className="text-sm text-(--body-color)">
+                    If an account exists for <strong className="text-foreground">{email}</strong>, we&apos;ve sent a password reset link.
                     It expires in 60 minutes.
                   </p>
                   <Link
                     href="/login"
-                    className="mt-4 inline-block text-sm font-medium text-blue-600 hover:underline"
+                    className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
                   >
                     Back to sign in
                   </Link>
@@ -59,18 +59,18 @@ export default function ForgotPasswordPage() {
               ) : (
                 <>
                   <div className="mb-6">
-                    <h3 className="mb-2 text-2xl font-semibold text-gray-900">Forgot your password?</h3>
-                    <p className="text-sm text-gray-500">
+                    <h3 className="mb-2 text-2xl font-semibold text-foreground">Forgot your password?</h3>
+                    <p className="text-sm text-(--body-color)">
                       Enter your work email and we&apos;ll send you a link to choose a new one.
                     </p>
                   </div>
 
                   <form onSubmit={handleSubmit} className="w-full space-y-4">
                     <div>
-                      <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-gray-700">
+                      <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-foreground">
                         Email Address
                       </label>
-                      <div className="flex items-stretch rounded-lg border border-gray-200 bg-white transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+                      <div className="flex items-stretch rounded-lg border border-(--card-border) bg-(--card-bg) transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-[rgba(var(--primary-rgb),0.15)]">
                         <input
                           id="email"
                           type="email"
@@ -78,9 +78,9 @@ export default function ForgotPasswordPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="you@bizotic.in"
-                          className="w-full rounded-l-lg bg-transparent px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none"
+                          className="w-full rounded-l-lg bg-transparent px-4 py-2.5 text-sm text-foreground placeholder-(--gray-500) outline-none"
                         />
-                        <span className="flex items-center justify-center rounded-r-lg border-l border-gray-200 bg-gray-50 px-3 text-gray-500">
+                        <span className="flex items-center justify-center rounded-r-lg border-l border-(--card-border) bg-(--light-300) px-3 text-(--gray-500)">
                           <Mail size={16} />
                         </span>
                       </div>
@@ -89,15 +89,15 @@ export default function ForgotPasswordPage() {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-full cursor-pointer rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {loading ? 'Sending…' : 'Send reset link'}
                     </button>
                   </form>
 
-                  <p className="pt-6 text-center text-sm text-gray-500">
+                  <p className="pt-6 text-center text-sm text-(--body-color)">
                     Remembered it?{' '}
-                    <Link href="/login" className="font-medium text-blue-600 hover:text-blue-700 hover:underline">
+                    <Link href="/login" className="font-medium text-primary hover:underline">
                       Back to sign in
                     </Link>
                   </p>
@@ -106,7 +106,7 @@ export default function ForgotPasswordPage() {
             </div>
 
             <div className="pt-8 text-center">
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-(--body-color)">
                 Copyright &copy; {new Date().getFullYear()} - Bizotic Technologies
               </p>
             </div>
@@ -114,7 +114,7 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div
-          className="hidden bg-gray-100 bg-cover bg-center lg:block"
+          className="hidden bg-(--light-300) bg-cover bg-center lg:block"
           style={{ backgroundImage: 'url(/login_cover.png)' }}
           aria-hidden="true"
         />

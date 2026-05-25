@@ -272,6 +272,7 @@ model User {
   policiesUploaded        Policy[]
   verificationTokens      EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
+  acceptedTermsAt         DateTime?
 
   @@unique([organizationId, employeeId])
   @@index([organizationId])

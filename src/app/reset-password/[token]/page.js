@@ -17,11 +17,11 @@ function strengthScore(password) {
 
 const STRENGTH_LABEL = ['Too short', 'Weak', 'Fair', 'Good', 'Strong']
 const STRENGTH_COLOR = [
-  'bg-gray-200',
-  'bg-red-500',
-  'bg-yellow-500',
-  'bg-blue-500',
-  'bg-green-500',
+  'bg-(--gray-200)',
+  'bg-(--danger)',
+  'bg-(--warning)',
+  'bg-(--info)',
+  'bg-(--success)',
 ]
 
 export default function ResetPasswordPage({ params }) {
@@ -82,8 +82,13 @@ export default function ResetPasswordPage({ params }) {
     }
   }
 
+  const inputGroupClass =
+    'flex items-stretch rounded-lg border border-(--card-border) bg-(--card-bg) transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-[rgba(var(--primary-rgb),0.15)]'
+  const inputClass =
+    'w-full bg-transparent px-4 py-2.5 text-sm text-foreground placeholder-(--gray-500) outline-none'
+
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-background">
       <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
         <div className="flex min-h-screen flex-col overflow-y-auto px-6 py-8 lg:px-16">
           <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
@@ -93,18 +98,18 @@ export default function ResetPasswordPage({ params }) {
               </div>
 
               {tokenValid === null && (
-                <p className="text-center text-sm text-gray-500">Checking link…</p>
+                <p className="text-center text-sm text-(--gray-500)">Checking link…</p>
               )}
 
               {tokenValid === false && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-                  <h3 className="mb-2 text-xl font-semibold text-gray-900">Link expired</h3>
-                  <p className="text-sm text-gray-600">
+                <div className="rounded-lg border border-(--danger) bg-(--danger-light) p-6 text-center">
+                  <h3 className="mb-2 text-xl font-semibold text-foreground">Link expired</h3>
+                  <p className="text-sm text-(--body-color)">
                     This password reset link is invalid or has already been used.
                   </p>
                   <Link
                     href="/forgot-password"
-                    className="mt-4 inline-block text-sm font-medium text-blue-600 hover:underline"
+                    className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
                   >
                     Request a new link
                   </Link>
@@ -112,34 +117,34 @@ export default function ResetPasswordPage({ params }) {
               )}
 
               {tokenValid === true && done && (
-                <div className="rounded-lg border border-green-200 bg-green-50 p-6 text-center">
-                  <CheckCircle2 className="mx-auto mb-3 text-green-600" size={28} />
-                  <h3 className="mb-2 text-xl font-semibold text-gray-900">Password updated</h3>
-                  <p className="text-sm text-gray-600">Redirecting you to sign in…</p>
+                <div className="rounded-lg border border-(--success) bg-(--success-light) p-6 text-center">
+                  <CheckCircle2 className="mx-auto mb-3 text-(--success)" size={28} />
+                  <h3 className="mb-2 text-xl font-semibold text-foreground">Password updated</h3>
+                  <p className="text-sm text-(--body-color)">Redirecting you to sign in…</p>
                 </div>
               )}
 
               {tokenValid === true && !done && (
                 <>
                   <div className="mb-6">
-                    <h3 className="mb-2 text-2xl font-semibold text-gray-900">Choose a new password</h3>
-                    <p className="text-sm text-gray-500">
+                    <h3 className="mb-2 text-2xl font-semibold text-foreground">Choose a new password</h3>
+                    <p className="text-sm text-(--body-color)">
                       Pick something at least 8 characters long.
                     </p>
                   </div>
 
                   {error && (
-                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                    <div className="mb-4 rounded-lg border border-(--danger) bg-(--danger-light) px-4 py-3 text-sm text-(--danger)">
                       {error}
                     </div>
                   )}
 
                   <form onSubmit={handleSubmit} className="w-full space-y-4">
                     <div>
-                      <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-gray-700">
+                      <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-foreground">
                         New password
                       </label>
-                      <div className="flex items-stretch rounded-lg border border-gray-200 bg-white transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+                      <div className={inputGroupClass}>
                         <input
                           id="password"
                           type={showPw ? 'text' : 'password'}
@@ -148,13 +153,13 @@ export default function ResetPasswordPage({ params }) {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="At least 8 characters"
-                          className="w-full rounded-l-lg bg-transparent px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none"
+                          className={`${inputClass} rounded-l-lg`}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPw((v) => !v)}
                           aria-label={showPw ? 'Hide password' : 'Show password'}
-                          className="flex cursor-pointer items-center justify-center rounded-r-lg border-l border-gray-200 bg-gray-50 px-3 text-gray-500 transition-colors hover:text-gray-700"
+                          className="flex cursor-pointer items-center justify-center rounded-r-lg border-l border-(--card-border) bg-(--light-300) px-3 text-(--gray-500) transition-colors hover:text-foreground"
                         >
                           {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
@@ -165,20 +170,20 @@ export default function ResetPasswordPage({ params }) {
                             {[1, 2, 3, 4].map((i) => (
                               <span
                                 key={i}
-                                className={`flex-1 rounded ${i <= score ? STRENGTH_COLOR[score] : 'bg-gray-200'}`}
+                                className={`flex-1 rounded ${i <= score ? STRENGTH_COLOR[score] : 'bg-(--gray-200)'}`}
                               />
                             ))}
                           </div>
-                          <span className="text-xs text-gray-500">{STRENGTH_LABEL[score]}</span>
+                          <span className="text-xs text-(--gray-500)">{STRENGTH_LABEL[score]}</span>
                         </div>
                       )}
                     </div>
 
                     <div>
-                      <label htmlFor="confirm" className="mb-1.5 block text-sm font-medium text-gray-700">
+                      <label htmlFor="confirm" className="mb-1.5 block text-sm font-medium text-foreground">
                         Confirm password
                       </label>
-                      <div className="flex items-stretch rounded-lg border border-gray-200 bg-white transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+                      <div className={inputGroupClass}>
                         <input
                           id="confirm"
                           type={showPw ? 'text' : 'password'}
@@ -187,7 +192,7 @@ export default function ResetPasswordPage({ params }) {
                           value={confirm}
                           onChange={(e) => setConfirm(e.target.value)}
                           placeholder="Type it again"
-                          className="w-full rounded-lg bg-transparent px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none"
+                          className={`${inputClass} rounded-lg`}
                         />
                       </div>
                     </div>
@@ -195,7 +200,7 @@ export default function ResetPasswordPage({ params }) {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-full cursor-pointer rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {loading ? 'Updating…' : 'Update password'}
                     </button>
@@ -205,7 +210,7 @@ export default function ResetPasswordPage({ params }) {
             </div>
 
             <div className="pt-8 text-center">
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-(--body-color)">
                 Copyright &copy; {new Date().getFullYear()} - Bizotic Technologies
               </p>
             </div>
@@ -213,7 +218,7 @@ export default function ResetPasswordPage({ params }) {
         </div>
 
         <div
-          className="hidden bg-gray-100 bg-cover bg-center lg:block"
+          className="hidden bg-(--light-300) bg-cover bg-center lg:block"
           style={{ backgroundImage: 'url(/login_cover.png)' }}
           aria-hidden="true"
         />

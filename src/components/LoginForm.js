@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { CheckCircle2, Eye, EyeOff, Mail } from 'lucide-react'
@@ -29,6 +29,10 @@ export default function LoginForm() {
   const [resending, setResending] = useState(false)
   const [resent, setResent] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Only request browser geolocation on a real user submit, not on first
+  // render. Avoids surprising the user with a permission prompt before they
+  // intend to log in.
+  const userInteracted = useRef(false)
 
   const logoutSuccess = searchParams.get('logout') === '1'
   const verifiedFlash = searchParams.get('verified') === '1'
@@ -43,7 +47,7 @@ export default function LoginForm() {
 
   function tryGetCoords() {
     return new Promise((resolve) => {
-      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      if (typeof navigator === 'undefined' || !navigator.geolocation || !userInteracted.current) {
         resolve(null)
         return
       }
@@ -64,6 +68,7 @@ export default function LoginForm() {
     setUnverified(false)
     setResent(false)
     setLoading(true)
+    userInteracted.current = true
 
     try {
       const coords = await tryGetCoords()
@@ -114,44 +119,44 @@ export default function LoginForm() {
   }
 
   const inputGroupClass =
-    'flex items-stretch rounded-lg border border-gray-200 bg-white transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20'
+    'flex items-stretch rounded-lg border border-(--card-border) bg-(--card-bg) transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-[rgba(var(--primary-rgb),0.15)]'
   const inputClass =
-    'w-full rounded-l-lg bg-transparent px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none'
+    'w-full rounded-l-lg bg-transparent px-4 py-2.5 text-sm text-foreground placeholder-(--gray-500) outline-none'
   const iconSlotClass =
-    'flex items-center justify-center rounded-r-lg border-l border-gray-200 bg-gray-50 px-3 text-gray-500'
+    'flex items-center justify-center rounded-r-lg border-l border-(--card-border) bg-(--light-300) px-3 text-(--gray-500)'
 
   return (
     <form onSubmit={handleSubmit} className="w-full space-y-4">
       {logoutSuccess && (
-        <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
+        <div className="flex items-center gap-2 rounded-lg border border-(--success) bg-(--success-light) px-4 py-3 text-sm text-(--success)">
           <CheckCircle2 size={16} />
           Logged out successfully
         </div>
       )}
       {verifiedFlash && (
-        <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
+        <div className="flex items-center gap-2 rounded-lg border border-(--success) bg-(--success-light) px-4 py-3 text-sm text-(--success)">
           <CheckCircle2 size={16} />
           Email verified. You can sign in now.
         </div>
       )}
       {resetFlash && (
-        <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
+        <div className="flex items-center gap-2 rounded-lg border border-(--success) bg-(--success-light) px-4 py-3 text-sm text-(--success)">
           <CheckCircle2 size={16} />
           Password updated. Sign in with your new password.
         </div>
       )}
       {verifyExpired && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+        <div className="rounded-lg border border-(--warning) bg-(--warning-light) px-4 py-3 text-sm text-(--warning)">
           That verification link has expired. Sign in and we&apos;ll send a new one.
         </div>
       )}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+        <div className="rounded-lg border border-(--danger) bg-(--danger-light) px-4 py-3 text-sm text-(--danger)">
           {error}
           {unverified && (
             <div className="mt-2">
               {resent ? (
-                <span className="font-medium text-green-700">
+                <span className="font-medium text-(--success)">
                   Verification email sent. Check your inbox.
                 </span>
               ) : (
@@ -159,7 +164,7 @@ export default function LoginForm() {
                   type="button"
                   onClick={handleResend}
                   disabled={resending || !email}
-                  className="cursor-pointer font-medium text-red-700 underline disabled:cursor-not-allowed disabled:opacity-60"
+                  className="cursor-pointer font-medium text-(--danger) underline disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {resending ? 'Sending…' : 'Resend verification email'}
                 </button>
@@ -170,7 +175,7 @@ export default function LoginForm() {
       )}
 
       <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-gray-700">
+        <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-foreground">
           Email Address
         </label>
         <div className={inputGroupClass}>
@@ -191,12 +196,12 @@ export default function LoginForm() {
 
       <div>
         <div className="mb-1.5 flex items-center justify-between">
-          <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+          <label htmlFor="password" className="block text-sm font-medium text-foreground">
             Password
           </label>
           <Link
             href="/forgot-password"
-            className="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline"
+            className="text-sm font-medium text-primary hover:underline"
           >
             Forgot password?
           </Link>
@@ -214,7 +219,7 @@ export default function LoginForm() {
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className={`${iconSlotClass} cursor-pointer transition-colors hover:text-gray-700`}
+            className={`${iconSlotClass} cursor-pointer transition-colors hover:text-foreground`}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -222,12 +227,12 @@ export default function LoginForm() {
         </div>
       </div>
 
-      <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-gray-700">
+      <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-(--body-color)">
         <input
           type="checkbox"
           checked={rememberMe}
           onChange={(e) => setRememberMe(e.target.checked)}
-          className="size-4 cursor-pointer rounded border-gray-300 text-blue-600 focus:ring-blue-500/30"
+          className="size-4 cursor-pointer rounded border-(--card-border) text-primary focus:ring-[rgba(var(--primary-rgb),0.3)]"
         />
         Remember me for 30 days
       </label>
@@ -235,21 +240,25 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={loading}
-        className="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full cursor-pointer rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading ? 'Signing in...' : 'Sign In'}
       </button>
 
-      <p className="pt-2 text-center text-sm text-gray-500">
+      <p className="text-center text-xs text-(--gray-500)">
+        We may ask for your location to mark attendance. You can decline.
+      </p>
+
+      <p className="pt-1 text-center text-sm text-(--body-color)">
         Don&apos;t have an account?{' '}
         <Link
           href="/signup"
-          className="font-medium text-blue-600 hover:text-blue-700 hover:underline"
+          className="font-medium text-primary hover:underline"
         >
           Start a free trial
         </Link>
       </p>
-      <p className="text-center text-xs text-gray-400">
+      <p className="text-center text-xs text-(--gray-500)">
         Trouble signing in?{' '}
         <a href="mailto:support@bizotic.in" className="underline">
           Contact support
