@@ -153,6 +153,8 @@ enum LoginAttemptResult {
   DENIED_LOCATION
   BAD_PASSWORD
   INACTIVE
+  UNVERIFIED
+  RATE_LIMITED
 }
 
 enum HolidayType {
@@ -269,9 +271,23 @@ model User {
   supportTicketsAssigned  SupportTicket[] @relation("SupportTicketAssignee")
   policiesUploaded        Policy[]
   verificationTokens      EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
 
   @@unique([organizationId, employeeId])
   @@index([organizationId])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  ipAddress  String?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model EmailVerificationToken {

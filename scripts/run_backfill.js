@@ -1,5 +1,5 @@
 // Runs the multi-tenancy backfill through the Prisma client (no psql needed).
-// Idempotent: safe to re-run. Mirrors prisma/migrations/manual/backfill_default_org.sql.
+// Idempotent: safe to re-run. Mirrors prisma/manual-scripts/backfill_default_org.sql.
 require('dotenv').config()
 const { PrismaClient } = require('@prisma/client')
 const { PrismaNeon } = require('@prisma/adapter-neon')

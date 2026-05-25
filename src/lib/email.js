@@ -170,6 +170,41 @@ export async function sendVerificationEmail({ to, name, verifyUrl }) {
   await sendMail({ to, subject, html })
 }
 
+export async function sendPasswordResetEmail({ to, name, resetUrl }) {
+  const subject = 'Reset your Bizotic password'
+  const html = emailLayout('Reset your password', `
+    <p style="color: #52525b; font-size: 14px; margin: 0 0 16px;">
+      Hi ${escapeHtml(name || 'there')}, click the button below to choose a new password.
+    </p>
+    <p style="color: #71717a; font-size: 13px; margin: 0 0 8px;">
+      This link expires in 60 minutes and can only be used once.
+    </p>
+    ${actionButton('Reset password', resetUrl)}
+    <p style="color: #71717a; font-size: 13px; margin-top: 16px;">
+      If you didn't request this, ignore this email — your password stays the same.
+    </p>
+  `)
+  await sendMail({ to, subject, html })
+}
+
+export async function sendPasswordChangedEmail({ to, name, ipAddress }) {
+  const subject = 'Your Bizotic password was changed'
+  const ipLine = ipAddress
+    ? ` from IP <strong style="color:#18181b;">${escapeHtml(ipAddress)}</strong>`
+    : ''
+  const html = emailLayout('Password changed', `
+    <p style="color: #52525b; font-size: 14px; margin: 0 0 16px;">
+      Hi ${escapeHtml(name || 'there')}, your Bizotic password was just changed${ipLine}.
+    </p>
+    <p style="color: #71717a; font-size: 13px; margin: 0;">
+      If this wasn't you, reply to this email or contact
+      <a href="mailto:support@bizotic.in" style="color:#18181b;">support@bizotic.in</a>
+      immediately.
+    </p>
+  `)
+  await sendMail({ to, subject, html })
+}
+
 // ── Phase 2: lead alerts, trial drip, portal ──────────────────────
 
 export async function sendDemoSalesAlert({ to, lead }) {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { CheckCircle2, Eye, EyeOff, Mail } from 'lucide-react'
 
@@ -21,26 +22,35 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState('')
+  // When the login API returns code: 'EMAIL_UNVERIFIED' we render a "Resend"
+  // CTA next to the error so the user can recover without bouncing through
+  // signup again.
+  const [unverified, setUnverified] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resent, setResent] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const logoutSuccess = searchParams.get('logout') === '1'
+  const verifiedFlash = searchParams.get('verified') === '1'
+  const resetFlash = searchParams.get('reset') === '1'
+  const verifyExpired = searchParams.get('verify') === 'expired'
 
   useEffect(() => {
-    if (!logoutSuccess) return
-    const timer = setTimeout(() => router.replace('/login', { scroll: false }), 4000)
+    if (!logoutSuccess && !verifiedFlash && !resetFlash && !verifyExpired) return
+    const timer = setTimeout(() => router.replace('/login', { scroll: false }), 5000)
     return () => clearTimeout(timer)
-  }, [logoutSuccess, router])
+  }, [logoutSuccess, verifiedFlash, resetFlash, verifyExpired, router])
 
   function tryGetCoords() {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       if (typeof navigator === 'undefined' || !navigator.geolocation) {
         resolve(null)
         return
       }
       let settled = false
-      const done = val => { if (!settled) { settled = true; resolve(val) } }
+      const done = (val) => { if (!settled) { settled = true; resolve(val) } }
       navigator.geolocation.getCurrentPosition(
-        pos => done({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        (pos) => done({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
         () => done(null),
         { timeout: 5000, maximumAge: 60000, enableHighAccuracy: false }
       )
@@ -51,11 +61,13 @@ export default function LoginForm() {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    setUnverified(false)
+    setResent(false)
     setLoading(true)
 
     try {
       const coords = await tryGetCoords()
-      const payload = { email, password }
+      const payload = { email, password, rememberMe }
       if (coords) {
         payload.lat = coords.lat
         payload.lng = coords.lng
@@ -71,6 +83,7 @@ export default function LoginForm() {
 
       if (!res.ok) {
         setError(data.error || 'Login failed')
+        if (data.code === 'EMAIL_UNVERIFIED') setUnverified(true)
         setLoading(false)
         return
       }
@@ -80,6 +93,23 @@ export default function LoginForm() {
     } catch {
       setError('Something went wrong. Please try again.')
       setLoading(false)
+    }
+  }
+
+  async function handleResend() {
+    if (!email) return
+    setResending(true)
+    try {
+      await fetch('/api/auth/verify/resend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      setResent(true)
+    } catch {
+      // The endpoint always 200s; if the network itself fails, just stay quiet.
+    } finally {
+      setResending(false)
     }
   }
 
@@ -98,9 +128,44 @@ export default function LoginForm() {
           Logged out successfully
         </div>
       )}
+      {verifiedFlash && (
+        <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
+          <CheckCircle2 size={16} />
+          Email verified. You can sign in now.
+        </div>
+      )}
+      {resetFlash && (
+        <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
+          <CheckCircle2 size={16} />
+          Password updated. Sign in with your new password.
+        </div>
+      )}
+      {verifyExpired && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+          That verification link has expired. Sign in and we&apos;ll send a new one.
+        </div>
+      )}
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
           {error}
+          {unverified && (
+            <div className="mt-2">
+              {resent ? (
+                <span className="font-medium text-green-700">
+                  Verification email sent. Check your inbox.
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={resending || !email}
+                  className="cursor-pointer font-medium text-red-700 underline disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {resending ? 'Sending…' : 'Resend verification email'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -114,7 +179,7 @@ export default function LoginForm() {
             type="email"
             required
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             placeholder="you@bizotic.in"
             className={inputClass}
           />
@@ -125,16 +190,24 @@ export default function LoginForm() {
       </div>
 
       <div>
-        <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-gray-700">
-          Password
-        </label>
+        <div className="mb-1.5 flex items-center justify-between">
+          <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+            Password
+          </label>
+          <Link
+            href="/forgot-password"
+            className="text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <div className={inputGroupClass}>
           <input
             id="password"
             type={showPassword ? 'text' : 'password'}
             required
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
             className={inputClass}
           />
@@ -149,31 +222,37 @@ export default function LoginForm() {
         </div>
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
+      <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-gray-700">
         <input
           type="checkbox"
           checked={rememberMe}
-          onChange={e => setRememberMe(e.target.checked)}
-          className="size-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500/30 cursor-pointer"
+          onChange={(e) => setRememberMe(e.target.checked)}
+          className="size-4 cursor-pointer rounded border-gray-300 text-blue-600 focus:ring-blue-500/30"
         />
-        Remember Me
+        Remember me for 30 days
       </label>
 
       <button
         type="submit"
         disabled={loading}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        className="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading ? 'Signing in...' : 'Sign In'}
       </button>
 
       <p className="pt-2 text-center text-sm text-gray-500">
-        Unable to login?{' '}
-        <a
-          href="mailto:support@bizotic.in"
+        Don&apos;t have an account?{' '}
+        <Link
+          href="/signup"
           className="font-medium text-blue-600 hover:text-blue-700 hover:underline"
         >
-          Contact IT Support
+          Start a free trial
+        </Link>
+      </p>
+      <p className="text-center text-xs text-gray-400">
+        Trouble signing in?{' '}
+        <a href="mailto:support@bizotic.in" className="underline">
+          Contact support
         </a>
       </p>
     </form>
