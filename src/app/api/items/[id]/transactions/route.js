@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 const ADJUSTMENT_LABELS = {
@@ -18,12 +18,13 @@ export async function GET(_req, { params }) {
   const { id } = await params
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const db = forOrg(user.organizationId)
 
-  const item = await prisma.item.findUnique({ where: { id }, select: { stockQty: true } })
+  const item = await db.item.findUnique({ where: { id }, select: { stockQty: true } })
   if (!item) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const [invoiceLines, adjustments] = await Promise.all([
-    prisma.invoiceItem.findMany({
+    db.invoiceItem.findMany({
       where: {
         itemId: id,
         invoice: {
@@ -44,7 +45,7 @@ export async function GET(_req, { params }) {
       },
       orderBy: { invoice: { invoiceDate: 'desc' } },
     }),
-    prisma.stockAdjustment.findMany({
+    db.stockAdjustment.findMany({
       where: { itemId: id },
       orderBy: { createdAt: 'desc' },
     }),

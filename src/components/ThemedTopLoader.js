@@ -5,7 +5,7 @@ import NextTopLoader from 'nextjs-toploader'
 import { useTheme } from './ThemeProvider'
 
 function readPrimary() {
-  if (typeof window === 'undefined') return { color: '#E41F07', rgb: '228, 31, 7' }
+  if (typeof window === 'undefined') return { color: '#14B8A6', rgb: '20, 184, 166' }
   const styles = getComputedStyle(document.documentElement)
   const color = styles.getPropertyValue('--primary').trim() || '#E41F07'
   const rgb = styles.getPropertyValue('--primary-rgb').trim() || '228, 31, 7'
@@ -15,7 +15,7 @@ function readPrimary() {
 export default function ThemedTopLoader() {
   const { theme } = useTheme()
   const isDark = theme === 'dark'
-  const [{ color, rgb }, setPrimary] = useState({ color: '#E41F07', rgb: '228, 31, 7' })
+  const [{ color, rgb }, setPrimary] = useState({ color: '#14B8A6', rgb: '20, 184, 166' })
 
   useEffect(() => {
     setPrimary(readPrimary())

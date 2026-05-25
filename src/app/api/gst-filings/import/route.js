@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 const ALLOWED_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION', 'GSTR9', 'GSTR9C', 'TDS_GST']
 
@@ -233,6 +233,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const formData = await req.formData()
     const file = formData.get('file')
@@ -409,7 +410,7 @@ export async function POST(req) {
     const monthList = [...new Set(dedupedRows.map(r => r.month.getTime()))].map(ms => new Date(ms))
     const filingTypeList = [...new Set(dedupedRows.flatMap(r => variantSiblings(r.filingType)))]
     const existingRows = gstinList.length
-      ? await prisma.gstFilingEntry.findMany({
+      ? await db.gstFilingEntry.findMany({
           where: {
             gstNo: { in: gstinList },
             filingType: { in: filingTypeList },
@@ -460,12 +461,12 @@ export async function POST(req) {
     // 4) Execute: bulk-create new rows, then update each existing one.
     let createdCount = 0
     if (toCreate.length) {
-      const res = await prisma.gstFilingEntry.createMany({ data: toCreate })
+      const res = await db.gstFilingEntry.createMany({ data: toCreate })
       createdCount = res.count
     }
     let updatedCount = 0
     for (const u of toUpdate) {
-      await prisma.gstFilingEntry.update({ where: { id: u.id }, data: u.patch })
+      await db.gstFilingEntry.update({ where: { id: u.id }, data: u.patch })
       updatedCount++
     }
 

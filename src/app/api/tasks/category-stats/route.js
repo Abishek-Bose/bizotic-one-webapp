@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // GET /api/tasks/category-stats?categories=ITR1,ITR2,...
@@ -18,6 +18,7 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const raw = (searchParams.get('categories') || '').trim()
@@ -34,12 +35,12 @@ export async function GET(req) {
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
 
     const [byCategoryStatus, completedThisMonthRaw] = await Promise.all([
-      prisma.task.groupBy({
+      db.task.groupBy({
         by: ['category', 'status'],
         _count: { _all: true },
         where: { category: { in: categories } },
       }),
-      prisma.task.groupBy({
+      db.task.groupBy({
         by: ['category'],
         _count: { _all: true },
         where: {

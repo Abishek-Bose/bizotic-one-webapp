@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 export async function GET(req) {
@@ -8,6 +8,7 @@ export async function GET(req) {
     if (!currentUser?.id || !isAdmin(currentUser)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+    const db = forOrg(currentUser.organizationId)
 
     const { searchParams } = new URL(req.url)
     const userId = searchParams.get('userId')
@@ -25,7 +26,7 @@ export async function GET(req) {
       where.timestamp = { gte: start, lte: end }
     }
 
-    const logs = await prisma.timeLog.findMany({
+    const logs = await db.timeLog.findMany({
       where,
       include: {
         user: {

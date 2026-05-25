@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/login-history — Paginated login history (admin only)
@@ -12,6 +12,7 @@ export async function GET(req) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search')
@@ -27,7 +28,7 @@ export async function GET(req) {
     }
 
     const [loginHistory, total] = await Promise.all([
-      prisma.loginHistory.findMany({
+      db.loginHistory.findMany({
         where,
         include: {
           user: { select: { id: true, name: true, profilePicture: true, role: true } },
@@ -36,7 +37,7 @@ export async function GET(req) {
         skip,
         take: limit,
       }),
-      prisma.loginHistory.count({ where }),
+      db.loginHistory.count({ where }),
     ])
 
     return NextResponse.json({

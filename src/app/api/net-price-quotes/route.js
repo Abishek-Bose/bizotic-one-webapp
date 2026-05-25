@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
@@ -15,6 +15,7 @@ export async function GET(req) {
     if (!(await userHasPermission(user, 'netPriceQuotes.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -35,7 +36,7 @@ export async function GET(req) {
     }
 
     const [quotes, total] = await Promise.all([
-      prisma.netPriceQuote.findMany({
+      db.netPriceQuote.findMany({
         where,
         include: {
           client: { select: { id: true, clientName: true, clientShortCode: true } },
@@ -47,7 +48,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.netPriceQuote.count({ where }),
+      db.netPriceQuote.count({ where }),
     ])
 
     return NextResponse.json({ quotes, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -65,6 +66,7 @@ export async function POST(req) {
     if (!(await userHasPermission(user, 'netPriceQuotes.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { clientId, validUntil, notes, items } = body
@@ -90,9 +92,9 @@ export async function POST(req) {
       false,
     )
 
-    const quoteNumber = await generateQuoteNumber()
+    const quoteNumber = await generateQuoteNumber(db)
 
-    const quote = await prisma.netPriceQuote.create({
+    const quote = await db.netPriceQuote.create({
       data: {
         quoteNumber,
         clientId,

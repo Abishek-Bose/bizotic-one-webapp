@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import {
   LayoutDashboard, Users, UsersRound, Building2, ListTodo, Receipt,
   LogOut, Menu, X, UserCircle, ClipboardCheck, ScrollText, FileText,
@@ -9,9 +9,9 @@ import {
   ChevronDown, ChevronRight, ArrowLeftToLine, ArrowRightToLine, Calendar,
   Briefcase, UserPlus, CalendarOff, MapPin, Home, Plus, Minus,
   Calculator, Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
-  FileSpreadsheet, LifeBuoy, FileCheck, BookOpen,
+  FileSpreadsheet, LifeBuoy, FileCheck, BookOpen, Sparkles, Search, History, Star,
 } from 'lucide-react'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, Suspense } from 'react'
 import { useSidebar } from './SidebarContext'
 import { useHasPermission } from './UserContext'
 
@@ -85,6 +85,7 @@ export const adminSections = [
         { href: '/admin/dashboard/project', label: 'Project Dashboard' },
         { href: '/admin/dashboard/revenue-summary', label: 'Revenue Summary' },
         { href: '/admin/dashboard/growth', label: 'Growth Dashboard' },
+        { href: '/admin/dashboard/practice-ops', label: 'Practice Ops', permission: 'analytics.view_team' },
       ]},
     ],
   },
@@ -108,10 +109,12 @@ export const adminSections = [
   {
     label: 'ACCOUNTING TASKS',
     links: [
+      { href: '/app/whatsapp', label: 'WhatsApp', icon: MessageCircle },
       { href: '/app/gst', label: 'GST', icon: Calculator, children: [
         { href: '/app/gst', label: 'Overview' },
         { href: '/app/gst-taxpayer', label: 'Search Taxpayer' },
         { href: '/app/gst-log', label: 'GST Log' },
+        { href: '/app/ai', label: 'AI Assist' },
         { href: '/admin/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/admin/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/admin/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)' },
@@ -226,7 +229,10 @@ export const adminSections = [
       { href: '/admin/notifications', label: 'Notifications', icon: Bell },
       { href: '/admin/chat', label: 'Chat', icon: MessageCircle },
       { href: '/admin/company-settings', label: 'Company Settings', icon: Settings },
+      { href: '/admin/settings/notifications', label: 'Notification Defaults', icon: Settings, permission: 'settings.edit' },
+      { href: '/app/settings/notifications', label: 'My Notification Preferences', icon: Bell },
       { href: '/admin/office-location', label: 'Office Location', icon: MapPin },
+      { href: '/admin/accounting-clients/manage', label: 'Accounting Clients — BDM', icon: UsersRound },
       { href: '/admin/profile', label: 'Profile', icon: UserCircle },
     ],
   },
@@ -247,10 +253,12 @@ export const bdmSections = [
   {
     label: 'ACCOUNTING TASKS',
     links: [
+      { href: '/app/whatsapp', label: 'WhatsApp', icon: MessageCircle },
       { href: '/app/gst', label: 'GST', icon: Calculator, children: [
         { href: '/app/gst', label: 'Overview' },
         { href: '/app/gst-taxpayer', label: 'Search Taxpayer' },
         { href: '/app/gst-log', label: 'GST Log' },
+        { href: '/app/ai', label: 'AI Assist' },
         { href: '/bdm/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/bdm/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/bdm/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
@@ -323,6 +331,7 @@ export const bdmSections = [
     links: [
       { href: '/bdm/reports', label: 'Reports', icon: FileText, permission: 'reports.view_own' },
       { href: '/bdm/notifications', label: 'Notifications', icon: Bell },
+      { href: '/app/settings/notifications', label: 'My Notification Preferences', icon: Settings },
       { href: '/bdm/chat', label: 'Chat', icon: MessageCircle },
       { href: '/bdm/profile', label: 'Profile', icon: UserCircle },
     ],
@@ -345,10 +354,12 @@ export const leaderSections = [
   {
     label: 'ACCOUNTING TASKS',
     links: [
+      { href: '/app/whatsapp', label: 'WhatsApp', icon: MessageCircle },
       { href: '/app/gst', label: 'GST', icon: Calculator, children: [
         { href: '/app/gst', label: 'Overview' },
         { href: '/app/gst-taxpayer', label: 'Search Taxpayer' },
         { href: '/app/gst-log', label: 'GST Log' },
+        { href: '/app/ai', label: 'AI Assist' },
         { href: '/leader/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/leader/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/leader/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
@@ -419,6 +430,7 @@ export const leaderSections = [
     links: [
       { href: '/leader/reports', label: 'Reports', icon: FileText, permission: 'reports.view_own' },
       { href: '/leader/notifications', label: 'Notifications', icon: Bell },
+      { href: '/app/settings/notifications', label: 'My Notification Preferences', icon: Settings },
       { href: '/leader/chat', label: 'Chat', icon: MessageCircle },
       { href: '/leader/profile', label: 'Profile', icon: UserCircle },
     ],
@@ -441,10 +453,12 @@ export const memberSections = [
   {
     label: 'ACCOUNTING TASKS',
     links: [
+      { href: '/app/whatsapp', label: 'WhatsApp', icon: MessageCircle },
       { href: '/app/gst', label: 'GST', icon: Calculator, children: [
         { href: '/app/gst', label: 'Overview' },
         { href: '/app/gst-taxpayer', label: 'Search Taxpayer' },
         { href: '/app/gst-log', label: 'GST Log' },
+        { href: '/app/ai', label: 'AI Assist' },
         { href: '/member/tasks?category=GST+Registration', label: 'GST Registration' },
         { href: '/member/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
         { href: '/member/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
@@ -515,6 +529,7 @@ export const memberSections = [
     links: [
       { href: '/member/reports', label: 'Reports', icon: FileText, permission: 'reports.view_own' },
       { href: '/member/notifications', label: 'Notifications', icon: Bell },
+      { href: '/app/settings/notifications', label: 'My Notification Preferences', icon: Settings },
       { href: '/member/chat', label: 'Chat', icon: MessageCircle },
       { href: '/member/profile', label: 'Profile', icon: UserCircle },
     ],
@@ -556,7 +571,76 @@ function IconBox({ icon: Icon, active }) {
 
 // ── Sub-section link (3rd level — expandable child with its own children) ──
 
-function SubSectionLink({ child, pathname, cActive, subChildActive }) {
+// Read an array from localStorage once at state init. Used by Sidebar's
+// favorites/recents (5.2/5.3). Guards against SSR where window is undefined.
+function loadStored(key) {
+  if (typeof window === 'undefined') return []
+  try {
+    const v = JSON.parse(window.localStorage.getItem(key) || '[]')
+    return Array.isArray(v) ? v : []
+  } catch { return [] }
+}
+
+// Filter the section tree by a search query. Keeps a link if its label
+// matches; for parent links, also keeps if any child matches (and prunes to
+// just matching children). Sections with no surviving links are dropped.
+// Operates on the already permission+privacy-filtered tree, so hidden items
+// can never appear in search results.
+function filterSectionsByQuery(sections, query) {
+  const q = String(query || '').trim().toLowerCase()
+  if (!q) return sections
+  const linkMatches = (l) => (l.label || '').toLowerCase().includes(q)
+  const out = []
+  for (const section of sections) {
+    const links = []
+    for (const link of section.links) {
+      const selfMatch = linkMatches(link)
+      const kids = link.children ? link.children.filter(c => linkMatches(c) || (c.children || []).some(linkMatches)) : null
+      if (selfMatch) {
+        links.push(link)
+      } else if (kids && kids.length) {
+        links.push({ ...link, children: kids })
+      }
+    }
+    if (links.length) out.push({ ...section, links })
+  }
+  return out
+}
+
+// Walk the section tree to find the link (leaf or child) whose href matches
+// the current URL — used to record recents with a label/icon.
+function findLinkInSections(sections, url) {
+  for (const section of sections) {
+    for (const link of section.links) {
+      if (link.href === url) return { href: link.href, label: link.label }
+      if (link.children) {
+        for (const child of link.children) {
+          if (child.href === url) return { href: child.href, label: child.label }
+          if (child.children) {
+            for (const sc of child.children) {
+              if (sc.href === url) return { href: sc.href, label: sc.label }
+            }
+          }
+        }
+      }
+    }
+  }
+  return null
+}
+
+// Active-state matcher. When the link href carries a query string (e.g.
+// `/admin/tasks?category=GSTR1+Filling`), require an EXACT path+query match —
+// otherwise every `?category` child under /admin/tasks would highlight at once
+// (a real bug the audit flagged). Plain hrefs keep prefix matching.
+function isActive(href, pathname, currentSearch = '') {
+  const qIdx = href.indexOf('?')
+  if (qIdx !== -1) {
+    return pathname === href.slice(0, qIdx) && currentSearch === href.slice(qIdx + 1)
+  }
+  return pathname === href || pathname.startsWith(href + '/')
+}
+
+function SubSectionLink({ child, pathname, currentSearch, cActive, subChildActive }) {
   const [subExpanded, setSubExpanded] = useState(subChildActive)
 
   return (
@@ -595,7 +679,7 @@ function SubSectionLink({ child, pathname, cActive, subChildActive }) {
       {subExpanded && (
         <div className="relative" style={{ marginLeft: 12, paddingLeft: 14, borderLeft: '1px solid var(--border-color)' }}>
           {child.children.map(sc => {
-            const scActive = pathname === sc.href || pathname.startsWith(sc.href + '/')
+            const scActive = isActive(sc.href, pathname, currentSearch)
             return (
               <Link
                 key={sc.href}
@@ -631,10 +715,10 @@ function SubSectionLink({ child, pathname, cActive, subChildActive }) {
 
 // ── Sidebar Link (supports children for expandable sub-menus) ──
 
-function SidebarLink({ link, pathname, badgeCount = 0 }) {
-  const active = pathname === link.href || pathname.startsWith(link.href + '/')
+function SidebarLink({ link, pathname, currentSearch, badgeCount = 0 }) {
+  const active = isActive(link.href, pathname, currentSearch)
   const hasChildren = link.children && link.children.length > 0
-  const childActive = hasChildren && link.children.some(c => pathname === c.href || pathname.startsWith(c.href + '/'))
+  const childActive = hasChildren && link.children.some(c => isActive(c.href, pathname, currentSearch))
   const [expanded, setExpanded] = useState(childActive)
 
   const linkStyle = {
@@ -699,12 +783,12 @@ function SidebarLink({ link, pathname, badgeCount = 0 }) {
         {expanded && (
           <div className="relative" style={{ marginLeft: 29, paddingLeft: 18, borderLeft: '1px solid var(--border-color)' }}>
             {link.children.map(child => {
-              const cActive = pathname === child.href || pathname.startsWith(child.href + '/')
+              const cActive = isActive(child.href, pathname, currentSearch)
               const hasSubChildren = child.children && child.children.length > 0
-              const subChildActive = hasSubChildren && child.children.some(sc => pathname === sc.href || pathname.startsWith(sc.href + '/'))
+              const subChildActive = hasSubChildren && child.children.some(sc => isActive(sc.href, pathname, currentSearch))
 
               if (hasSubChildren) {
-                return <SubSectionLink key={child.label} child={child} pathname={pathname} cActive={cActive} subChildActive={subChildActive} />
+                return <SubSectionLink key={child.label} child={child} pathname={pathname} currentSearch={currentSearch} cActive={cActive} subChildActive={subChildActive} />
               }
 
               return (
@@ -798,7 +882,7 @@ function getBadgeCount(href, counts) {
   return 0
 }
 
-function SidebarSection({ section, isCollapsed, pathname, badgeCounts }) {
+function SidebarSection({ section, isCollapsed, pathname, currentSearch, badgeCounts, forceOpen = false }) {
   // Persist open/closed state across navigations so a user collapsing CRM
   // or FINANCE doesn't have it pop back open every time they switch
   // between /app/* and /admin/* (which sit in different route groups and
@@ -883,11 +967,11 @@ function SidebarSection({ section, isCollapsed, pathname, badgeCounts }) {
         </span>
       </div>
 
-      {/* Links */}
-      {open && (
+      {/* Links — auto-expand when searching so matches are visible. */}
+      {(open || forceOpen) && (
         <div>
           {section.links.map(link => (
-            <SidebarLink key={link.href} link={link} pathname={pathname} badgeCount={getBadgeCount(link.href, badgeCounts)} />
+            <SidebarLink key={link.href} link={link} pathname={pathname} currentSearch={currentSearch} badgeCount={getBadgeCount(link.href, badgeCounts)} />
           ))}
         </div>
       )}
@@ -905,8 +989,76 @@ const COUNT_KEY_MAP = {
   profileRequests: /\/profile-requests$/,
 }
 
-export default function Sidebar({ role }) {
+// Default export is a Suspense wrapper — `useSearchParams()` inside SidebarMain
+// would otherwise CSR-bail the dynamic-rendered shell pages at build time.
+// The fallback is a shaped skeleton so cross-group navigation (e.g.
+// /app/clients → /admin/tasks, where the DashboardShell remounts under a new
+// layout) shows the sidebar silhouette instead of going blank.
+export default function Sidebar(props) {
+  return (
+    <Suspense fallback={<SidebarSkeleton />}>
+      <SidebarMain {...props} />
+    </Suspense>
+  )
+}
+
+function SidebarSkeleton() {
+  // Honor the collapsed preference so the rail width stays constant — the
+  // page content doesn't reflow when the real sidebar resolves.
+  const { collapsed } = useSidebar()
+  return (
+    <aside
+      data-sidebar
+      aria-hidden="true"
+      className="fixed left-0 top-0 z-50 hidden md:flex h-screen flex-col"
+      style={{
+        width: collapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)',
+        background: 'var(--sidebar-bg)',
+        borderRight: '1px solid var(--sidebar-border)',
+      }}
+    >
+      <div
+        className="flex-shrink-0"
+        style={{ minHeight: 'var(--topbar-height)', borderBottom: '1px solid var(--sidebar-border)' }}
+      />
+      <div className="flex-1 overflow-hidden" style={{ padding: '12px' }}>
+        {collapsed
+          ? Array.from({ length: 8 }).map((_, j) => (
+              <div key={j} className="sb-skel mx-auto" style={{ width: 28, height: 28, borderRadius: 6, marginBottom: 12 }} />
+            ))
+          : [4, 5, 3].map((rows, i) => (
+              <div key={i} style={{ marginBottom: 20 }}>
+                <div className="sb-skel" style={{ width: '40%', height: 10, borderRadius: 3, marginBottom: 10 }} />
+                {Array.from({ length: rows }).map((_, j) => (
+                  <div key={j} className="sb-skel" style={{ width: `${60 + (j * 13) % 30}%`, height: 12, borderRadius: 4, marginBottom: 8 }} />
+                ))}
+              </div>
+            ))}
+      </div>
+      <style>{`
+        .sb-skel {
+          background: linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--sidebar-border) 50%, transparent) 0%,
+            color-mix(in srgb, var(--sidebar-border) 100%, transparent) 50%,
+            color-mix(in srgb, var(--sidebar-border) 50%, transparent) 100%
+          );
+          background-size: 200% 100%;
+          animation: sb-skel-shimmer 1.4s ease-in-out infinite;
+        }
+        @keyframes sb-skel-shimmer {
+          0% { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
+      `}</style>
+    </aside>
+  )
+}
+
+function SidebarMain({ role }) {
   const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const currentSearch = searchParams ? searchParams.toString() : ''
   const can = useHasPermission()
   const baseSections = sectionsByRole[role] || []
   const [hiddenKeys, setHiddenKeys] = useState([])
@@ -933,12 +1085,62 @@ export default function Sidebar({ role }) {
     () => filterSectionsByPrivacy(filterSectionsByPermission(baseSections, can), hiddenKeys),
     [baseSections, can, hiddenKeys],
   )
+
+  // Nav search (5.1) — filter the section tree by label. Operates on the
+  // already permission+privacy-filtered list so hidden items can never leak.
+  const [navQuery, setNavQuery] = useState('')
+  const filteredSections = useMemo(() => filterSectionsByQuery(sections, navQuery), [sections, navQuery])
+
+  // Favorites (5.2) and Recents (5.3) — load from localStorage during state
+  // init (lazy initializer is the recommended way to read a synchronous source
+  // once on mount; an effect-then-setState would trip the set-state-in-effect
+  // rule). `typeof window` guards against the SSR pass for client components.
+  const [favorites, setFavorites] = useState(() => loadStored('bizotic-sidebar-favorites'))
+  const [recents, setRecents] = useState(() => loadStored('bizotic-sidebar-recents'))
+
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isHovering, setIsHovering] = useState(false)
   const [badgeCounts, setBadgeCounts] = useState({})
   const { collapsed, toggleCollapsed } = useSidebar()
+  // localStorage-derived UI (favorites/recents and the pin-current-page button)
+  // must be hidden until after hydration, otherwise the first client render
+  // includes nodes the server didn't and React discards and regenerates the
+  // whole sidebar tree — visible as a brief "sections disappear" flash on
+  // cross-group navigation.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
 
   useEffect(() => { setMobileOpen(false) }, [pathname])
+
+  // Track recents: when the user navigates, find the matching nav link in the
+  // (already permission+privacy filtered) tree and push it onto the recents
+  // list. Hidden items can never appear because they aren't in the tree.
+  const fullUrl = currentSearch ? `${pathname}?${currentSearch}` : pathname
+  const currentLink = useMemo(() => findLinkInSections(sections, fullUrl), [sections, fullUrl])
+  useEffect(() => {
+    if (!currentLink) return
+    setRecents((prev) => {
+      const next = [currentLink, ...prev.filter((r) => r.href !== currentLink.href)].slice(0, 5)
+      try { localStorage.setItem('bizotic-sidebar-recents', JSON.stringify(next)) } catch { /* ignore */ }
+      return next
+    })
+  }, [currentLink])
+
+  // Drop favorites whose link is no longer visible (permission lost, item hidden) — 5.5.
+  const visibleFavorites = useMemo(
+    () => favorites.filter((f) => findLinkInSections(sections, f.href)),
+    [favorites, sections],
+  )
+  const currentIsFavorite = currentLink && favorites.some((f) => f.href === currentLink.href)
+  function toggleFavorite() {
+    if (!currentLink) return
+    setFavorites((prev) => {
+      const exists = prev.some((f) => f.href === currentLink.href)
+      const next = exists ? prev.filter((f) => f.href !== currentLink.href) : [...prev, currentLink].slice(0, 10)
+      try { localStorage.setItem('bizotic-sidebar-favorites', JSON.stringify(next)) } catch { /* ignore */ }
+      return next
+    })
+  }
 
   // Fetch sidebar badge counts once on mount
   useEffect(() => {
@@ -1042,17 +1244,121 @@ export default function Sidebar({ role }) {
           </button>
         </div>
 
+        {/* Search box + pin-current-page — hidden when the sidebar rail is collapsed. */}
+        {!displayedCollapsed && (
+          <div className="shrink-0 flex items-center gap-1.5 px-2 pt-1 pb-2">
+            <div className="relative flex-1">
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--gray-500)' }} />
+              <input
+                value={navQuery}
+                onChange={(e) => setNavQuery(e.target.value)}
+                placeholder="Search menu…"
+                className="w-full rounded-md py-1.5 pl-7 pr-7 text-sm outline-none"
+                style={{ background: 'var(--background)', color: 'var(--foreground)', border: '1px solid var(--sidebar-border)' }}
+                aria-label="Search navigation"
+              />
+              {navQuery && (
+                <button
+                  onClick={() => setNavQuery('')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5"
+                  style={{ color: 'var(--gray-500)' }}
+                  aria-label="Clear search"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            {mounted && currentLink && (
+              <button
+                onClick={toggleFavorite}
+                className="rounded-md p-1.5"
+                style={{ color: currentIsFavorite ? 'var(--primary)' : 'var(--gray-500)', border: '1px solid var(--sidebar-border)' }}
+                title={currentIsFavorite ? 'Unpin this page' : 'Pin this page to Favorites'}
+                aria-label={currentIsFavorite ? 'Unpin this page' : 'Pin this page'}
+              >
+                <Star size={14} fill={currentIsFavorite ? 'currentColor' : 'none'} />
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Nav */}
         <nav className="flex-1 min-h-0 overflow-y-auto" style={{ padding: displayedCollapsed ? '8px 6px' : '0 8px 8px' }}>
-          {sections.map((section, idx) => (
-            <SidebarSection
-              key={section.label + idx}
-              section={section}
-              isCollapsed={displayedCollapsed}
-              pathname={pathname}
-              badgeCounts={badgeCounts}
-            />
-          ))}
+          {/* Favorites — pinned pages. Filtered to only currently-visible items (5.5). */}
+          {mounted && !displayedCollapsed && !navQuery && visibleFavorites.length > 0 && (
+            <div className="mb-3">
+              <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--gray-500)' }}>
+                <Star size={11} /> Favorites
+              </div>
+              {visibleFavorites.map((f) => {
+                const fActive = isActive(f.href, pathname, currentSearch)
+                return (
+                  <Link
+                    key={f.href}
+                    href={f.href}
+                    className="flex items-center gap-2 truncate transition-colors"
+                    style={{
+                      padding: '6px 10px',
+                      marginBottom: 1,
+                      borderRadius: 5,
+                      fontSize: 13,
+                      color: fActive ? 'var(--primary)' : 'var(--menu-text)',
+                    }}
+                  >
+                    <Star size={11} className="shrink-0" style={{ color: fActive ? 'var(--primary)' : 'var(--gray-400)' }} fill="currentColor" />
+                    <span className="truncate">{f.label}</span>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Recents — only when not searching and there are recents. */}
+          {mounted && !displayedCollapsed && !navQuery && recents.length > 0 && (
+            <div className="mb-3">
+              <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--gray-500)' }}>
+                <History size={11} /> Recent
+              </div>
+              {recents.map((r) => {
+                const rActive = isActive(r.href, pathname, currentSearch)
+                return (
+                  <Link
+                    key={r.href}
+                    href={r.href}
+                    className="flex items-center gap-2 truncate transition-colors"
+                    style={{
+                      padding: '6px 10px',
+                      marginBottom: 1,
+                      borderRadius: 5,
+                      fontSize: 13,
+                      color: rActive ? 'var(--primary)' : 'var(--menu-text)',
+                    }}
+                  >
+                    <span className="shrink-0 rounded-full" style={{ width: 5, height: 5, background: rActive ? 'var(--primary)' : 'var(--gray-400)' }} />
+                    <span className="truncate">{r.label}</span>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+
+          {filteredSections.length === 0 ? (
+            <p className="px-3 py-4 text-xs" style={{ color: 'var(--gray-500)' }}>
+              No matching menu items.
+            </p>
+          ) : (
+            filteredSections.map((section, idx) => (
+              <SidebarSection
+                key={section.label + idx}
+                section={section}
+                isCollapsed={displayedCollapsed}
+                pathname={pathname}
+                currentSearch={currentSearch}
+                badgeCounts={badgeCounts}
+                forceOpen={Boolean(navQuery)}
+              />
+            ))
+          )}
         </nav>
 
         {/* Logout */}

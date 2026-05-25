@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import bcrypt from 'bcryptjs'
-import { sendProfileRequestEmail } from '@/lib/email'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 
 // PUT /api/auth/profile — Update own profile (admin: direct, others: request)
 export async function PUT(req) {
@@ -13,6 +12,7 @@ export async function PUT(req) {
     if (!decoded) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(decoded.organizationId)
 
     const { name, email: rawEmail, phone, currentPassword, newPassword } = await req.json()
 
@@ -22,7 +22,7 @@ export async function PUT(req) {
 
     const email = String(rawEmail).trim().toLowerCase()
 
-    const user = await prisma.user.findUnique({ where: { id: decoded.id } })
+    const user = await db.user.findUnique({ where: { id: decoded.id } })
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
@@ -39,7 +39,7 @@ export async function PUT(req) {
       if (newPassword.length < 6) {
         return NextResponse.json({ error: 'New password must be at least 6 characters' }, { status: 400 })
       }
-      await prisma.user.update({
+      await db.user.update({
         where: { id: decoded.id },
         data: { password: await bcrypt.hash(newPassword, 10) }
       })
@@ -53,7 +53,7 @@ export async function PUT(req) {
     // Admin: direct update
     if (isAdmin(decoded)) {
       if (email !== user.email) {
-        const existing = await prisma.user.findFirst({
+        const existing = await db.user.findFirst({
           where: { email: { equals: email, mode: 'insensitive' }, id: { not: decoded.id } },
         })
         if (existing) {
@@ -61,7 +61,7 @@ export async function PUT(req) {
         }
       }
 
-      const updated = await prisma.user.update({
+      const updated = await db.user.update({
         where: { id: decoded.id },
         data: { name, email, phone: phone || null },
         select: { id: true, name: true, email: true, phone: true, employeeId: true, role: true, profilePicture: true, isActive: true, createdAt: true }
@@ -72,7 +72,7 @@ export async function PUT(req) {
 
     // Non-admin: submit a profile change request
     // Check for existing pending request
-    const existingRequest = await prisma.profileRequest.findFirst({
+    const existingRequest = await db.profileRequest.findFirst({
       where: { userId: decoded.id, status: 'PENDING' }
     })
     if (existingRequest) {
@@ -96,7 +96,7 @@ export async function PUT(req) {
 
     // Validate email uniqueness if requesting email change
     if (requestedEmail) {
-      const existing = await prisma.user.findFirst({
+      const existing = await db.user.findFirst({
         where: { email: { equals: requestedEmail, mode: 'insensitive' }, id: { not: decoded.id } },
       })
       if (existing) {
@@ -104,7 +104,7 @@ export async function PUT(req) {
       }
     }
 
-    const request = await prisma.profileRequest.create({
+    const request = await db.profileRequest.create({
       data: {
         userId: decoded.id,
         requestedName,
@@ -114,7 +114,7 @@ export async function PUT(req) {
     })
 
     // Notify all admins (non-blocking)
-    const admins = await prisma.user.findMany({
+    const admins = await db.user.findMany({
       where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
       select: { id: true, email: true, name: true }
     })
@@ -124,19 +124,13 @@ export async function PUT(req) {
     if (requestedPhone !== null) changes.push(`Phone → ${requestedPhone || '(remove)'}`)
 
     for (const admin of admins) {
-      createNotification({
-        userId: admin.id || '',
-        type: 'PROFILE_REQUEST',
-        title: 'New Profile Change Request',
-        message: `${user.name} requested profile changes: ${changes.join(', ')}`,
-        link: '/admin/profile-requests',
+      notify({
+        scope: 'user',
+        recipientId: admin.id,
+        organizationId: user.organizationId,
+        event: 'PROFILE_REQUEST',
+        context: { requester: { name: user.name }, changes },
       })
-      sendProfileRequestEmail({
-        adminEmail: admin.email,
-        adminName: admin.name,
-        requesterName: user.name,
-        changes,
-      }).catch(() => {})
     }
 
     return NextResponse.json({

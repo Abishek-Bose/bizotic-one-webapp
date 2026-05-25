@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 
 const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']
 
@@ -10,6 +10,7 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -21,7 +22,7 @@ export async function GET(req) {
     if (status) where.status = status
 
     const [requests, total] = await Promise.all([
-      prisma.wfhRequest.findMany({
+      db.wfhRequest.findMany({
         where,
         include: {
           user: { select: { id: true, name: true, email: true, role: true, employeeId: true } },
@@ -31,7 +32,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.wfhRequest.count({ where }),
+      db.wfhRequest.count({ where }),
     ])
 
     return NextResponse.json({ requests, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -45,6 +46,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { startDate, endDate, reason } = body
@@ -62,7 +64,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'endDate must be on or after startDate' }, { status: 400 })
     }
 
-    const request = await prisma.wfhRequest.create({
+    const request = await db.wfhRequest.create({
       data: {
         userId: user.id,
         startDate: start,
@@ -76,7 +78,7 @@ export async function POST(req) {
     })
 
     // Notify all admins so they can approve/reject from /admin/wfh-requests
-    const admins = await prisma.user.findMany({
+    const admins = await db.user.findMany({
       where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
       select: { id: true },
     })
@@ -84,12 +86,12 @@ export async function POST(req) {
     const endStr = end.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })
     const dateRange = startStr === endStr ? startStr : `${startStr} – ${endStr}`
     for (const admin of admins) {
-      createNotification({
-        userId: admin.id,
-        type: 'WFH_APPLIED',
-        title: 'New WFH Request',
-        message: `${user.name} requested to work from home: ${dateRange}`,
-        link: '/admin/wfh-requests',
+      notify({
+        scope: 'user',
+        recipientId: admin.id,
+        organizationId: user.organizationId,
+        event: 'WFH_APPLIED',
+        context: { applicant: { name: user.name }, dateRange },
       })
     }
 

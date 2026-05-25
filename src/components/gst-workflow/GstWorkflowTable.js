@@ -16,6 +16,7 @@ import { Plus, Search, Pencil, Trash2, X } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import PageHeader from '@/components/PageHeader'
+import ConfirmDialog from '@/components/ConfirmDialog'
 
 // Client → form-field mapping when a suggestion is picked. Only fills the
 // target field if it's currently empty so we don't overwrite user input.
@@ -157,6 +158,8 @@ export default function GstWorkflowTable({ config, readOnly = false }) {
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -195,14 +198,21 @@ export default function GstWorkflowTable({ config, readOnly = false }) {
   useEffect(() => { fetchEntries() }, [fetchEntries])
   useEffect(() => { setPage(1) }, [search, statusFilter])
 
-  async function handleDelete(id) {
-    if (!confirm('Delete this entry?')) return
-    const res = await fetch(`${apiBase}/${id}`, { method: 'DELETE' })
-    if (res.ok) {
-      toast.success('Entry deleted')
-      fetchEntries()
-    } else {
-      toast.error('Failed to delete')
+  function handleDelete(id) { setConfirmDeleteId(id) }
+  async function confirmDeleteWorkflow() {
+    if (!confirmDeleteId) return
+    setDeleting(true)
+    try {
+      const res = await fetch(`${apiBase}/${confirmDeleteId}`, { method: 'DELETE' })
+      if (res.ok) {
+        toast.success('Entry deleted')
+        setConfirmDeleteId(null)
+        fetchEntries()
+      } else {
+        toast.error('Failed to delete')
+      }
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -389,6 +399,16 @@ export default function GstWorkflowTable({ config, readOnly = false }) {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!confirmDeleteId}
+        title="Delete entry"
+        message="Delete this entry? This cannot be undone."
+        confirmLabel="Delete"
+        busy={deleting}
+        onConfirm={confirmDeleteWorkflow}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
     </div>
   )
 }

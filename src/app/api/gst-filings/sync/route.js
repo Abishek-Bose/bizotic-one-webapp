@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { trackReturns, searchGstin, parseRetPrd, parseDof, mapRtnTypeToFilingType } from '@/lib/mastersIndia'
 
@@ -57,6 +57,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json().catch(() => ({}))
     const { fy, isQRMP = false } = body
@@ -68,11 +69,11 @@ export async function POST(req) {
     }
 
     if (!gstin && accountingClientId) {
-      const ac = await prisma.accountingClient.findUnique({ where: { id: accountingClientId }, select: { gstNo: true } })
+      const ac = await db.accountingClient.findUnique({ where: { id: accountingClientId }, select: { gstNo: true } })
       gstin = ac?.gstNo || null
     }
     if (!gstin && clientId) {
-      const c = await prisma.client.findUnique({ where: { id: clientId }, select: { gstin: true } })
+      const c = await db.client.findUnique({ where: { id: clientId }, select: { gstin: true } })
       gstin = c?.gstin || null
     }
     if (!gstin) {
@@ -81,7 +82,7 @@ export async function POST(req) {
 
     let filedList
     try {
-      filedList = await trackReturns(gstin, fy)
+      filedList = await trackReturns(gstin, fy, { organizationId: user.organizationId, userId: user.id })
     } catch (err) {
       const status = err.code === 'MASTERSINDIA_CONFIG' ? 500 : 502
       return NextResponse.json({ error: err.message, code: err.code || 'API_ERROR' }, { status })
@@ -98,7 +99,7 @@ export async function POST(req) {
     // proceed with the trackReturns sync — the lookup is purely additive.
     let taxpayer = null
     try {
-      taxpayer = await searchGstin(gstin)
+      taxpayer = await searchGstin(gstin, { organizationId: user.organizationId, userId: user.id })
     } catch (err) {
       if (err.code !== 'MASTERSINDIA_NOT_SUBSCRIBED') {
         console.warn('[gst-filings/sync] searchGstin failed:', err.message)
@@ -151,7 +152,7 @@ export async function POST(req) {
                        : [baseType]
       }
 
-      const existing = await prisma.gstFilingEntry.findFirst({
+      const existing = await db.gstFilingEntry.findFirst({
         where: {
           gstNo: gstin,
           filingType: { in: typeCandidates },
@@ -201,7 +202,7 @@ export async function POST(req) {
         continue
       }
 
-      const saved = await prisma.gstFilingEntry.update({
+      const saved = await db.gstFilingEntry.update({
         where: { id: existing.id },
         data: patch,
       })

@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/items/units â€” List all item units
@@ -13,6 +13,7 @@ export async function GET(req) {
     if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search')
@@ -26,7 +27,7 @@ export async function GET(req) {
         }
       : {}
 
-    const units = await prisma.itemUnit.findMany({
+    const units = await db.itemUnit.findMany({
       where,
       include: { _count: { select: { items: true } } },
       orderBy: { name: 'asc' },
@@ -49,6 +50,7 @@ export async function POST(req) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { name, shortName } = await req.json()
 
@@ -60,7 +62,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Short name is required' }, { status: 400 })
     }
 
-    const existing = await prisma.itemUnit.findUnique({
+    const existing = await db.itemUnit.findUnique({
       where: { name: name.trim() }
     })
 
@@ -68,7 +70,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Unit already exists' }, { status: 409 })
     }
 
-    const unit = await prisma.itemUnit.create({
+    const unit = await db.itemUnit.create({
       data: { name: name.trim(), shortName: shortName.trim() },
       include: { _count: { select: { items: true } } },
     })

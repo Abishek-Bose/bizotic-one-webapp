@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { createNotification } from '@/lib/notifications'
@@ -11,6 +11,7 @@ export async function PUT(req, { params }) {
     if (!decoded || !isAdmin(decoded)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
     }
+    const db = forOrg(decoded.organizationId)
 
     const { id } = await params
     const { action, rejectionNote } = await req.json()
@@ -19,7 +20,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
     }
 
-    const request = await prisma.profileRequest.findUnique({
+    const request = await db.profileRequest.findUnique({
       where: { id },
       include: { user: true }
     })
@@ -37,7 +38,7 @@ export async function PUT(req, { params }) {
       if (request.requestedName) updateData.name = request.requestedName
       if (request.requestedEmail) {
         // Re-validate email uniqueness at approval time
-        const existing = await prisma.user.findUnique({ where: { email: request.requestedEmail } })
+        const existing = await db.user.findUnique({ where: { email: request.requestedEmail } })
         if (existing && existing.id !== request.userId) {
           return NextResponse.json({ error: 'Requested email is already taken' }, { status: 409 })
         }
@@ -47,12 +48,12 @@ export async function PUT(req, { params }) {
       if (request.requestedProfilePicture) updateData.profilePicture = request.requestedProfilePicture
 
       // Transaction: update user + mark request approved
-      const [updatedRequest] = await prisma.$transaction([
-        prisma.profileRequest.update({
+      const [updatedRequest] = await db.$transaction([
+        db.profileRequest.update({
           where: { id },
           data: { status: 'APPROVED' }
         }),
-        prisma.user.update({
+        db.user.update({
           where: { id: request.userId },
           data: updateData
         })
@@ -70,7 +71,7 @@ export async function PUT(req, { params }) {
     }
 
     // Reject
-    const updated = await prisma.profileRequest.update({
+    const updated = await db.profileRequest.update({
       where: { id },
       data: { status: 'REJECTED', rejectionNote: rejectionNote || null }
     })

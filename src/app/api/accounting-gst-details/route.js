@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/accounting-gst-details — List all accounting GST details
@@ -9,8 +9,9 @@ export async function GET() {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
-    const gstDetails = await prisma.accountingGstDetail.findMany({
+    const gstDetails = await db.accountingGstDetail.findMany({
       include: {
         accountingClient: {
           select: { id: true, clientName: true, clientShortCode: true, gstin: true },
@@ -36,6 +37,7 @@ export async function POST(req) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { accountingClientId, firmName, firmType, email, mobile, authorisedPerson, businessAddress } = body
@@ -45,13 +47,13 @@ export async function POST(req) {
     }
 
     // Check if client exists
-    const client = await prisma.accountingClient.findUnique({ where: { id: accountingClientId } })
+    const client = await db.accountingClient.findUnique({ where: { id: accountingClientId } })
     if (!client) {
       return NextResponse.json({ error: 'Accounting client not found' }, { status: 404 })
     }
 
     // Upsert — create or update
-    const gstDetail = await prisma.accountingGstDetail.upsert({
+    const gstDetail = await db.accountingGstDetail.upsert({
       where: { accountingClientId },
       create: {
         accountingClientId,

@@ -10,8 +10,11 @@ import { SidebarProvider, useSidebar } from './SidebarContext'
 import { UserProvider, useUser } from './UserContext'
 import ThemeCustomizer from './ThemeCustomizer'
 import GlobalSearch from './GlobalSearch'
+import PlanUsageBadge from './PlanUsageBadge'
+import OnboardingChecklist from './OnboardingChecklist'
 import ReminderWatcher from './calendar/ReminderWatcher'
 import PrivacyGate from './PrivacyGate'
+import SupportSessionBanner from './SupportSessionBanner'
 import { Suspense } from 'react'
 import { isAdmin } from '@/lib/roles'
 
@@ -25,6 +28,7 @@ function ShellInner({ role: explicitRole, children }) {
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--background)' }}>
+      <SupportSessionBanner />
       {!hidden && <Sidebar role={role} />}
       <ActiveMembers />
       <div
@@ -35,6 +39,8 @@ function ShellInner({ role: explicitRole, children }) {
         }}
       >
         <Header user={user} />
+        <PlanUsageBadge />
+        <OnboardingChecklist />
         {!isAdmin(user) && <AttendanceCheckIn />}
         <main className="p-3 md:p-5 lg:p-6">
           <AutoBreadcrumb />

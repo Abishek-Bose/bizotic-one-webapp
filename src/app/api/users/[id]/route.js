@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import bcrypt from 'bcryptjs'
@@ -15,10 +15,11 @@ export async function GET(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const foundUser = await prisma.user.findUnique({
+    const foundUser = await db.user.findUnique({
       where: { id },
       select: {
         id: true,
@@ -62,11 +63,12 @@ export async function PUT(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
 
-    const existing = await prisma.user.findUnique({ where: { id } })
+    const existing = await db.user.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
@@ -87,7 +89,7 @@ export async function PUT(req, { params }) {
     if (body.email) {
       body.email = String(body.email).trim().toLowerCase()
       if (body.email !== existing.email) {
-        const duplicate = await prisma.user.findFirst({
+        const duplicate = await db.user.findFirst({
           where: { email: { equals: body.email, mode: 'insensitive' }, id: { not: id } },
         })
         if (duplicate) {
@@ -98,7 +100,7 @@ export async function PUT(req, { params }) {
 
     // Check employeeId uniqueness if changing
     if (body.employeeId && body.employeeId !== existing.employeeId) {
-      const empDuplicate = await prisma.user.findUnique({ where: { employeeId: body.employeeId } })
+      const empDuplicate = await db.user.findUnique({ where: { employeeId: body.employeeId } })
       if (empDuplicate) {
         return NextResponse.json({ error: 'Employee ID already in use' }, { status: 409 })
       }
@@ -110,7 +112,7 @@ export async function PUT(req, { params }) {
       hashedPassword = await bcrypt.hash(body.password, 10)
     }
 
-    const updated = await prisma.user.update({
+    const updated = await db.user.update({
       where: { id },
       data: {
         ...(body.name && { name: body.name }),
@@ -154,6 +156,7 @@ export async function DELETE(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
@@ -162,7 +165,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Cannot delete your own account' }, { status: 400 })
     }
 
-    const existing = await prisma.user.findUnique({ where: { id } })
+    const existing = await db.user.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
@@ -171,7 +174,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'User is already deleted' }, { status: 400 })
     }
 
-    await prisma.user.update({
+    await db.user.update({
       where: { id },
       data: { isDeleted: true, isActive: false }
     })

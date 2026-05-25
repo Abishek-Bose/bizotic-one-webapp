@@ -17,19 +17,35 @@ import { userCanClient } from '@/lib/permissions'
 
 const UserContext = createContext({ user: null, loading: true, refresh: () => {} })
 
+// Module-scope cache so UserProvider remounts can initialise with the
+// last-known user instead of starting from null. Cross-group navigation
+// (e.g. /app/clients → /admin/tasks) tears down the entire DashboardShell
+// because each route group has its own layout; without this cache, the new
+// UserProvider would briefly hold `user=null`, useHasPermission() would
+// return false for everything, and every permission-gated sidebar item
+// would vanish for ~500ms while /api/auth/me refetched. The cache lives
+// for the lifetime of the JS module (one tab); a full reload clears it.
+// Server requests get a fresh module instance, so SSR always sees `null`
+// and no hydration mismatch is introduced.
+let cachedUser = null
+
 export function UserProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(cachedUser)
+  const [loading, setLoading] = useState(cachedUser === null)
 
   const refresh = useCallback(async () => {
-    setLoading(true)
     try {
       const res = await fetch('/api/auth/me')
-      if (!res.ok) { setUser(null); return }
-      const data = await res.json()
-      setUser(data.user || null)
+      if (!res.ok) {
+        cachedUser = null
+        setUser(null)
+      } else {
+        const data = await res.json()
+        cachedUser = data.user || null
+        setUser(cachedUser)
+      }
     } catch {
-      setUser(null)
+      // Network blip — keep the cached user rather than flashing to null.
     } finally {
       setLoading(false)
     }

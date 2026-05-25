@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { getSignedDownloadUrl } from '@/lib/s3'
@@ -12,10 +12,12 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
+    const db = forOrg(user.organizationId)
+
     const { id } = await params
 
     // Get file record
-    const file = await prisma.file.findUnique({
+    const file = await db.file.findUnique({
       where: { id },
       include: { task: true },
     })

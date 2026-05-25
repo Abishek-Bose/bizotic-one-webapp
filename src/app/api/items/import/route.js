@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { bufferToRows } from '@/lib/excel'
 
@@ -12,6 +12,7 @@ export async function POST(req) {
   if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
+  const db = forOrg(user.organizationId)
 
   const formData = await req.formData()
   const file = formData.get('file')
@@ -22,8 +23,8 @@ export async function POST(req) {
 
   // Cache categories + units once for all rows
   const [categories, units] = await Promise.all([
-    prisma.itemCategory.findMany(),
-    prisma.itemUnit.findMany(),
+    db.itemCategory.findMany(),
+    db.itemUnit.findMany(),
   ])
   const catByName = new Map(categories.map(c => [c.name.toLowerCase(), c.id]))
   const unitByCode = new Map(units.map(u => [u.shortName.toLowerCase(), u.id]))
@@ -56,15 +57,15 @@ export async function POST(req) {
 
     try {
       if (itemCode) {
-        const existing = await prisma.item.findUnique({ where: { itemCode } })
+        const existing = await db.item.findUnique({ where: { itemCode } })
         if (existing) {
-          await prisma.item.update({ where: { id: existing.id }, data })
+          await db.item.update({ where: { id: existing.id }, data })
           updated++
           continue
         }
         data.itemCode = itemCode
       }
-      await prisma.item.create({ data })
+      await db.item.create({ data })
       created++
     } catch (e) {
       skipped++

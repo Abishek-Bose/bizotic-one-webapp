@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/faq — List FAQs with pagination and search
@@ -9,6 +9,7 @@ export async function GET(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search')
@@ -26,13 +27,13 @@ export async function GET(req) {
     }
 
     const [faqs, total] = await Promise.all([
-      prisma.faq.findMany({
+      db.faq.findMany({
         where,
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
       }),
-      prisma.faq.count({ where }),
+      db.faq.count({ where }),
     ])
 
     return NextResponse.json({
@@ -57,6 +58,7 @@ export async function POST(req) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { question, answer, category, status } = body
@@ -65,7 +67,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Question, answer, and category are required' }, { status: 400 })
     }
 
-    const faq = await prisma.faq.create({
+    const faq = await db.faq.create({
       data: { question, answer, category, status: status || 'Active' },
     })
 

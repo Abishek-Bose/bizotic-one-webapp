@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 
@@ -45,7 +45,7 @@ function statusCountsFromGroup(group) {
   return out
 }
 
-async function adminStats() {
+async function adminStats(db) {
   const [
     totalClients,
     statusGroup,
@@ -54,12 +54,12 @@ async function adminStats() {
     invoiceByStatus,
     tasks,
   ] = await Promise.all([
-    prisma.client.count(),
-    prisma.task.groupBy({ by: ['status'], _count: { id: true } }),
-    prisma.billing.count({ where: { paymentStatus: 'PENDING' } }),
-    prisma.billing.aggregate({ where: { paymentStatus: 'PAID' }, _sum: { amount: true } }),
-    prisma.invoice.groupBy({ by: ['status'], _sum: { grandTotal: true } }),
-    prisma.task.findMany({ take: 1000, orderBy: { createdAt: 'desc' }, include: TASK_INCLUDE }),
+    db.client.count(),
+    db.task.groupBy({ by: ['status'], _count: { id: true } }),
+    db.billing.count({ where: { paymentStatus: 'PENDING' } }),
+    db.billing.aggregate({ where: { paymentStatus: 'PAID' }, _sum: { amount: true } }),
+    db.invoice.groupBy({ by: ['status'], _sum: { grandTotal: true } }),
+    db.task.findMany({ take: 1000, orderBy: { createdAt: 'desc' }, include: TASK_INCLUDE }),
   ])
 
   const statusCounts = statusCountsFromGroup(statusGroup)
@@ -96,7 +96,7 @@ async function adminStats() {
   }
 }
 
-async function bdmStats(user) {
+async function bdmStats(db, user) {
   // BDM sees their own clients + tasks where they're creator or assignee.
   const taskWhere = { OR: [{ assignedById: user.id }, { teamLeaderId: user.id }] }
   const clientWhere = { bdmId: user.id }
@@ -113,13 +113,13 @@ async function bdmStats(user) {
     invoiceByStatus,
     tasks,
   ] = await Promise.all([
-    prisma.client.count({ where: clientWhere }),
-    prisma.task.groupBy({ by: ['status'], where: taskWhere, _count: { id: true } }),
-    prisma.billing.count({ where: { ...billingWhere, paymentStatus: 'PENDING' } }),
-    prisma.billing.aggregate({ where: { ...billingWhere, paymentStatus: 'PAID' }, _sum: { amount: true } }),
-    prisma.billing.aggregate({ where: { ...billingWhere, paymentStatus: 'PENDING' }, _sum: { amount: true } }),
-    prisma.invoice.groupBy({ by: ['status'], where: invoiceWhere, _sum: { grandTotal: true } }),
-    prisma.task.findMany({ where: taskWhere, take: 1000, orderBy: { createdAt: 'desc' }, include: TASK_INCLUDE }),
+    db.client.count({ where: clientWhere }),
+    db.task.groupBy({ by: ['status'], where: taskWhere, _count: { id: true } }),
+    db.billing.count({ where: { ...billingWhere, paymentStatus: 'PENDING' } }),
+    db.billing.aggregate({ where: { ...billingWhere, paymentStatus: 'PAID' }, _sum: { amount: true } }),
+    db.billing.aggregate({ where: { ...billingWhere, paymentStatus: 'PENDING' }, _sum: { amount: true } }),
+    db.invoice.groupBy({ by: ['status'], where: invoiceWhere, _sum: { grandTotal: true } }),
+    db.task.findMany({ where: taskWhere, take: 1000, orderBy: { createdAt: 'desc' }, include: TASK_INCLUDE }),
   ])
 
   const statusCounts = statusCountsFromGroup(statusGroup)
@@ -159,22 +159,22 @@ async function bdmStats(user) {
   }
 }
 
-async function memberStats(user) {
+async function memberStats(db, user) {
   // Leader / Member: the same scope rule as /api/tasks for non-admin —
   // tasks the user created or was assigned. Counts come pre-aggregated
   // so the dashboard doesn't filter the array client-side anymore.
   const taskWhere = { OR: [{ assignedById: user.id }, { teamLeaderId: user.id }] }
 
   const [statusGroup, overdueCount, tasks] = await Promise.all([
-    prisma.task.groupBy({ by: ['status'], where: taskWhere, _count: { id: true } }),
-    prisma.task.count({
+    db.task.groupBy({ by: ['status'], where: taskWhere, _count: { id: true } }),
+    db.task.count({
       where: {
         ...taskWhere,
         deadline: { lt: new Date() },
         status: { not: 'COMPLETED' },
       },
     }),
-    prisma.task.findMany({ where: taskWhere, take: 1000, orderBy: { createdAt: 'desc' }, include: TASK_INCLUDE }),
+    db.task.findMany({ where: taskWhere, take: 1000, orderBy: { createdAt: 'desc' }, include: TASK_INCLUDE }),
   ])
 
   const statusCounts = statusCountsFromGroup(statusGroup)
@@ -203,14 +203,15 @@ export async function GET() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     let payload
     if (isAdmin(user)) {
-      payload = await adminStats()
+      payload = await adminStats(db)
     } else if (user.role === 'bdm') {
-      payload = await bdmStats(user)
+      payload = await bdmStats(db, user)
     } else if (user.role === 'team_leader' || user.role === 'team_member') {
-      payload = await memberStats(user)
+      payload = await memberStats(db, user)
     } else {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }

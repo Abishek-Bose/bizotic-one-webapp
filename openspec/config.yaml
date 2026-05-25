@@ -1,14 +1,14 @@
 schema: spec-driven
 
 context: |
-  Tech stack: Next.js 16 (App Router), React 19, Tailwind CSS 4, Prisma 7 with SQLite, jose (JWT auth)
+  Tech stack: Next.js 16 (App Router), React 19, Tailwind CSS 4, Prisma 7 with Neon Postgres, jose (JWT auth)
   UI: lucide-react icons, recharts for charts, react-easy-crop for image cropping, jspdf for PDF export
   Domain: Bizotic CRM — internal business management platform with billing, client management, and team management
   Roles: admin, bdm (business development manager), leader, member — each has its own route group under src/app/(role)/
   API routes live under src/app/api/ using Next.js Route Handlers
   Auth: JWT-based with jose, stored in cookies — no next-auth sessions
-  DB: SQLite via Prisma, models include User, Client, Team, Activity, Invoice, InvoiceItem, Item, ItemCategory, ItemUnit, Payment, Expense, RecurringInvoice, etc.
-  Image uploads: Cloudinary
+  DB: Neon Postgres via Prisma (@prisma/adapter-neon), models include User, Client, Team, Activity, Invoice, InvoiceItem, Item, ItemCategory, ItemUnit, Payment, Expense, RecurringInvoice, etc.
+  File uploads: AWS S3 served via CloudFront
   Styling: Tailwind utility classes, dark mode support, no CSS modules
   Language: JavaScript (not TypeScript)
   Conventions: functional components, server components by default, "use client" only when needed

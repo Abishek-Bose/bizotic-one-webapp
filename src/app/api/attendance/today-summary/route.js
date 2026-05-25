@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 // GET /api/attendance/today-summary
@@ -12,6 +12,7 @@ export async function GET() {
     if (!(await userHasPermission(user, 'attendance.view_all'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -19,12 +20,12 @@ export async function GET() {
     tomorrow.setDate(tomorrow.getDate() + 1)
 
     const [totalEmployees, todays, onLeaveCount] = await Promise.all([
-      prisma.user.count({ where: { isActive: true, isDeleted: false } }),
-      prisma.attendance.findMany({
+      db.user.count({ where: { isActive: true, isDeleted: false } }),
+      db.attendance.findMany({
         where: { date: { gte: today, lt: tomorrow } },
         select: { status: true, isLate: true, userId: true },
       }),
-      prisma.leaveRequest.count({
+      db.leaveRequest.count({
         where: {
           status: 'APPROVED',
           startDate: { lte: today },

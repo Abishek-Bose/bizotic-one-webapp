@@ -162,14 +162,55 @@ enum HolidayType {
   OPTIONAL
 }
 
+// ─── Multi-tenancy ──────────────────────────────────────────────
+// Bizotic is multi-tenant via shared-schema row-level scoping. Every
+// tenant-scoped model carries `organizationId` (indexed scalar — the FK
+// constraint is added in the SQL migration, not declared as a Prisma relation,
+// to avoid 55 back-relation arrays on Organization). Query scoping is enforced
+// centrally by the Prisma extension in src/lib/tenantPrisma.js (forOrg()).
+//
+// GLOBAL (NOT tenant-scoped) models — shared across all organizations:
+//   Permission (master catalog), Plan (subscription catalog).
+// Everything else with an `organizationId` is tenant-scoped.
+//
+// Per-org uniqueness: constraints that used to be globally unique (invoice
+// numbers, client short codes, item codes, role keys, etc.) are now scoped
+// with @@unique([organizationId, <field>]) so two firms can reuse a value.
+// Exceptions kept globally unique: User.email (one login = one org),
+// Invoice.publicToken / Invoice.irn (public/global identifiers).
+
+model Organization {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  gstin        String?
+  teamSize     String?
+  // True for the grandfathered internal org (free ENTERPRISE plan, no Razorpay).
+  isInternal   Boolean  @default(false)
+  onboardedAt  DateTime?
+  // GST notice-fetch credit ledger. Replenished to the plan allotment each
+  // billing period. When it hits zero, calls still proceed (allow + bill
+  // overage later — see plan-enforcement spec) and gstOverageCount accrues.
+  gstCreditBalance Int   @default(0)
+  gstOverageCount  Int   @default(0)
+  // Phase 2: dismiss flag for the first-run onboarding checklist.
+  onboardingChecklistDismissedAt DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  subscription Subscription?
+}
+
 model User {
   id              String           @id @default(cuid())
+  organizationId  String?
   name            String
   email           String           @unique
   password        String
   role            String           @default("member")
+  orgRole         String?
+  emailVerified   Boolean          @default(false)
   phone           String?
-  employeeId      String?          @unique
+  employeeId      String?
   designation     String?
   teamId          String?
   bdmId           String?
@@ -185,6 +226,8 @@ model User {
   gstActivities   GstActivity[]
   permissionOverrides UserPermissionOverride[] @relation("UserPermissionOverrides")
   clientsManaged  Client[]         @relation("BdmClients")
+  accountingClientsAsBdm AccountingClient[] @relation("BdmAccountingClients")
+  assignedFilings GstFilingEntry[] @relation("AssignedFilings")
   dailyReports         DailyReport[]   @relation("ReportAuthor")
   dailyReportsReceived DailyReport[]   @relation("ReportRecipient")
   dailyReportsReviewed DailyReport[]   @relation("ReportReviewer")
@@ -225,10 +268,26 @@ model User {
   supportTicketsRequested SupportTicket[] @relation("SupportTicketRequester")
   supportTicketsAssigned  SupportTicket[] @relation("SupportTicketAssignee")
   policiesUploaded        Policy[]
+  verificationTokens      EmailVerificationToken[]
+
+  @@unique([organizationId, employeeId])
+  @@index([organizationId])
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model ProfileRequest {
   id                      String   @id @default(cuid())
+  organizationId          String?
   userId                  String
   requestedName           String?
   requestedEmail          String?
@@ -239,12 +298,15 @@ model ProfileRequest {
   updatedAt               DateTime @updatedAt
   requestedProfilePicture String?
   user                    User     @relation(fields: [userId], references: [id])
+
+  @@index([organizationId])
 }
 
 model Client {
   id                  String    @id @default(cuid())
+  organizationId      String?
   clientName          String
-  clientShortCode     String    @unique
+  clientShortCode     String
   bdmId               String?
   totalRevenue        Float     @default(0)
   gstin               String?
@@ -281,10 +343,20 @@ model Client {
   // a CIN; a CLIENT party leaves it null.
   partyType           String           @default("CLIENT")
   cin                 String?
+  portalUsers         ClientPortalUser[]
+  documents           ClientDocument[]
+  commsConsent        ClientCommsConsent?
+  whatsappMessages    WhatsAppMessage[]
+  documentRequests    DocumentRequest[]
+  portalNotifications PortalNotification[]
+
+  @@unique([organizationId, clientShortCode])
+  @@index([organizationId])
 }
 
 model PartyAddress {
   id        String   @id @default(cuid())
+  organizationId String?
   clientId  String
   label     String
   address   String
@@ -294,10 +366,12 @@ model PartyAddress {
   client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@index([clientId])
+  @@index([organizationId])
 }
 
 model GstDetail {
   id               String      @id @default(cuid())
+  organizationId   String?
   clientId         String      @unique
   firmName         String
   firmType         GstFirmType
@@ -318,10 +392,13 @@ model GstDetail {
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
   client           Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model Task {
   id           String     @id @default(cuid())
+  organizationId String?
   clientId     String
   category     String
   description  String
@@ -349,10 +426,13 @@ model Task {
   teamLeader   User       @relation("TeamLeader", fields: [teamLeaderId], references: [id])
   assignedBy   User       @relation("AssignedBy", fields: [assignedById], references: [id])
   client       Client     @relation(fields: [clientId], references: [id])
+
+  @@index([organizationId])
 }
 
 model Activity {
   id        String   @id @default(cuid())
+  organizationId String?
   taskId    String?
   dealId    String?
   leadId    String?
@@ -364,10 +444,13 @@ model Activity {
   task      Task?    @relation(fields: [taskId], references: [id])
   deal      Deal?    @relation(fields: [dealId], references: [id])
   lead      Lead?    @relation(fields: [leadId], references: [id])
+
+  @@index([organizationId])
 }
 
 model File {
   id            String   @id @default(cuid())
+  organizationId String?
   taskId        String
   filePath      String
   fileName      String   @default("")
@@ -377,10 +460,13 @@ model File {
   createdAt     DateTime @default(now())
   uploader      User     @relation(fields: [uploadedBy], references: [id])
   task          Task     @relation(fields: [taskId], references: [id])
+
+  @@index([organizationId])
 }
 
 model Notification {
   id        String   @id @default(cuid())
+  organizationId String?
   userId    String
   type      String
   title     String
@@ -389,21 +475,28 @@ model Notification {
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
+
+  @@index([organizationId])
 }
 
 model Team {
   id          String   @id @default(cuid())
-  name        String   @unique
+  organizationId String?
+  name        String
   description String?
   leaderId    String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   leader      User     @relation("TeamLeaderOf", fields: [leaderId], references: [id])
   members     User[]   @relation("TeamMembers")
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
 }
 
 model DailyReport {
   id            String   @id @default(cuid())
+  organizationId String?
   userId        String
   recipientId   String?
   reportDate    DateTime @default(now())
@@ -425,10 +518,12 @@ model DailyReport {
 
   @@index([recipientId, status])
   @@index([userId, reportDate])
+  @@index([organizationId])
 }
 
 model ReportAuditEntry {
   id         String      @id @default(cuid())
+  organizationId String?
   reportId   String
   actorId    String
   fromStatus String?
@@ -439,10 +534,12 @@ model ReportAuditEntry {
   actor      User        @relation("ReportAuditActor", fields: [actorId], references: [id])
 
   @@index([reportId, createdAt])
+  @@index([organizationId])
 }
 
 model ReportComment {
   id        String      @id @default(cuid())
+  organizationId String?
   reportId  String
   userId    String
   body      String
@@ -452,18 +549,23 @@ model ReportComment {
   user      User        @relation(fields: [userId], references: [id])
 
   @@index([reportId])
+  @@index([organizationId])
 }
 
 model TimeLog {
   id        String   @id @default(cuid())
+  organizationId String?
   userId    String
   action    String   // "login" or "logout"
   timestamp DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
+
+  @@index([organizationId])
 }
 
 model Billing {
   id            String    @id @default(cuid())
+  organizationId String?
   taskId        String
   clientId      String
   amount        Float
@@ -474,31 +576,42 @@ model Billing {
   updatedAt     DateTime  @updatedAt
   client        Client    @relation(fields: [clientId], references: [id])
   task          Task      @relation(fields: [taskId], references: [id])
+
+  @@index([organizationId])
 }
 
 // ─── Billing Module: New Models ─────────────────────────────────
 
 model ItemCategory {
   id    String @id @default(cuid())
-  name  String @unique
+  organizationId String?
+  name  String
   items Item[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
 }
 
 model ItemUnit {
   id        String @id @default(cuid())
-  name      String @unique
+  organizationId String?
+  name      String
   shortName String
   items     Item[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
 }
 
 model Item {
   id                   String        @id @default(cuid())
+  organizationId       String?
   name                 String
   type                 String        @default("product")
   hsnCode              String?
   unitId               String?
   categoryId           String?
-  itemCode             String?       @unique
+  itemCode             String?
   imageUrl             String?
   salePrice            Float         @default(0)
   salePriceWithTax     Boolean       @default(false)
@@ -512,7 +625,7 @@ model Item {
   openingStockDate     DateTime?
   reorderPoint         Float?
   minStockQty          Float?
-  taskCategory         String?       @unique
+  taskCategory         String?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
   unit                 ItemUnit?     @relation(fields: [unitId], references: [id])
@@ -520,10 +633,15 @@ model Item {
   invoiceItems         InvoiceItem[]
   stockAdjustments     StockAdjustment[]
   netPriceQuoteItems   NetPriceQuoteItem[]
+
+  @@unique([organizationId, itemCode])
+  @@unique([organizationId, taskCategory])
+  @@index([organizationId])
 }
 
 model StockAdjustment {
   id        String   @id @default(cuid())
+  organizationId String?
   itemId    String
   qtyChange Float
   reason    String
@@ -533,11 +651,13 @@ model StockAdjustment {
   item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   @@index([itemId, createdAt])
+  @@index([organizationId])
 }
 
 model Invoice {
   id            String        @id @default(cuid())
-  invoiceNumber String        @unique
+  organizationId String?
+  invoiceNumber String
   clientId      String
   createdById   String
   taskId        String?       @unique
@@ -591,10 +711,14 @@ model Invoice {
   fromNetPriceQuote NetPriceQuote? @relation("NetPriceQuoteInvoice")
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+
+  @@unique([organizationId, invoiceNumber])
+  @@index([organizationId])
 }
 
 model InvoiceItem {
   id           String  @id @default(cuid())
+  organizationId String?
   invoiceId    String
   itemId       String?
   description  String
@@ -612,10 +736,13 @@ model InvoiceItem {
   total        Float
   invoice      Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   item         Item?   @relation(fields: [itemId], references: [id])
+
+  @@index([organizationId])
 }
 
 model Payment {
   id            String           @id @default(cuid())
+  organizationId String?
   invoiceId     String?
   clientId      String
   amount        Float
@@ -629,10 +756,13 @@ model Payment {
   createdAt     DateTime         @default(now())
   invoice       Invoice?         @relation(fields: [invoiceId], references: [id])
   client        Client           @relation(fields: [clientId], references: [id])
+
+  @@index([organizationId])
 }
 
 model Expense {
   id          String   @id @default(cuid())
+  organizationId String?
   userId      String
   category    String
   amount      Float
@@ -641,10 +771,13 @@ model Expense {
   receiptUrl  String?
   user        User     @relation(fields: [userId], references: [id])
   createdAt   DateTime @default(now())
+
+  @@index([organizationId])
 }
 
 model CompanySettings {
   id                 String   @id @default(cuid())
+  organizationId     String?
   profileName        String   @default("Default")
   isDefault          Boolean  @default(false)
   companyName        String   @default("")
@@ -664,20 +797,26 @@ model CompanySettings {
   termsAndConditions String   @default("Thanks for doing business with us!")
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
+
+  @@index([organizationId])
 }
 
 model RecurringInvoice {
   id            String    @id @default(cuid())
+  organizationId String?
   invoiceId     String    @unique
   interval      String
   nextDate      DateTime
   active        Boolean   @default(true)
   lastGenerated DateTime?
   invoice       Invoice   @relation(fields: [invoiceId], references: [id])
+
+  @@index([organizationId])
 }
 
 model Attendance {
   id         String    @id @default(cuid())
+  organizationId String?
   userId     String
   date       DateTime
   checkIn    DateTime?
@@ -691,10 +830,12 @@ model Attendance {
   user       User      @relation(fields: [userId], references: [id])
 
   @@unique([userId, date])
+  @@index([organizationId])
 }
 
 model ChatMessage {
   id          String        @id @default(cuid())
+  organizationId String?
   senderId    String
   recipientId String?
   content     String?
@@ -710,10 +851,12 @@ model ChatMessage {
   @@index([createdAt])
   @@index([recipientId, createdAt])
   @@index([senderId, recipientId, createdAt])
+  @@index([organizationId])
 }
 
 model MessageSeen {
   id        String      @id @default(cuid())
+  organizationId String?
   messageId String
   userId    String
   seenAt    DateTime    @default(now())
@@ -721,10 +864,12 @@ model MessageSeen {
   user      User        @relation(fields: [userId], references: [id])
 
   @@unique([messageId, userId])
+  @@index([organizationId])
 }
 
 model LoginHistory {
   id        String    @id @default(cuid())
+  organizationId String?
   userId    String
   loginAt   DateTime  @default(now())
   logoutAt  DateTime?
@@ -732,20 +877,26 @@ model LoginHistory {
   device    String?
   status    String    @default("Success")
   user      User      @relation(fields: [userId], references: [id])
+
+  @@index([organizationId])
 }
 
 model Faq {
   id        String   @id @default(cuid())
+  organizationId String?
   question  String
   answer    String
   category  String
   status    String   @default("Active")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
 }
 
 model Deal {
   id                String        @id @default(cuid())
+  organizationId    String?
   name              String
   value             Float         @default(0)
   stage             DealStage     @default(PROSPECTING)
@@ -763,10 +914,13 @@ model Deal {
   owner             User          @relation("DealOwner", fields: [ownerId], references: [id])
   client            Client?       @relation(fields: [clientId], references: [id])
   activities        Activity[]
+
+  @@index([organizationId])
 }
 
 model Lead {
   id                  String     @id @default(cuid())
+  organizationId      String?
   name                String
   company             String?
   phone               String?
@@ -786,6 +940,8 @@ model Lead {
   assignedTo          User?      @relation("LeadAssignee", fields: [assignedToId], references: [id])
   convertedToClient   Client?    @relation("LeadToClient", fields: [convertedToClientId], references: [id])
   activities          Activity[]
+
+  @@index([organizationId])
 }
 
 enum NetPriceQuoteStatus {
@@ -818,7 +974,8 @@ enum SupportTicketPriority {
 
 model NetPriceQuote {
   id                    String              @id @default(cuid())
-  quoteNumber           String              @unique
+  organizationId        String?
+  quoteNumber           String
   clientId              String
   createdById           String
   status                NetPriceQuoteStatus @default(DRAFT)
@@ -838,13 +995,16 @@ model NetPriceQuote {
   convertedToInvoice    Invoice?            @relation("NetPriceQuoteInvoice", fields: [convertedToInvoiceId], references: [id])
   items                 NetPriceQuoteItem[]
 
+  @@unique([organizationId, quoteNumber])
   @@index([clientId])
   @@index([createdById])
   @@index([status])
+  @@index([organizationId])
 }
 
 model NetPriceQuoteItem {
   id              String        @id @default(cuid())
+  organizationId  String?
   quoteId         String
   itemId          String?
   description     String
@@ -862,13 +1022,16 @@ model NetPriceQuoteItem {
   item            Item?         @relation(fields: [itemId], references: [id])
 
   @@index([quoteId])
+  @@index([organizationId])
 }
 
 model GstFilingEntry {
   id                  String            @id @default(cuid())
+  organizationId      String?
   filingType          GstFilingType
   clientId            String?
   accountingClientId  String?
+  assignedToId        String?
   clientName          String
   firmName            String?
   gstNo               String?
@@ -883,12 +1046,16 @@ model GstFilingEntry {
   updatedAt           DateTime          @updatedAt
   client              Client?           @relation(fields: [clientId], references: [id])
   accountingClient    AccountingClient? @relation(fields: [accountingClientId], references: [id])
+  assignedTo          User?             @relation("AssignedFilings", fields: [assignedToId], references: [id], onDelete: SetNull)
 
   @@index([filingType, month])
+  @@index([organizationId])
+  @@index([organizationId, assignedToId])
 }
 
 model GstSuspendEntry {
   id                  String            @id @default(cuid())
+  organizationId      String?
   clientId            String?
   accountingClientId  String?
   clientName          String
@@ -905,12 +1072,14 @@ model GstSuspendEntry {
   accountingClient    AccountingClient? @relation(fields: [accountingClientId], references: [id])
 
   @@index([status, date])
+  @@index([organizationId])
 }
 
 // New GST registration applications. Captures the ARN generated by the portal,
 // the principal place of business and the constitution / business type.
 model GstRegistrationEntry {
   id                  String                 @id @default(cuid())
+  organizationId      String?
   clientId            String?
   accountingClientId  String?
   clientName          String
@@ -933,12 +1102,14 @@ model GstRegistrationEntry {
   accountingClient    AccountingClient?     @relation(fields: [accountingClientId], references: [id])
 
   @@index([status, applicationDate])
+  @@index([organizationId])
 }
 
 // GST cancellation tracking. Captures cancel ARN, reason, effective date, and
 // any subsequent revocation.
 model GstCancelEntry {
   id                  String            @id @default(cuid())
+  organizationId      String?
   clientId            String?
   accountingClientId  String?
   clientName          String
@@ -958,12 +1129,14 @@ model GstCancelEntry {
   accountingClient    AccountingClient? @relation(fields: [accountingClientId], references: [id])
 
   @@index([status, requestDate])
+  @@index([organizationId])
 }
 
 // GST Form 10 (final return after cancellation). Per-period entries similar to
 // GstFilingEntry but with the simpler regulatory shape Form 10 requires.
 model Form10Entry {
   id                  String            @id @default(cuid())
+  organizationId      String?
   clientId            String?
   accountingClientId  String?
   clientName          String
@@ -982,12 +1155,16 @@ model Form10Entry {
   accountingClient    AccountingClient? @relation(fields: [accountingClientId], references: [id])
 
   @@index([status, dueDate])
+  @@index([organizationId])
 }
 
-// Singleton row — always id = "default". Stores the office coordinates and
-// IP allowlist used by the login location gate.
+// One row per organization (was a global singleton id="default"). Stores the
+// office coordinates and IP allowlist used by the login location gate.
+// NOTE: callers that read this by id="default" must switch to findFirst by
+// organizationId now that it is per-org.
 model OfficeLocation {
-  id            String   @id @default("default")
+  id            String   @id @default(cuid())
+  organizationId String?
   lat           Float
   lng           Float
   radiusMeters  Int      @default(150)
@@ -995,10 +1172,13 @@ model OfficeLocation {
   updatedById   String?
   updatedAt     DateTime @updatedAt
   createdAt     DateTime @default(now())
+
+  @@unique([organizationId])
 }
 
 model WfhRequest {
   id            String      @id @default(cuid())
+  organizationId String?
   userId        String
   startDate     DateTime
   endDate       DateTime
@@ -1014,10 +1194,12 @@ model WfhRequest {
 
   @@index([userId, status])
   @@index([status, startDate, endDate])
+  @@index([organizationId])
 }
 
 model Holiday {
   id          String      @id @default(cuid())
+  organizationId String?
   name        String
   date        DateTime
   endDate     DateTime?
@@ -1028,13 +1210,15 @@ model Holiday {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  @@unique([name, date])
+  @@unique([organizationId, name, date])
   @@index([date])
   @@index([type, isActive])
+  @@index([organizationId])
 }
 
 model Policy {
   id           String   @id @default(cuid())
+  organizationId String?
   title        String
   description  String?
   fileUrl      String
@@ -1047,11 +1231,13 @@ model Policy {
   updatedAt    DateTime @updatedAt
 
   @@index([createdAt])
+  @@index([organizationId])
 }
 
 // Audit row for every login attempt — populated by the gate in /api/auth/login.
 model LoginAttempt {
   id         String             @id @default(cuid())
+  organizationId String?
   userId     String?
   email      String
   ipAddress  String?
@@ -1064,10 +1250,12 @@ model LoginAttempt {
 
   @@index([userId, createdAt])
   @@index([result, createdAt])
+  @@index([organizationId])
 }
 
 model LeaveRequest {
   id            String       @id @default(cuid())
+  organizationId String?
   userId        String
   leaveType     LeaveType    @default(CASUAL)
   startDate     DateTime
@@ -1084,10 +1272,12 @@ model LeaveRequest {
 
   @@index([userId, status])
   @@index([status, createdAt])
+  @@index([organizationId])
 }
 
 model GstNoticeEntry {
   id                  String            @id @default(cuid())
+  organizationId      String?
   clientId            String?
   accountingClientId  String?
   clientName          String
@@ -1108,20 +1298,23 @@ model GstNoticeEntry {
   accountingClient    AccountingClient? @relation(fields: [accountingClientId], references: [id])
 
   @@index([action, year])
+  @@index([organizationId])
 }
 
 // ─── Accounting Client Module ───────────────────────────────────
 
 model AccountingClient {
   id                  String                @id @default(cuid())
+  organizationId      String?
   clientName          String
-  clientShortCode     String                @unique
+  clientShortCode     String
   gstin               String?
   gstRegistrationType String?
   state               String?
   email               String?
   phone               String?
   billingAddress      String?
+  bdmId               String?
   isActive            Boolean               @default(true)
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
@@ -1132,10 +1325,16 @@ model AccountingClient {
   gstRegistrations    GstRegistrationEntry[]
   gstCancels          GstCancelEntry[]
   form10Entries       Form10Entry[]
+  bdm                 User?                 @relation("BdmAccountingClients", fields: [bdmId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, clientShortCode])
+  @@index([organizationId])
+  @@index([organizationId, bdmId])
 }
 
 model AccountingGstDetail {
   id                 String           @id @default(cuid())
+  organizationId     String?
   accountingClientId String           @unique
   firmName           String
   firmType           GstFirmType
@@ -1156,6 +1355,8 @@ model AccountingGstDetail {
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   accountingClient   AccountingClient @relation(fields: [accountingClientId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 // Audit log for GST module actions (filings, suspend, notice, registration,
@@ -1165,6 +1366,7 @@ model AccountingGstDetail {
 // deleted.
 model GstActivity {
   id          String   @id @default(cuid())
+  organizationId String?
   userId      String
   action      String
   entityType  String
@@ -1180,20 +1382,26 @@ model GstActivity {
   @@index([entityType])
   @@index([userId])
   @@index([gstNo])
+  @@index([organizationId])
 }
 
 // Sidebar entries that admin has chosen to hide from the menu (declutter
 // tool, not RBAC). Stored by composite-string key — groupLabel for whole
 // groups, "groupLabel::itemLabel" for items, "groupLabel::itemLabel::childLabel"
-// for nested children. Applies globally across all four role sidebars.
+// for nested children. Now scoped per organization (composite primary key).
 model HiddenNavSection {
-  key       String   @id
+  organizationId String
+  key       String
   hiddenAt  DateTime @default(now())
   hiddenBy  String?
+
+  @@id([organizationId, key])
+  @@index([organizationId])
 }
 
 model CalendarEvent {
   id              String   @id @default(cuid())
+  organizationId  String?
   userId          String
   title           String
   description     String?
@@ -1207,20 +1415,25 @@ model CalendarEvent {
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, startAt])
+  @@index([organizationId])
 }
 
 model ChatSettings {
   id        String   @id @default(cuid())
+  organizationId String?
   name      String   @default("Company Chat")
   logoUrl   String?
   logoKey   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
 }
 
 model Role {
   id          String           @id @default(cuid())
-  key         String           @unique
+  organizationId String?
+  key         String
   label       String
   description String?
   isSystem    Boolean          @default(false)
@@ -1228,8 +1441,12 @@ model Role {
   updatedAt   DateTime         @updatedAt
   permissions RolePermission[]
   users       User[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
 }
 
+// GLOBAL — the master permission catalog is shared across all organizations.
 model Permission {
   id          String           @id @default(cuid())
   key         String           @unique
@@ -1244,6 +1461,7 @@ model Permission {
 
 model RolePermission {
   id           String     @id @default(cuid())
+  organizationId String?
   roleId       String
   permissionId String
   createdAt    DateTime   @default(now())
@@ -1253,6 +1471,7 @@ model RolePermission {
   @@unique([roleId, permissionId])
   @@index([roleId])
   @@index([permissionId])
+  @@index([organizationId])
 }
 
 // Per-user override on top of the role's default permission set.
@@ -1262,6 +1481,7 @@ model RolePermission {
 // userHasPermission() in src/lib/rbac.js for the exact logic.
 model UserPermissionOverride {
   id           String     @id @default(cuid())
+  organizationId String?
   userId       String
   permissionId String
   grant        Boolean
@@ -1273,6 +1493,7 @@ model UserPermissionOverride {
   @@unique([userId, permissionId])
   @@index([userId])
   @@index([permissionId])
+  @@index([organizationId])
 }
 
 // Support requests submitted via the in-app Support button. Persisted so
@@ -1280,6 +1501,7 @@ model UserPermissionOverride {
 // email/role are snapshotted so the ticket survives the user being deleted.
 model SupportTicket {
   id             String                @id @default(cuid())
+  organizationId String?
   subject        String?
   message        String
   status         SupportTicketStatus   @default(OPEN)
@@ -1298,11 +1520,13 @@ model SupportTicket {
   @@index([status])
   @@index([priority])
   @@index([createdAt])
+  @@index([organizationId])
 }
 
 // Per-client DSC (Digital Signature Certificate) record with renewal status.
 model DscEntry {
   id           String    @id @default(cuid())
+  organizationId String?
   clientId     String
   createdById  String
   type         String?
@@ -1318,6 +1542,7 @@ model DscEntry {
   @@index([clientId])
   @@index([status])
   @@index([validity])
+  @@index([organizationId])
 }
 
 // Audit log for the MCA sub-categories (Company Incorporation Forms,
@@ -1326,6 +1551,7 @@ model DscEntry {
 // captured at write time.
 model McaActivity {
   id          String   @id @default(cuid())
+  organizationId String?
   userId      String
   action      String
   entityType  String
@@ -1343,6 +1569,7 @@ model McaActivity {
   @@index([entityType])
   @@index([userId])
   @@index([cin])
+  @@index([organizationId])
 }
 
 // Admin-configured filing deadline for a specific MCA form. When a task is
@@ -1350,13 +1577,15 @@ model McaActivity {
 // One row per (category, form) — keyed so an upsert can set/replace it.
 model McaFormDeadline {
   id        String   @id @default(cuid())
+  organizationId String?
   category  String
   form      String
   deadline  DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([category, form])
+  @@unique([organizationId, category, form])
+  @@index([organizationId])
 }
 
 // Admin-configured deadline per Task category for non-MCA accounting
@@ -1365,8 +1594,360 @@ model McaFormDeadline {
 // MCA uses the more granular McaFormDeadline above instead.
 model TaskCategoryDeadline {
   id        String   @id @default(cuid())
-  category  String   @unique
+  organizationId String?
+  category  String
   deadline  DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, category])
+  @@index([organizationId])
+}
+
+// ─── SaaS Billing & Metering (Phase 1) ──────────────────────────
+
+enum PlanCode {
+  BASIC
+  STANDARD
+  BUSINESS
+  ENTERPRISE
+}
+
+enum BillingCycle {
+  MONTHLY
+  ANNUAL
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  PAUSED
+  CANCELLED
+}
+
+// GLOBAL — subscription plan catalog, shared across all organizations.
+// One row per (code, cycle). `limits` holds users / workboards / gstCredits.
+model Plan {
+  id             String       @id @default(cuid())
+  code           PlanCode
+  cycle          BillingCycle
+  name           String
+  amount         Int          // in paise (INR) — Razorpay unit
+  currency       String       @default("INR")
+  userLimit      Int          // -1 = unlimited
+  workboardLimit Int          // -1 = unlimited
+  gstCredits     Int          // notice-fetch credits per period; -1 = unlimited
+  razorpayPlanId String?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  subscriptions  Subscription[]
+
+  @@unique([code, cycle])
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  organizationId         String             @unique
+  planId                 String
+  status                 SubscriptionStatus @default(TRIALING)
+  currentPeriodEnd       DateTime?
+  trialEndsAt            DateTime?
+  razorpaySubscriptionId String?            @unique
+  cancelAtPeriodEnd      Boolean            @default(false)
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  organization           Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan                   Plan               @relation(fields: [planId], references: [id])
+  billingInvoices        BillingInvoice[]
+
+  @@index([planId])
+  @@index([status])
+}
+
+model BillingInvoice {
+  id                String          @id @default(cuid())
+  organizationId    String
+  subscriptionId    String?
+  razorpayInvoiceId String?         @unique
+  amount            Int
+  currency          String          @default("INR")
+  status            String          @default("issued")
+  periodStart       DateTime?
+  periodEnd         DateTime?
+  issuedAt          DateTime        @default(now())
+  subscription      Subscription?   @relation(fields: [subscriptionId], references: [id])
+  payments          BillingPayment[]
+
+  @@index([organizationId])
+  @@index([subscriptionId])
+}
+
+model BillingPayment {
+  id                String         @id @default(cuid())
+  organizationId    String
+  billingInvoiceId  String?
+  razorpayPaymentId String?        @unique
+  amount            Int
+  currency          String         @default("INR")
+  status            String         @default("captured")
+  paidAt            DateTime       @default(now())
+  billingInvoice    BillingInvoice? @relation(fields: [billingInvoiceId], references: [id])
+
+  @@index([organizationId])
+  @@index([billingInvoiceId])
+}
+
+// Idempotency ledger for Razorpay webhook events — one row per event id so a
+// redelivered webhook is processed at most once.
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String   @default("razorpay")
+  eventId     String
+  processedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+}
+
+// Per-call log for GST notice-fetch metering (trackReturns / searchGstin).
+model GstApiCall {
+  id             String   @id @default(cuid())
+  organizationId String?
+  userId         String?
+  endpoint       String   // "trackReturns" | "searchGstin"
+  gstin          String?
+  billedCredit   Boolean  @default(true)  // false once balance is exhausted (overage)
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+// ─── Phase 2: lead capture, trial activation, client portal ─────
+
+// GLOBAL — inbound demo leads from the public /contact form. No organization
+// (leads predate any org). Added to GLOBAL_MODELS in src/lib/tenantModels.js.
+model DemoRequest {
+  id           String    @id @default(cuid())
+  name         String
+  phone        String
+  firmSize     String?
+  product      String?
+  otpHash      String?
+  otpExpiresAt DateTime?
+  verified     Boolean   @default(false)
+  verifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([verified, createdAt])
+}
+
+// Idempotency log for the trial email drip — one row per (org, template).
+model SentEmail {
+  id             String   @id @default(cuid())
+  organizationId String
+  template       String
+  sentAt         DateTime @default(now())
+
+  @@unique([organizationId, template])
+  @@index([organizationId])
+}
+
+// A firm's client who can log into the portal. Passwordless email OTP; scoped
+// to one Client within one organization.
+model ClientPortalUser {
+  id             String    @id @default(cuid())
+  organizationId String
+  clientId       String
+  email          String
+  otpHash        String?
+  otpExpiresAt   DateTime?
+  isActive       Boolean   @default(true)
+  lastLoginAt    DateTime?
+  invitedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  client         Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email])
+  @@index([organizationId])
+  @@index([clientId])
+}
+
+// Documents in the client portal (uploaded by the client or shared by staff).
+model ClientDocument {
+  id               String   @id @default(cuid())
+  organizationId   String
+  clientId         String
+  fileUrl          String
+  fileKey          String
+  fileName         String
+  fileSize         Int      @default(0)
+  uploadedByPortal Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([clientId, createdAt])
+}
+
+// ─── Phase 4: AI assist + WhatsApp automation ───────────────────
+
+// Per-call AI usage log (Anthropic). Metering + cost visibility per org.
+model AiUsage {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String?
+  feature        String   // "notice-summary" | "anomalies" | "cma-draft"
+  model          String?
+  inputTokens    Int      @default(0)
+  outputTokens   Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+// Saved AI drafts the user has accepted (advisory; never auto-applied).
+model AiDraft {
+  id             String    @id @default(cuid())
+  organizationId String
+  userId         String?
+  feature        String
+  entityType     String?
+  entityId       String?
+  content        String
+  acceptedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+// Per-org WhatsApp automation settings (off by default).
+model WhatsAppSetting {
+  id                  String   @id @default(cuid())
+  organizationId      String   @unique
+  remindersEnabled    Boolean  @default(false)
+  paymentNudgesEnabled Boolean @default(false)
+  broadcastsEnabled   Boolean  @default(false)
+  senderNumber        String?
+  templates           Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+enum CommsDirection {
+  OUT
+  IN
+}
+
+// Audit log of every outbound (and any inbound) WhatsApp message + the
+// idempotency guard for reminders (periodKey).
+model WhatsAppMessage {
+  id             String         @id @default(cuid())
+  organizationId String
+  clientId       String?
+  toNumber       String
+  template       String
+  body           String?
+  status         String         @default("queued") // queued | sent | failed | skipped_optout
+  direction      CommsDirection @default(OUT)
+  periodKey      String?
+  createdAt      DateTime       @default(now())
+  client         Client?        @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, clientId, template, periodKey])
+}
+
+// Per-client communication consent (opt-out). One row per client.
+model ClientCommsConsent {
+  id             String    @id @default(cuid())
+  organizationId String
+  clientId       String    @unique
+  whatsappOptedOut Boolean @default(false)
+  optedOutAt     DateTime?
+  updatedAt      DateTime  @updatedAt
+  client         Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+// Phase 6 — client portal self-service.
+
+enum DocumentRequestStatus {
+  OPEN
+  FULFILLED
+  CANCELLED
+}
+
+// A document the firm asks a client to provide; the client fulfils it by
+// uploading a ClientDocument (linked via fulfilledDocumentId).
+model DocumentRequest {
+  id                  String                @id @default(cuid())
+  organizationId      String
+  clientId            String
+  title               String
+  note                String?
+  dueDate             DateTime?
+  status              DocumentRequestStatus @default(OPEN)
+  fulfilledDocumentId String?
+  createdById         String?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  client              Client                @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, clientId])
+  @@index([organizationId, status])
+}
+
+// Per-client portal notification (activity feed entry). Email is sent
+// separately for high-signal events; this row is the in-portal record.
+model PortalNotification {
+  id             String    @id @default(cuid())
+  organizationId String
+  clientId       String
+  type           String    // "document_shared" | "document_requested" | "filing_filed" | "filing_overdue"
+  title          String
+  body           String?
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+  client         Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, clientId, readAt])
+}
+
+// Phase 9 — per-recipient channel preferences for the unified notify() dispatcher.
+// One row per (organizationId, scope, recipientId, eventType). recipientId IS NULL
+// means the org default for that scope+event. scope = 'user' | 'client'.
+model NotificationPreference {
+  id             String   @id @default(cuid())
+  organizationId String
+  scope          String   // 'user' (staff) | 'client' (portal client)
+  recipientId    String?  // null = org default
+  eventType      String
+  email          Boolean  @default(false)
+  whatsapp       Boolean  @default(false)
+  inApp          Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, scope, recipientId, eventType])
+  @@index([organizationId, scope, eventType])
+}
+
+// Phase 11 — cross-tenant operator audit log.
+// GLOBAL by design: rows are written from the operator lane (/api/platform/*)
+// which acts across all organizations. Add to GLOBAL_MODELS so forOrg never
+// injects a stray org filter.
+model OperatorAuditLog {
+  id            String   @id @default(cuid())
+  operatorId    String
+  action        String   // suspend | resume | change_plan | extend_trial | view_as_start | view_as_end | write_during_support
+  targetOrgId   String?
+  targetUserId  String?
+  payload       Json?
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetOrgId])
 }

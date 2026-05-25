@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/revenue/weekly — Weekly revenue summary (Admin & BDM)
@@ -13,6 +13,7 @@ export async function GET() {
     if (!isAdmin(user) && user.role !== 'bdm') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     // Get paid invoices from the last 12 weeks
     const twelveWeeksAgo = new Date()
@@ -28,7 +29,7 @@ export async function GET() {
       whereClause.task = { assignedById: user.id }
     }
 
-    const invoices = await prisma.billing.findMany({
+    const invoices = await db.billing.findMany({
       where: whereClause,
       select: {
         amount: true,

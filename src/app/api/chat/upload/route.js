@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
 import { createNotification } from '@/lib/notifications'
@@ -30,6 +30,7 @@ export async function POST(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const formData = await req.formData()
     const file = formData.get('file')
@@ -44,7 +45,7 @@ export async function POST(req) {
       if (recipientId === user.id) {
         return NextResponse.json({ error: 'Cannot DM yourself' }, { status: 400 })
       }
-      const recipient = await prisma.user.findUnique({
+      const recipient = await db.user.findUnique({
         where: { id: recipientId },
         select: { id: true, isDeleted: true, isActive: true },
       })
@@ -69,7 +70,7 @@ export async function POST(req) {
     await uploadToS3(buffer, key, file.type)
     const fileUrl = getPublicUrl(key)
 
-    const message = await prisma.chatMessage.create({
+    const message = await db.chatMessage.create({
       data: {
         senderId: user.id,
         recipientId,
@@ -91,7 +92,7 @@ export async function POST(req) {
         : `Shared ${file.type.startsWith('image/') ? 'a photo' : file.type.startsWith('video/') ? 'a video' : file.type.startsWith('audio/') ? 'an audio' : 'a file'}`
       const rolePrefix = { admin: '/admin', bdm: '/bdm', team_leader: '/leader', team_member: '/member' }
       if (recipientId) {
-        const recipient = await prisma.user.findUnique({
+        const recipient = await db.user.findUnique({
           where: { id: recipientId },
           select: { role: true },
         })
@@ -103,7 +104,7 @@ export async function POST(req) {
           link: `${rolePrefix[recipient?.role] || '/admin'}/chat?with=${user.id}`,
         })
       } else {
-        const users = await prisma.user.findMany({
+        const users = await db.user.findMany({
           where: { id: { not: user.id }, isDeleted: false, isActive: true },
           select: { id: true },
         })

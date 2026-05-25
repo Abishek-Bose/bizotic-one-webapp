@@ -8,3 +8,10 @@ export function isAdmin(user) {
   if (!user) return false
   return ADMIN_ROLES.includes(user.role)
 }
+
+// The organization owner — the user who signed the org up. Holds billing and
+// org-settings rights. New owners are created with role 'admin' (so all
+// admin-gated pages work) plus orgRole 'org-owner' (billing/ownership marker).
+export function isOrgOwner(user) {
+  return Boolean(user) && user.orgRole === 'org-owner'
+}

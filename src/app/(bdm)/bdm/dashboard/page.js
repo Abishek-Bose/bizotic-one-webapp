@@ -131,7 +131,7 @@ export default function BdmDashboard() {
         <StatsCard label="My Clients" value={stats?.totalClients || 0} icon={Users} iconBg="#2F80ED" subtitle="All time" href="/app/clients" />
         <StatsCard label="Total Revenue" value={`₹${(stats?.totalRevenue || 0).toLocaleString()}`} icon={IndianRupee} iconBg="#1ABE17" subtitle="All time" href="/bdm/billing" />
         <StatsCard label="Total Tasks" value={stats?.totalTasks || 0} icon={ListTodo} iconBg="#FFA201" subtitle="All time" href="/bdm/tasks" />
-        <StatsCard label="Running Tasks" value={stats?.runningTasks || 0} icon={Clock} iconBg="#E41F07" subtitle="In progress" href="/bdm/tasks" />
+        <StatsCard label="Running Tasks" value={stats?.runningTasks || 0} icon={Clock} iconBg="#14B8A6" subtitle="In progress" href="/bdm/tasks" />
         <StatsCard label="Completed" value={stats?.completedTasks || 0} icon={CheckCircle2} iconBg="#1ABE17" subtitle="Done" href="/bdm/tasks" />
         <StatsCard label="Pending Bills" value={stats?.pendingBills || 0} icon={Receipt} iconBg="#f9b801" subtitle="Unpaid" href="/bdm/billing" />
       </div>

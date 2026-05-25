@@ -24,6 +24,7 @@ export default function AdminUsersPage() {
   const [editingUser, setEditingUser] = useState(null)
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'team_member', designation: '', teamId: '', phone: '' })
   const [error, setError] = useState('')
+  const [errorUpgrade, setErrorUpgrade] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [filter, setFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -85,8 +86,10 @@ export default function AdminUsersPage() {
     const data = await res.json()
     if (!res.ok) {
       setError(data.error)
+      setErrorUpgrade(res.status === 402 || data.upgrade === true)
       return
     }
+    setErrorUpgrade(false)
 
     toast.success(editingUser ? 'User updated successfully' : 'User created successfully')
     resetForm()
@@ -169,7 +172,12 @@ export default function AdminUsersPage() {
       {showForm && (
         <div className="card p-5">
           <h2 className="mb-4 text-sm font-bold text-[var(--foreground)]">{editingUser ? 'Edit User' : 'Create User'}</h2>
-          {error && <p className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {error && (
+            <p className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">
+              {error}
+              {errorUpgrade && <> <a href="/billing" className="font-semibold underline">Upgrade your plan →</a></>}
+            </p>
+          )}
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <input
               placeholder="Full Name"

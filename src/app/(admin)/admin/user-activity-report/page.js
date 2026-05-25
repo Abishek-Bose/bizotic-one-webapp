@@ -82,7 +82,7 @@ export default function UserActivityReportPage() {
           label="Total Time Logged hrs"
           value={stats.totalTimeLogged ?? '—'}
           icon={Clock}
-          iconBg="#E41F07"
+          iconBg="#14B8A6"
         />
         <StatsCard
           label="Avg Productivity Score"

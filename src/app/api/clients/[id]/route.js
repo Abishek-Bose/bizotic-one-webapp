@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
@@ -14,10 +14,11 @@ export async function GET(req, { params }) {
     if (!(await userHasPermission(user, 'clients.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const client = await prisma.client.findUnique({
+    const client = await db.client.findUnique({
       where: { id },
       include: {
         bdm: { select: { id: true, name: true, email: true } },
@@ -80,18 +81,19 @@ export async function PUT(req, { params }) {
     if (!(await userHasPermission(user, 'clients.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
 
-    const existing = await prisma.client.findUnique({ where: { id } })
+    const existing = await db.client.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
     // If changing short code, check uniqueness
     if (body.clientShortCode && body.clientShortCode !== existing.clientShortCode) {
-      const duplicate = await prisma.client.findUnique({
+      const duplicate = await db.client.findUnique({
         where: { clientShortCode: body.clientShortCode }
       })
       if (duplicate) {
@@ -101,13 +103,13 @@ export async function PUT(req, { params }) {
 
     // If changing BDM, verify the new BDM
     if (body.bdmId) {
-      const bdm = await prisma.user.findUnique({ where: { id: body.bdmId } })
+      const bdm = await db.user.findUnique({ where: { id: body.bdmId } })
       if (!bdm || bdm.role !== 'bdm') {
         return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
       }
     }
 
-    const client = await prisma.client.update({
+    const client = await db.client.update({
       where: { id },
       data: {
         ...(body.clientName && { clientName: body.clientName }),
@@ -147,16 +149,17 @@ export async function DELETE(req, { params }) {
     if (!(await userHasPermission(user, 'clients.delete'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const existing = await prisma.client.findUnique({ where: { id } })
+    const existing = await db.client.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
     // Check if client has tasks before deleting
-    const taskCount = await prisma.task.count({ where: { clientId: id } })
+    const taskCount = await db.task.count({ where: { clientId: id } })
     if (taskCount > 0) {
       return NextResponse.json(
         { error: 'Cannot delete client with existing tasks. Remove tasks first.' },
@@ -164,7 +167,7 @@ export async function DELETE(req, { params }) {
       )
     }
 
-    await prisma.client.delete({ where: { id } })
+    await db.client.delete({ where: { id } })
 
     return NextResponse.json({ success: true, message: 'Client deleted' })
   } catch {

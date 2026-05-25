@@ -2,13 +2,16 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, X, Users, ListTodo, UserPlus, Briefcase } from 'lucide-react'
+import { Search, X, Users, ListTodo, UserPlus, Briefcase, Receipt, FileBadge2, Landmark } from 'lucide-react'
 
 const TYPE_ICON = {
   Client: Users,
   Task: ListTodo,
   Lead: UserPlus,
   Deal: Briefcase,
+  Invoice: Receipt,
+  GSTIN: FileBadge2,
+  'Accounting client': Landmark,
 }
 
 const TYPE_COLOR = {
@@ -16,6 +19,9 @@ const TYPE_COLOR = {
   Task: 'text-amber-600 bg-amber-50 dark:bg-amber-950',
   Lead: 'text-green-600 bg-green-50 dark:bg-green-950',
   Deal: 'text-purple-600 bg-purple-50 dark:bg-purple-950',
+  Invoice: 'text-rose-600 bg-rose-50 dark:bg-rose-950',
+  GSTIN: 'text-teal-600 bg-teal-50 dark:bg-teal-950',
+  'Accounting client': 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950',
 }
 
 export default function GlobalSearch() {
@@ -104,7 +110,7 @@ export default function GlobalSearch() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search clients, tasks, leads, deals..."
+            placeholder="Search clients, tasks, invoices, GSTINs..."
             className="flex-1 bg-transparent text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] outline-none"
           />
           <button onClick={() => setOpen(false)} className="text-[var(--gray-500)] hover:text-[var(--foreground)]">

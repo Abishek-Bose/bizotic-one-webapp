@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 
@@ -13,9 +13,10 @@ export async function PATCH(req, { params }) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.supportTicket.findUnique({ where: { id } })
+    const existing = await db.supportTicket.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Ticket not found' }, { status: 404 })
 
     const body = await req.json().catch(() => ({}))
@@ -49,7 +50,7 @@ export async function PATCH(req, { params }) {
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
     }
 
-    const ticket = await prisma.supportTicket.update({
+    const ticket = await db.supportTicket.update({
       where: { id },
       data,
       include: { assignedTo: { select: { id: true, name: true } } },
@@ -68,12 +69,13 @@ export async function DELETE(_req, { params }) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.supportTicket.findUnique({ where: { id }, select: { id: true } })
+    const existing = await db.supportTicket.findUnique({ where: { id }, select: { id: true } })
     if (!existing) return NextResponse.json({ error: 'Ticket not found' }, { status: 404 })
 
-    await prisma.supportTicket.delete({ where: { id } })
+    await db.supportTicket.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('DELETE /api/support-tickets/[id] error:', err)

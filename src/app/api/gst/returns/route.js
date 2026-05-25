@@ -23,7 +23,7 @@ export async function GET(req) {
   }
 
   try {
-    const returns = await trackReturns(gstin, fy)
+    const returns = await trackReturns(gstin, fy, { organizationId: user.organizationId, userId: user.id })
     return NextResponse.json({ gstin, fy, returns })
   } catch (err) {
     if (err.code === 'MASTERSINDIA_NOT_SUBSCRIBED') {

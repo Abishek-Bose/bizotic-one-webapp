@@ -79,6 +79,19 @@ export const PERMISSION_CATALOG = [
   // Settings
   { key: 'settings.view',       label: 'View Settings',            module: 'Settings',    defaults: ['admin'] },
   { key: 'settings.edit',       label: 'Edit Settings',            module: 'Settings',    defaults: ['admin'] },
+
+  // Analytics — Phase 8 practice-ops dashboard. Distinct from reports.* so the
+  // partner-facing operations view can widen beyond admin without overloading
+  // the Reports module's semantics.
+  { key: 'analytics.view_team', label: 'View Team Analytics',      module: 'Analytics',   defaults: ['admin', 'sub-admin', 'bdm', 'team_leader'] },
+  { key: 'analytics.view_all',  label: 'View All Analytics',       module: 'Analytics',   defaults: ['admin', 'sub-admin', 'bdm'] },
+
+  // Platform operator — Phase 11. adminOnly so per-org admins can never grant
+  // them through the user-permissions UI. Defaults restricted to the new
+  // platform_owner role; seeded by the standalone platform-owner seed script.
+  { key: 'platform.view',       label: 'Platform: view all customers', module: 'Platform', defaults: ['platform_owner'], adminOnly: true },
+  { key: 'platform.act',        label: 'Platform: operate on customers', module: 'Platform', defaults: ['platform_owner'], adminOnly: true },
+  { key: 'platform.view_as',    label: 'Platform: view-as a customer user', module: 'Platform', defaults: ['platform_owner'], adminOnly: true },
 ]
 
 export const ADMIN_ONLY_PERMISSIONS = new Set(
@@ -91,6 +104,7 @@ export const SYSTEM_ROLES = [
   { key: 'bdm',         label: 'BDM',         description: 'Business Development Manager' },
   { key: 'team_leader', label: 'Team Leader', description: 'Leads a team and reviews their work' },
   { key: 'team_member', label: 'Team Member', description: 'Standard employee' },
+  { key: 'platform_owner', label: 'Platform Owner', description: 'Bizotic platform operator — cross-tenant access to all customer firms' },
 ]
 
 /**

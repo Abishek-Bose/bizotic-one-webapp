@@ -17,7 +17,21 @@
  *   MASTERSINDIA_CLIENT_SECRET
  */
 
+import { consumeGstCredit } from '@/lib/plans'
+
 const BASE_URL = process.env.MASTERSINDIA_BASE_URL || 'https://commonapi.mastersindia.co'
+
+// Meter one GST notice-fetch call when a billing context is supplied. No-op for
+// callers that don't pass `meter` (kept backwards-compatible). Never throws —
+// metering must not break the underlying GST lookup.
+async function meterCall(meter, endpoint, gstin) {
+  if (!meter?.organizationId) return
+  try {
+    await consumeGstCredit(meter.organizationId, { userId: meter.userId, endpoint, gstin })
+  } catch (e) {
+    console.error('GST credit metering failed (non-fatal):', e)
+  }
+}
 
 let tokenCache = { token: null, expiresAt: 0 }
 
@@ -137,7 +151,7 @@ async function commonApiGet(path, opName) {
  * @param {string} fy     e.g. "2024-25"
  * @returns {Promise<Array<{rtntype:string, ret_prd:string, dof:string, arn:string, status:string, mof:string, valid:string}>>}
  */
-export async function trackReturns(gstin, fy) {
+export async function trackReturns(gstin, fy, meter) {
   if (!gstin) throw new Error('gstin required')
   if (!fy) throw new Error('fy required')
   let data
@@ -148,9 +162,13 @@ export async function trackReturns(gstin, fy) {
     )
   } catch (err) {
     // GSTN's "no record" response is a normal empty result, not a failure.
-    if (err.code === 'MASTERSINDIA_NO_RECORDS') return []
+    if (err.code === 'MASTERSINDIA_NO_RECORDS') {
+      await meterCall(meter, 'trackReturns', gstin)
+      return []
+    }
     throw err
   }
+  await meterCall(meter, 'trackReturns', gstin)
   return Array.isArray(data?.EFiledlist) ? data.EFiledlist : []
 }
 
@@ -173,7 +191,7 @@ export async function trackReturns(gstin, fy) {
  *   stj  — State Jurisdiction
  *   ctj  — Central Jurisdiction
  */
-export async function searchGstin(gstin) {
+export async function searchGstin(gstin, meter) {
   if (!gstin) throw new Error('gstin required')
   let data
   try {
@@ -183,9 +201,13 @@ export async function searchGstin(gstin) {
     )
   } catch (err) {
     // "No record" → caller should see a 404, not a 502.
-    if (err.code === 'MASTERSINDIA_NO_RECORDS') return null
+    if (err.code === 'MASTERSINDIA_NO_RECORDS') {
+      await meterCall(meter, 'searchGstin', gstin)
+      return null
+    }
     throw err
   }
+  await meterCall(meter, 'searchGstin', gstin)
   // Response `data` is a taxpayer object directly; guard against empty/error shapes.
   return data && typeof data === 'object' && data.gstin ? data : null
 }

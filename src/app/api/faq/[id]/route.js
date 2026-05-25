@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // PUT /api/faq/:id — Update FAQ
@@ -8,12 +8,13 @@ export async function PUT(req, { params }) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
     const { question, answer, category, status } = body
 
-    const faq = await prisma.faq.update({
+    const faq = await db.faq.update({
       where: { id },
       data: {
         ...(question && { question }),
@@ -36,9 +37,10 @@ export async function DELETE(req, { params }) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    await prisma.faq.delete({ where: { id } })
+    await db.faq.delete({ where: { id } })
 
     return NextResponse.json({ success: true })
   } catch (err) {

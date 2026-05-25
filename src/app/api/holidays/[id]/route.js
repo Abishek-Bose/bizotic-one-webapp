@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 const ALLOWED_TYPES = ['GAZETTED', 'RESTRICTED', 'COMPANY', 'OPTIONAL']
@@ -8,8 +8,9 @@ export async function GET(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
     const { id } = await params
-    const holiday = await prisma.holiday.findUnique({ where: { id } })
+    const holiday = await db.holiday.findUnique({ where: { id } })
     if (!holiday) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     return NextResponse.json({ holiday })
   } catch (err) {
@@ -23,9 +24,10 @@ export async function PUT(req, { params }) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.holiday.findUnique({ where: { id } })
+    const existing = await db.holiday.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     const body = await req.json()
@@ -47,7 +49,7 @@ export async function PUT(req, { params }) {
     if (body.isActive !== undefined) data.isActive = Boolean(body.isActive)
     if (body.notes !== undefined) data.notes = body.notes?.trim() || null
 
-    const holiday = await prisma.holiday.update({ where: { id }, data })
+    const holiday = await db.holiday.update({ where: { id }, data })
     return NextResponse.json({ holiday })
   } catch (err) {
     if (err?.code === 'P2002') {
@@ -63,9 +65,10 @@ export async function DELETE(_req, { params }) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    await prisma.holiday.delete({ where: { id } })
+    await db.holiday.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('DELETE /api/holidays/[id] error:', err)

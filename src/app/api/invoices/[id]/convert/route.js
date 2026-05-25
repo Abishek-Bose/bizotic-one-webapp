@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { generateInvoiceNumber } from '@/lib/invoiceNumber'
 
@@ -13,10 +13,11 @@ export async function POST(_req, { params }) {
     if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const source = await prisma.invoice.findUnique({
+    const source = await db.invoice.findUnique({
       where: { id },
       include: { items: true, convertedTo: true },
     })
@@ -28,9 +29,9 @@ export async function POST(_req, { params }) {
       return NextResponse.json({ error: 'Already converted to invoice ' + source.convertedTo.invoiceNumber }, { status: 400 })
     }
 
-    const invoiceNumber = await generateInvoiceNumber('SALE_INVOICE')
+    const invoiceNumber = await generateInvoiceNumber('SALE_INVOICE', db)
 
-    const invoice = await prisma.invoice.create({
+    const invoice = await db.invoice.create({
       data: {
         invoiceNumber,
         convertedFromId: source.id,
@@ -94,14 +95,14 @@ export async function POST(_req, { params }) {
     for (const li of source.items) {
       if (!li.itemId) continue
       if (li.qty <= 0) continue
-      await prisma.item.update({
+      await db.item.update({
         where: { id: li.itemId },
         data: { stockQty: { decrement: li.qty } },
       })
     }
 
     // Annotate source with conversion note (don't cancel â€” keep visible as a converted quote)
-    await prisma.invoice.update({
+    await db.invoice.update({
       where: { id },
       data: { notes: `${source.notes || ''}\nConverted to ${invoiceNumber}`.trim() },
     })

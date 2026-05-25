@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
@@ -11,8 +11,9 @@ export async function GET() {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
-    const policies = await prisma.policy.findMany({
+    const policies = await db.policy.findMany({
       orderBy: { createdAt: 'desc' },
       include: { uploader: { select: { id: true, name: true } } },
     })
@@ -34,6 +35,7 @@ export async function POST(req) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const formData = await req.formData()
     const file = formData.get('file')
@@ -57,7 +59,7 @@ export async function POST(req) {
     await uploadToS3(buffer, key, file.type)
     const fileUrl = getPublicUrl(key)
 
-    const policy = await prisma.policy.create({
+    const policy = await db.policy.create({
       data: {
         title,
         description: description || null,

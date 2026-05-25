@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/teams — List teams
@@ -9,6 +9,7 @@ export async function GET(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search')
@@ -31,7 +32,7 @@ export async function GET(req) {
     }
 
     const [teams, total] = await Promise.all([
-      prisma.team.findMany({
+      db.team.findMany({
         where,
         include: {
           leader: { select: { id: true, name: true, email: true, profilePicture: true } },
@@ -41,7 +42,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.team.count({ where }),
+      db.team.count({ where }),
     ])
 
     return NextResponse.json({ teams, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -57,6 +58,7 @@ export async function POST(req) {
     if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { name, description, leaderId } = await req.json()
 
@@ -65,19 +67,19 @@ export async function POST(req) {
     }
 
     // Check team name uniqueness
-    const existing = await prisma.team.findUnique({ where: { name } })
+    const existing = await db.team.findUnique({ where: { name } })
     if (existing) {
       return NextResponse.json({ error: 'Team name already exists' }, { status: 409 })
     }
 
     // Validate leader
-    const leader = await prisma.user.findUnique({ where: { id: leaderId } })
+    const leader = await db.user.findUnique({ where: { id: leaderId } })
     if (!leader || leader.role !== 'team_leader') {
       return NextResponse.json({ error: 'Leader must be a user with team_leader role' }, { status: 400 })
     }
 
     // Create team and assign leader to it
-    const team = await prisma.$transaction(async (tx) => {
+    const team = await db.$transaction(async (tx) => {
       const newTeam = await tx.team.create({
         data: {
           name,

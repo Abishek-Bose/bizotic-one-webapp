@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { generateInvoicePdf } from '@/lib/generatePdf'
 import { sendMailWithAttachment } from '@/lib/ses'
 import { logBillingActivity } from '@/lib/billingActivity'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 import { invoiceDetailLink } from '@/lib/notificationLinks'
 
 const DOC_TITLES = {
@@ -21,6 +21,7 @@ export async function POST(req, { params }) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     if (!process.env.AWS_REGION || !process.env.SES_FROM_EMAIL) {
       return NextResponse.json({ error: 'Email not configured. Set AWS_REGION and SES_FROM_EMAIL environment variables.' }, { status: 500 })
@@ -28,7 +29,7 @@ export async function POST(req, { params }) {
 
     const { id } = await params
 
-    const invoice = await prisma.invoice.findUnique({
+    const invoice = await db.invoice.findUnique({
       where: { id },
       include: {
         items: { orderBy: { id: 'asc' } },
@@ -81,7 +82,7 @@ export async function POST(req, { params }) {
 
     // Update status to SENT if currently DRAFT
     if (invoice.status === 'DRAFT') {
-      await prisma.invoice.update({
+      await db.invoice.update({
         where: { id },
         data: { status: 'SENT' },
       })
@@ -90,17 +91,18 @@ export async function POST(req, { params }) {
     await logBillingActivity(
       'INVOICE_SENT',
       `Emailed ${docTitle} ${invoice.invoiceNumber} to ${invoice.client.email}`,
-      user.id
+      user.id,
+      db
     )
 
     // Notify the invoice creator that email was sent (if sent by someone else)
     if (invoice.createdById !== user.id) {
-      createNotification({
-        userId: invoice.createdById,
-        type: 'INVOICE_SENT',
-        title: 'Invoice Sent',
-        message: `${docTitle} ${invoice.invoiceNumber} was emailed to ${invoice.client.clientName}`,
-        link: invoiceDetailLink(invoice.createdBy?.role, id),
+      notify({
+        scope: 'user',
+        recipientId: invoice.createdById,
+        organizationId: user.organizationId,
+        event: 'INVOICE_SENT',
+        context: { invoice: { id, invoiceNumber: invoice.invoiceNumber, grandTotal: invoice.grandTotal, client: { clientName: invoice.client.clientName } } },
       })
     }
 

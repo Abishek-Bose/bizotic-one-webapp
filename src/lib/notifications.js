@@ -13,8 +13,14 @@ import { userNotificationChannel, EVENT_NEW_NOTIFICATION } from '@/lib/pusherCha
  */
 export async function createNotification({ userId, type, title, message, link }) {
   try {
+    // Notifications are tenant-scoped — stamp the recipient's organization so
+    // org-scoped reads return them.
+    const owner = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { organizationId: true },
+    })
     const notif = await prisma.notification.create({
-      data: { userId, type, title, message, link },
+      data: { userId, type, title, message, link, organizationId: owner?.organizationId ?? null },
     })
     // Fire the realtime push via Pusher. triggerPusher is fire-and-forget
     // and never throws, so a Pusher outage can't break notification
@@ -34,7 +40,15 @@ export async function createNotification({ userId, type, title, message, link })
  */
 export async function createNotifications(notifications) {
   try {
-    await prisma.notification.createMany({ data: notifications })
+    // Stamp each notification with its recipient's organization.
+    const userIdsToLookup = [...new Set(notifications.map(n => n.userId))]
+    const owners = await prisma.user.findMany({
+      where: { id: { in: userIdsToLookup } },
+      select: { id: true, organizationId: true },
+    })
+    const orgByUser = Object.fromEntries(owners.map(u => [u.id, u.organizationId]))
+    const data = notifications.map(n => ({ ...n, organizationId: n.organizationId ?? orgByUser[n.userId] ?? null }))
+    await prisma.notification.createMany({ data })
     // One realtime ping per distinct user so each connected client
     // refreshes its list. The client just re-fetches on the event, so we
     // don't need the created rows here.

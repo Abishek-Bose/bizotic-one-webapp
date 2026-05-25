@@ -26,6 +26,12 @@ import MobileTableCard from './MobileTableCard'
 // actions:     (row) => ReactNode — extra column on desktop, slot on mobile card
 // emptyState:  ReactNode rendered when rows.length === 0 (and not loading)
 // loading:     boolean — caller controls skeleton; we just render nothing
+//
+// Selection (all optional — no checkboxes render unless `selectable`):
+//   selectable:    boolean — enable the checkbox column / card checkbox
+//   selectedKeys:  Set<string> of selected row keys
+//   onToggle:      (key) => void — toggle one row
+//   onToggleAll:   (keys[], allSelected) => void — toggle the visible page
 
 export default function ResponsiveTable({
   columns,
@@ -36,6 +42,10 @@ export default function ResponsiveTable({
   emptyState,
   loading,
   minTableWidth,
+  selectable = false,
+  selectedKeys,
+  onToggle,
+  onToggleAll,
 }) {
   const primaryCol = columns.find(c => c.primary)
   const subtitleCol = columns.find(c => c.subtitle)
@@ -46,20 +56,40 @@ export default function ResponsiveTable({
   const isEmpty = !rows || rows.length === 0
   if (isEmpty) return emptyState || null
 
+  const selected = selectedKeys instanceof Set ? selectedKeys : new Set(selectedKeys || [])
+  const pageKeys = rows.map(rowKey)
+  const allSelected = selectable && pageKeys.length > 0 && pageKeys.every(k => selected.has(k))
+  const stop = (e) => e.stopPropagation()
+
   return (
     <>
       {/* Mobile: stacked cards */}
       <div className="md:hidden space-y-3">
-        {rows.map(row => (
-          <MobileTableCard
-            key={rowKey(row)}
-            title={primaryCol ? primaryCol.cell(row) : null}
-            subtitle={subtitleCol ? subtitleCol.cell(row) : null}
-            fields={fieldCols.map(c => ({ label: c.label, value: c.cell(row) }))}
-            actions={actions ? actions(row) : null}
-            onClick={onRowClick ? () => onRowClick(row) : undefined}
-          />
-        ))}
+        {rows.map(row => {
+          const key = rowKey(row)
+          return (
+            <div key={key} className="flex items-start gap-2">
+              {selectable && (
+                <input
+                  type="checkbox"
+                  checked={selected.has(key)}
+                  onChange={() => onToggle?.(key)}
+                  className="mt-4 h-4 w-4 shrink-0 rounded border-[var(--card-border)]"
+                  aria-label="Select row"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <MobileTableCard
+                  title={primaryCol ? primaryCol.cell(row) : null}
+                  subtitle={subtitleCol ? subtitleCol.cell(row) : null}
+                  fields={fieldCols.map(c => ({ label: c.label, value: c.cell(row) }))}
+                  actions={actions ? actions(row) : null}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                />
+              </div>
+            </div>
+          )
+        })}
       </div>
 
       {/* Desktop: real table */}
@@ -68,6 +98,17 @@ export default function ResponsiveTable({
           <table className="w-full text-sm" style={minTableWidth ? { minWidth: minTableWidth } : undefined}>
             <thead>
               <tr className="table-header">
+                {selectable && (
+                  <th className="px-4 py-3 w-10">
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={() => onToggleAll?.(pageKeys, allSelected)}
+                      className="h-4 w-4 rounded border-[var(--card-border)]"
+                      aria-label="Select all on this page"
+                    />
+                  </th>
+                )}
                 {columns.map(c => (
                   <th
                     key={c.key}
@@ -85,13 +126,26 @@ export default function ResponsiveTable({
               </tr>
             </thead>
             <tbody>
-              {rows.map(row => (
+              {rows.map(row => {
+                const _key = rowKey(row)
+                return (
                 <tr
-                  key={rowKey(row)}
+                  key={_key}
                   className="table-row"
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   style={onRowClick ? { cursor: 'pointer' } : undefined}
                 >
+                  {selectable && (
+                    <td className="px-4 py-3 w-10" onClick={stop}>
+                      <input
+                        type="checkbox"
+                        checked={selected.has(_key)}
+                        onChange={() => onToggle?.(_key)}
+                        className="h-4 w-4 rounded border-[var(--card-border)]"
+                        aria-label="Select row"
+                      />
+                    </td>
+                  )}
                   {columns.map(c => (
                     <td
                       key={c.key}
@@ -106,7 +160,8 @@ export default function ResponsiveTable({
                     </td>
                   )}
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>

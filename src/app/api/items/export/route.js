@@ -1,4 +1,4 @@
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { rowsToXlsxBuffer, xlsxResponse } from '@/lib/excel'
 import { NextResponse } from 'next/server'
@@ -6,8 +6,9 @@ import { NextResponse } from 'next/server'
 export async function GET() {
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const db = forOrg(user.organizationId)
 
-  const items = await prisma.item.findMany({
+  const items = await db.item.findMany({
     include: { unit: true, category: true },
     orderBy: { name: 'asc' },
   })

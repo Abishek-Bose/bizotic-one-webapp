@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/company-settings/[id] — Get single profile
@@ -9,9 +9,10 @@ export async function GET(req, { params }) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const profile = await prisma.companySettings.findUnique({ where: { id } })
+    const profile = await db.companySettings.findUnique({ where: { id } })
 
     if (!profile) {
       return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
@@ -30,24 +31,25 @@ export async function PUT(req, { params }) {
     if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
 
-    const existing = await prisma.companySettings.findUnique({ where: { id } })
+    const existing = await db.companySettings.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
     }
 
     // If setting as default, unset others first
     if (body.isDefault && !existing.isDefault) {
-      await prisma.companySettings.updateMany({
+      await db.companySettings.updateMany({
         where: { isDefault: true },
         data: { isDefault: false },
       })
     }
 
-    const profile = await prisma.companySettings.update({
+    const profile = await db.companySettings.update({
       where: { id },
       data: {
         profileName: body.profileName ?? undefined,
@@ -83,15 +85,16 @@ export async function DELETE(req, { params }) {
     if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const existing = await prisma.companySettings.findUnique({ where: { id } })
+    const existing = await db.companySettings.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
     }
 
-    await prisma.companySettings.delete({ where: { id } })
+    await db.companySettings.delete({ where: { id } })
 
     return NextResponse.json({ success: true })
   } catch {

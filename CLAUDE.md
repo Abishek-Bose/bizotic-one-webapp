@@ -26,7 +26,14 @@ The Vercel build runs `prisma generate && next build` (via the `build` script). 
 
 ### Route groups by role
 
-`src/app/` uses four route groups — `(admin)`, `(bdm)`, `(leader)`, `(member)` — each containing the role's pages under `/<role>/...` URLs. Every group has its own `layout.js` that wraps children in `<DashboardShell role="...">`. **Adding a feature for multiple roles means duplicating pages across the relevant route groups**; there are repeated paths like `(admin)/admin/holidays`, `(bdm)/bdm/holidays`, etc. The dashboard shell (`src/components/DashboardShell.js`) provides sidebar, header, attendance check-in widget, theme customizer, global search, and toast/sidebar context — pages assume these are present.
+`src/app/` uses five route groups:
+
+- `(admin)`, `(bdm)`, `(leader)`, `(member)` — role-locked pages under `/<role>/...` URLs. Each has its own `layout.js` wrapping children in `<DashboardShell role="...">`. **Adding a role-locked feature for multiple roles means duplicating pages across the relevant groups** (`(admin)/admin/holidays`, `(bdm)/bdm/holidays`, …).
+- `(shared)/app/` — role-agnostic pages under `/app/...` URLs. Any authenticated user can hit them; per-route permission gating happens server-side via `userHasPermission()`. The layout (`src/app/(shared)/app/layout.js`) resolves the role from the JWT cookie server-side and passes it to `<DashboardShell>` so the sidebar paints correctly on first render (otherwise BDM users briefly see the admin UI). **Prefer this group for new cross-role features** — `clients`, `deals`, `leads`, `gst`, `gst-log`, `gst-taxpayer` already live here.
+
+`src/proxy.js` also defines `SHARED_REDIRECTS` that 301 old role-locked URLs (e.g. `/admin/deals` → `/app/deals`, `/bdm/clients` → `/app/clients`) to the new shared paths. When migrating a feature into `(shared)`, add a redirect there instead of leaving the old route in place. Note also that `sub-admin` shares the `/admin/...` URL prefix with `admin`.
+
+The dashboard shell (`src/components/DashboardShell.js`) provides sidebar, header, attendance check-in widget, theme customizer, global search, and toast/sidebar context — pages assume these are present.
 
 API routes live under `src/app/api/<resource>/route.js` using Next.js Route Handlers; nested resources follow standard `[id]` segment conventions.
 
@@ -34,7 +41,7 @@ API routes live under `src/app/api/<resource>/route.js` using Next.js Route Hand
 
 Authentication is JWT-in-cookie (no next-auth despite the dependency). Three layers:
 
-1. **Edge gate** — `src/proxy.js` (Next.js 16 renamed `middleware.js` → `proxy.js`; do not create a `middleware.js`) runs on `/admin|/bdm|/leader|/member|/login`, verifies the JWT with `jose`, and redirects: missing/invalid token → `/login`, role mismatch → `/unauthorized`, already-logged-in hitting `/login` → role dashboard.
+1. **Edge gate** — `src/proxy.js` (Next.js 16 renamed `middleware.js` → `proxy.js`; do not create a `middleware.js`) runs on `/admin|/bdm|/leader|/member|/app|/login`, verifies the JWT with `jose`, and redirects: missing/invalid token → `/login`, role mismatch on role-locked prefixes → `/unauthorized`, already-logged-in hitting `/login` → role dashboard. `/app/*` only requires a valid token — role-mismatch checks don't apply, and per-feature permissions are enforced inside the route handlers.
 2. **Route handler auth** — server-side handlers call `getAuthUser()` from `@/lib/auth`, which reads the cookie via `next/headers` and verifies with `jsonwebtoken`. Most handlers also gate with `isAdmin(user)` from `@/lib/roles`.
 3. **RBAC** — fine-grained permissions are defined in `src/lib/rbac.js` (`PERMISSION_CATALOG`). `userHasPermission(user, key)` does a DB lookup via `roleRefId → RolePermission → Permission`. Special cases: role `admin` is always authorized; `sub-admin` inherits everything except permissions marked `adminOnly: true`. `seedRbac()` is idempotent and re-syncs roles/permissions/mappings.
 
@@ -59,12 +66,13 @@ Beyond the standard CRM/HR features (clients, deals, leads, tasks, attendance, l
 - **Files**: AWS S3 (`@aws-sdk/client-s3`) with presigned URLs (`@aws-sdk/s3-request-presigner`); served through CloudFront (`CLOUDFRONT_DOMAIN`). Helpers in `src/lib/s3.js`.
 - **Email**: AWS SES (`@aws-sdk/client-ses`). Helpers in `src/lib/ses.js` and `src/lib/email.js`.
 - **GST portal**: Masters India / AutoTax. Helpers in `src/lib/mastersIndia.js`.
+- **Realtime**: Pusher Channels for chat, notification bell, and team presence. Server helpers in `src/lib/pusher.js` (`triggerPusher`, never throws — Pusher outages must not break the underlying action); client setup in `src/lib/pusherClient.js`; channel/event name constants in `src/lib/pusherChannels.js` (SDK-free, safe for client imports). This replaced earlier self-hosted SSE streams (`/api/presence/stream`, `/api/notifications/stream`) that held Vercel functions open per session — **do not reintroduce long-lived SSE handlers**.
 
-Required environment variables (see `.env`): `DATABASE_URL`, `JWT_SECRET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET`, `CLOUDFRONT_DOMAIN`, `SES_FROM_EMAIL`, `APP_URL`, `MASTERSINDIA_BASE_URL`, `MASTERSINDIA_USERNAME`, `MASTERSINDIA_PASSWORD`, `MASTERSINDIA_CLIENT_ID`, `MASTERSINDIA_CLIENT_SECRET`.
+Required environment variables (see `.env`): `DATABASE_URL`, `JWT_SECRET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET`, `CLOUDFRONT_DOMAIN`, `SES_FROM_EMAIL`, `APP_URL`, `MASTERSINDIA_BASE_URL`, `MASTERSINDIA_USERNAME`, `MASTERSINDIA_PASSWORD`, `MASTERSINDIA_CLIENT_ID`, `MASTERSINDIA_CLIENT_SECRET`, `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`, `NEXT_PUBLIC_PUSHER_CLUSTER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (SaaS subscription billing), `WHATSAPP_PROVIDER`, `WHATSAPP_API_KEY`, `WHATSAPP_API_URL`, `WHATSAPP_SOURCE_NUMBER`, `SALES_NOTIFY_EMAIL`, `SALES_WHATSAPP_NUMBER` (Phase 2 demo lead capture), `PORTAL_JWT_SECRET` (client portal auth; falls back to `JWT_SECRET`), `ANTHROPIC_API_KEY`, `AI_MODEL` (Phase 4 advisory AI assist; leave `ANTHROPIC_API_KEY` blank to disable AI features — they degrade gracefully via `src/lib/ai.js`'s never-throws contract).
 
 ### Cron-style endpoints
 
-Routes under `src/app/api/cron/` (e.g. `generate-recurring`, `deadline-reminders`) are GET handlers gated by `?key=<JWT_SECRET>` query param — invoke them from an external scheduler.
+Routes under `src/app/api/cron/` (e.g. `generate-recurring`, `deadline-reminders`, `auto-checkout`) are GET handlers gated by `?key=<JWT_SECRET>` query param — invoke them from an external scheduler. They are bumped to `maxDuration: 60s` in `vercel.json`; other API routes are capped at 30s (1024 MB / 30s specifically for `api/invoices/[id]/pdf`). If you write a route that could exceed 30s, also tune `vercel.json`.
 
 ## OpenSpec workflow
 
@@ -81,10 +89,10 @@ Note: `openspec/config.yaml` contains a stale `context:` block that mentions SQL
 
 ## Gotchas
 
-- **Migration history is locked to sqlite, datasource is Postgres.** `prisma/migrations/migration_lock.toml` says `sqlite` (legacy from before the Neon switch), so `prisma migrate dev` errors out with P3019. For dev schema iteration use `npx prisma db push` (it applies the schema and regenerates the client without touching the migration history). The committed `prisma/dev.db` is an orphaned sqlite leftover — the live DB is Neon via `DATABASE_URL`.
 - **Restart the Next dev server after `prisma generate` / `db push`.** Turbopack caches the compiled `@prisma/client` in `.next/dev/...`; new fields show up as `Unknown argument …` validation errors until the server is restarted.
 - **GST/Masters India API error codes** worth recognizing in `src/lib/mastersIndia.js`:
   - `code 3004` → subscription does not include this API; `commonApiGet` tags the error as `MASTERSINDIA_NOT_SUBSCRIBED` so callers can show a friendly fallback rather than a 502.
   - GSTN `error_cd: "RET13510"` ("No Record found for the provided Inputs") → tagged `MASTERSINDIA_NO_RECORDS`; `trackReturns` swallows it and returns `[]`, `searchGstin` returns `null`. Don't reintroduce throwing on no-records.
 - **GSTR1/GSTR3B Regular vs QRMP is auto-detected**, not user-toggled. `src/app/api/gst-filings/sync/route.js` counts distinct GSTR3B `ret_prd` values for the FY (≤4 ⇒ QRMP). The `isQRMP` body flag is only honored as a fallback when the data is inconclusive.
 - **`Filing type → variant` storage convention.** GSTR3B_QRMP rows are stored against the **quarter-start month** (Apr / Jul / Oct / Jan), matching how `GstFilingFormModal` creates them. Sync normalises portal months via `quarterStartForMonth()` before lookup/insert — preserve this when adding new QRMP-aware code.
+- **Unified notifications vs transactional sends (Phase 9).** Preferable alerts (tasks, billing, leave/wfh, reports, profile, documents, filings) route through `src/lib/notify.js` so per-recipient channel preferences (`NotificationPreference`) are honoured. **Do NOT** route these through `notify()`: auth / signup verification, portal login OTP, portal invite, demo-lead sales alert, trial drip emails. They are transactional and must always deliver regardless of preferences — keep them on direct `src/lib/email.js` / `src/lib/whatsapp.js` calls.

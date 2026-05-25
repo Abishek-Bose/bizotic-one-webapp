@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 const VALID_TYPES = ['REMINDER', 'MEETING', 'TASK', 'OTHER']
 
-async function loadOwnEvent(id, userId) {
-  const event = await prisma.calendarEvent.findUnique({ where: { id } })
+async function loadOwnEvent(db, id, userId) {
+  const event = await db.calendarEvent.findUnique({ where: { id } })
   if (!event || event.userId !== userId) return null
   return event
 }
@@ -15,9 +15,10 @@ export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await loadOwnEvent(id, user.id)
+    const existing = await loadOwnEvent(db, id, user.id)
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     const body = await req.json()
@@ -35,7 +36,7 @@ export async function PUT(req, { params }) {
       data.notifiedAt = body.notifiedAt ? new Date(body.notifiedAt) : null
     }
 
-    const event = await prisma.calendarEvent.update({ where: { id }, data })
+    const event = await db.calendarEvent.update({ where: { id }, data })
     return NextResponse.json({ event })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
@@ -47,12 +48,13 @@ export async function DELETE(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await loadOwnEvent(id, user.id)
+    const existing = await loadOwnEvent(db, id, user.id)
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-    await prisma.calendarEvent.delete({ where: { id } })
+    await db.calendarEvent.delete({ where: { id } })
     return NextResponse.json({ ok: true })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

@@ -46,7 +46,7 @@ export default function LoginPage() {
         {/* Right — Illustration panel */}
         <div
           className="hidden bg-gray-100 bg-cover bg-center lg:block"
-          style={{ backgroundImage: 'url(/login-bg.jpg)' }}
+          style={{ backgroundImage: 'url(/login_cover.png)' }}
           aria-hidden="true"
         />
 

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // GET /api/notifications — Get current user's notifications
@@ -9,6 +9,7 @@ export async function GET(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const unreadOnly = searchParams.get('unread') === 'true'
@@ -19,14 +20,14 @@ export async function GET(req) {
     if (unreadOnly) where.isRead = false
 
     const [notifications, total, unreadCount] = await Promise.all([
-      prisma.notification.findMany({
+      db.notification.findMany({
         where,
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.notification.count({ where }),
-      prisma.notification.count({
+      db.notification.count({ where }),
+      db.notification.count({
         where: { userId: user.id, isRead: false },
       }),
     ])

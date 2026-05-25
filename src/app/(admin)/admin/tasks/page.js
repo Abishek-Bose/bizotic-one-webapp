@@ -2,7 +2,8 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus, Pencil, Trash2, Search, FileText, ListTodo, Paperclip, X } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, FileText, ListTodo, Paperclip, X, UserCog, CircleDot } from 'lucide-react'
+import BulkActionBar from '@/components/BulkActionBar'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
@@ -10,6 +11,7 @@ import ExportButton from '@/components/ExportButton'
 import EmptyState from '@/components/EmptyState'
 import GstDetailModal from '@/components/GstDetailModal'
 import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import PageHeader from '@/components/PageHeader'
 import DateInput from '@/components/DateInput'
 import { uploadTaskFiles, prettyFileSize } from '@/lib/uploadTaskFiles'
@@ -57,10 +59,16 @@ function AdminTasksPageBody({ categoryParam }) {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [editingTask, setEditingTask] = useState(null)
+  const [confirmTask, setConfirmTask] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const [filter, setFilter] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [total, setTotal] = useState(0)
+  const [selected, setSelected] = useState(() => new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [bulkConfirm, setBulkConfirm] = useState(false)
   const [form, setForm] = useState({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [error, setError] = useState('')
   const [attachments, setAttachments] = useState([])
@@ -87,13 +95,23 @@ function AdminTasksPageBody({ categoryParam }) {
     ])
     setTasks(tasksData.tasks || [])
     setTotalPages(tasksData.totalPages || 1)
+    setTotal(tasksData.total || 0)
     setClients(clientsData.clients || [])
     setUsers(usersData.users || [])
     setLoading(false)
   }
 
+  // Reset to page 1 when filters change — during render (not an effect), so we
+  // don't trip the set-state-in-effect rule. Also clears any selection.
+  const filterKey = `${filter}|${search}|${categoryParam}`
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
+  if (filterKey !== lastFilterKey) {
+    setLastFilterKey(filterKey)
+    setPage(1)
+    setSelected(new Set())
+  }
+
   useEffect(() => { fetchData() }, [filter, search, page, categoryParam])
-  useEffect(() => { setPage(1) }, [filter, search, categoryParam])
 
   function resetForm() {
     setForm({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
@@ -155,17 +173,62 @@ function AdminTasksPageBody({ categoryParam }) {
     fetchData()
   }
 
-  async function handleDelete(task) {
-    const ok = window.confirm(`Delete task "${task.category}" for ${task.client?.clientName || 'this client'}? This cannot be undone.`)
-    if (!ok) return
-    const res = await fetch(`/api/tasks/${task.id}`, { method: 'DELETE' })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      toast.error(data.error || 'Failed to delete')
-      return
+  function handleDelete(task) {
+    setConfirmTask(task)
+  }
+
+  async function confirmDelete() {
+    if (!confirmTask) return
+    setDeleting(true)
+    try {
+      const res = await fetch(`/api/tasks/${confirmTask.id}`, { method: 'DELETE' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to delete')
+        return
+      }
+      toast.success('Task deleted')
+      setConfirmTask(null)
+      fetchData()
+    } finally {
+      setDeleting(false)
     }
-    toast.success('Task deleted')
-    fetchData()
+  }
+
+  function toggleOne(key) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key); else next.add(key)
+      return next
+    })
+  }
+  function toggleAll(keys, allSelected) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (allSelected) keys.forEach((k) => next.delete(k))
+      else keys.forEach((k) => next.add(k))
+      return next
+    })
+  }
+
+  async function runBulk(action, value) {
+    setBulkBusy(true)
+    try {
+      const res = await fetch('/api/tasks/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: Array.from(selected), action, value }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(data.error || 'Bulk action failed'); return }
+      const n = data.updated ?? data.deleted ?? 0
+      toast.success(`${n} task${n === 1 ? '' : 's'} ${action === 'delete' ? 'deleted' : 'updated'}`)
+      setSelected(new Set())
+      setBulkConfirm(false)
+      fetchData()
+    } finally {
+      setBulkBusy(false)
+    }
   }
 
   // Auto-fill BDM when client is selected
@@ -195,7 +258,13 @@ function AdminTasksPageBody({ categoryParam }) {
   return (
     <div className="space-y-6">
       <PageHeader breadcrumb={['Home', 'CRM', 'Tasks']} title={categoryParam ? `${categoryParam} Tasks` : 'All Tasks'}>
-        <ExportButton columns={EXPORT_COLUMNS} rows={tasks} filename="tasks" title="Tasks Report" />
+        <ExportButton
+          columns={EXPORT_COLUMNS}
+          rows={tasks}
+          filename="tasks"
+          title="Tasks Report"
+          excelUrl={`/api/tasks/export?${new URLSearchParams({ ...(filter && { status: filter }), ...(search && { search }), ...(categoryParam && { category: categoryParam }) }).toString()}`}
+        />
         <div className="relative w-full sm:w-auto">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
           <input
@@ -372,6 +441,10 @@ function AdminTasksPageBody({ categoryParam }) {
         rows={tasks}
         rowKey={t => t.id}
         minTableWidth={700}
+        selectable
+        selectedKeys={selected}
+        onToggle={toggleOne}
+        onToggleAll={toggleAll}
         columns={[
           {
             key: 'client',
@@ -441,7 +514,50 @@ function AdminTasksPageBody({ categoryParam }) {
         )}
       />
 
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={10} />
+
+      <BulkActionBar
+        count={selected.size}
+        onClear={() => setSelected(new Set())}
+        actions={[
+          { label: 'Mark completed', icon: CircleDot, onClick: () => runBulk('status', 'COMPLETED') },
+          { label: 'Mark processing', icon: CircleDot, onClick: () => runBulk('status', 'PROCESSING') },
+          { label: 'Delete', icon: Trash2, danger: true, onClick: () => setBulkConfirm(true) },
+        ]}
+      >
+        <span className="flex items-center gap-1.5">
+          <UserCog size={14} className="text-[var(--gray-500)]" />
+          <select
+            defaultValue=""
+            onChange={(e) => { if (e.target.value) { runBulk('reassign', e.target.value); e.target.value = '' } }}
+            disabled={bulkBusy}
+            className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-1.5 text-sm text-[var(--foreground)]"
+          >
+            <option value="">Reassign to…</option>
+            {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+        </span>
+      </BulkActionBar>
+
+      <ConfirmDialog
+        open={!!confirmTask}
+        title="Delete task"
+        message={confirmTask ? `Delete task "${confirmTask.category}" for ${confirmTask.client?.clientName || 'this client'}? This cannot be undone.` : ''}
+        confirmLabel="Delete"
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmTask(null)}
+      />
+
+      <ConfirmDialog
+        open={bulkConfirm}
+        title="Delete tasks"
+        message={`Delete ${selected.size} selected task${selected.size === 1 ? '' : 's'}? This cannot be undone.`}
+        confirmLabel="Delete"
+        busy={bulkBusy}
+        onConfirm={() => runBulk('delete')}
+        onCancel={() => setBulkConfirm(false)}
+      />
     </div>
   )
 }

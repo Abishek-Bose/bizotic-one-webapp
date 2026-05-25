@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/team-performance — Per-team performance aggregation (admin only)
@@ -12,8 +12,9 @@ export async function GET() {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
-    const allTeams = await prisma.team.findMany({
+    const allTeams = await db.team.findMany({
       include: {
         members: { select: { id: true, name: true, profilePicture: true, role: true } },
         leader: { select: { id: true, name: true, profilePicture: true, role: true } },
@@ -26,12 +27,12 @@ export async function GET() {
         const memberCount = memberIds.length
 
         // Count completed tasks by team members
-        const completedTasks = await prisma.task.count({
+        const completedTasks = await db.task.count({
           where: { assigneeId: { in: memberIds }, status: 'COMPLETED' },
         })
 
         // Calculate average completion time (completedAt - createdAt in days)
-        const completedTaskRecords = await prisma.task.findMany({
+        const completedTaskRecords = await db.task.findMany({
           where: { assigneeId: { in: memberIds }, status: 'COMPLETED', completedAt: { not: null } },
           select: { createdAt: true, completedAt: true },
         })

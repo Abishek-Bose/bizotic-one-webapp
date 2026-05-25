@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/profile-requests — List all profile requests (admin only)
@@ -9,6 +9,7 @@ export async function GET(req) {
     if (!decoded || !isAdmin(decoded)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
     }
+    const db = forOrg(decoded.organizationId)
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -19,7 +20,7 @@ export async function GET(req) {
     if (status) where.status = status
 
     const [requests, total] = await Promise.all([
-      prisma.profileRequest.findMany({
+      db.profileRequest.findMany({
         where,
         include: {
           user: {
@@ -30,7 +31,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.profileRequest.count({ where })
+      db.profileRequest.count({ where })
     ])
 
     return NextResponse.json({

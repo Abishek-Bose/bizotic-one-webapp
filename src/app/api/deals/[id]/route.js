@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
@@ -13,9 +13,10 @@ export async function GET(_req, { params }) {
     if (!(await userHasPermission(user, 'deals.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const deal = await prisma.deal.findUnique({
+    const deal = await db.deal.findUnique({
       where: { id },
       include: {
         owner: { select: { id: true, name: true, email: true } },
@@ -41,10 +42,11 @@ export async function PUT(req, { params }) {
     if (!(await userHasPermission(user, 'deals.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
-    const existing = await prisma.deal.findUnique({ where: { id } })
+    const existing = await db.deal.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Deal not found' }, { status: 404 })
 
     if (body.stage && !ALLOWED_STAGES.includes(body.stage)) {
@@ -90,7 +92,7 @@ export async function PUT(req, { params }) {
       (existing.stage === 'WON' || existing.stage === 'LOST')
     if (becomingOpen) data.closedAt = null
 
-    const deal = await prisma.deal.update({
+    const deal = await db.deal.update({
       where: { id },
       data,
       include: {
@@ -100,7 +102,7 @@ export async function PUT(req, { params }) {
     })
 
     const stageChanged = data.stage && data.stage !== existing.stage
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         userId: user.id,
         dealId: deal.id,
@@ -125,16 +127,17 @@ export async function DELETE(_req, { params }) {
     if (!(await userHasPermission(user, 'deals.delete'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.deal.findUnique({ where: { id }, select: { name: true } })
+    const existing = await db.deal.findUnique({ where: { id }, select: { name: true } })
     if (!existing) return NextResponse.json({ error: 'Deal not found' }, { status: 404 })
 
     // Detach activities first (since dealId is a FK), then delete the deal.
-    await prisma.activity.updateMany({ where: { dealId: id }, data: { dealId: null } })
-    await prisma.deal.delete({ where: { id } })
+    await db.activity.updateMany({ where: { dealId: id }, data: { dealId: null } })
+    await db.deal.delete({ where: { id } })
 
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         userId: user.id,
         action: 'DEAL_DELETED',

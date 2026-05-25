@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/analytics/executive-performance?range=weekly|monthly|yearly
@@ -9,6 +9,7 @@ export async function GET(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const range = searchParams.get('range') || 'monthly'
@@ -29,7 +30,7 @@ export async function GET(req) {
       else since.setMonth(now.getMonth() - 1)
     }
 
-    const leaders = await prisma.user.findMany({
+    const leaders = await db.user.findMany({
       where: { role: 'team_leader', isActive: true, isDeleted: false },
       select: { id: true, name: true, email: true },
     })
@@ -37,23 +38,23 @@ export async function GET(req) {
     const data = await Promise.all(
       leaders.map(async leader => {
         const [tasksCompleted, tasksOpen, totalTasks, invoices] = await Promise.all([
-          prisma.task.count({
+          db.task.count({
             where: {
               teamLeaderId: leader.id,
               status: 'COMPLETED',
               completedAt: { gte: since, lte: until },
             },
           }),
-          prisma.task.count({
+          db.task.count({
             where: {
               teamLeaderId: leader.id,
               status: { in: ['ASSIGNED', 'PROCESSING', 'ON_HOLD', 'REVISION'] },
             },
           }),
-          prisma.task.count({
+          db.task.count({
             where: { teamLeaderId: leader.id, createdAt: { gte: since, lte: until } },
           }),
-          prisma.invoice.findMany({
+          db.invoice.findMany({
             where: {
               status: 'PAID',
               invoiceDate: { gte: since, lte: until },

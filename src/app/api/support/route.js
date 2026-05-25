@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { sendSupportRequestEmail } from '@/lib/email'
 
@@ -13,6 +13,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json().catch(() => ({}))
     const subject = typeof body.subject === 'string' ? body.subject.trim() : ''
@@ -27,7 +28,7 @@ export async function POST(req) {
 
     // Persist the ticket first — it's the record admins monitor. If this
     // fails the request fails; the email below is best-effort on top.
-    const ticket = await prisma.supportTicket.create({
+    const ticket = await db.supportTicket.create({
       data: {
         subject: subject.slice(0, 150) || null,
         message,

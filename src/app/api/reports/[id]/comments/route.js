@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
-import { createNotification } from '@/lib/notifications'
-import { reportsLink } from '@/lib/notificationLinks'
+import { notify } from '@/lib/notify'
 
 async function canAccess(user, report) {
   if (!report) return false
@@ -18,11 +17,12 @@ export async function GET(_req, { params }) {
   const { id } = await params
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const db = forOrg(user.organizationId)
 
-  const report = await prisma.dailyReport.findUnique({ where: { id }, select: { id: true, userId: true, recipientId: true } })
+  const report = await db.dailyReport.findUnique({ where: { id }, select: { id: true, userId: true, recipientId: true } })
   if (!(await canAccess(user, report))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-  const comments = await prisma.reportComment.findMany({
+  const comments = await db.reportComment.findMany({
     where: { reportId: id },
     orderBy: { createdAt: 'asc' },
     include: { user: { select: { id: true, name: true, profilePicture: true, role: true } } },
@@ -41,8 +41,9 @@ export async function POST(req, { params }) {
     if (!body || !body.trim()) {
       return NextResponse.json({ error: 'Comment body is required' }, { status: 400 })
     }
+    const db = forOrg(user.organizationId)
 
-    const report = await prisma.dailyReport.findUnique({
+    const report = await db.dailyReport.findUnique({
       where: { id },
       select: {
         id: true, userId: true, recipientId: true, title: true,
@@ -52,7 +53,7 @@ export async function POST(req, { params }) {
     })
     if (!(await canAccess(user, report))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    const comment = await prisma.reportComment.create({
+    const comment = await db.reportComment.create({
       data: { reportId: id, userId: user.id, body: body.trim() },
       include: { user: { select: { id: true, name: true, profilePicture: true, role: true } } },
     })
@@ -63,15 +64,13 @@ export async function POST(req, { params }) {
     // them the report sits in their sent folder.
     const commenterIsAuthor = user.id === report.userId
     const notifyId = commenterIsAuthor ? report.recipientId : report.userId
-    const notifyRole = commenterIsAuthor ? report.recipient?.role : report.user?.role
-    const box = commenterIsAuthor ? 'inbox' : 'sent'
     if (notifyId) {
-      await createNotification({
-        userId: notifyId,
-        type: 'DAILY_REPORT',
-        title: 'New comment on report',
-        message: `${user.name} commented on "${report.title}"`,
-        link: reportsLink(notifyRole, box, report.id),
+      await notify({
+        scope: 'user',
+        recipientId: notifyId,
+        organizationId: user.organizationId,
+        event: 'DAILY_REPORT',
+        context: { title: 'New comment on report', message: `${user.name} commented on "${report.title}"` },
       })
     }
 

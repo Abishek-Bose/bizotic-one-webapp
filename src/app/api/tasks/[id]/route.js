@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
@@ -12,10 +12,11 @@ export async function GET(req, { params }) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const task = await prisma.task.findUnique({
+    const task = await db.task.findUnique({
       where: { id },
       include: {
         client: { select: { id: true, clientName: true, clientShortCode: true } },
@@ -65,11 +66,12 @@ export async function PUT(req, { params }) {
     if (!(await userHasPermission(user, 'tasks.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
 
-    const existing = await prisma.task.findUnique({ where: { id } })
+    const existing = await db.task.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
@@ -86,7 +88,7 @@ export async function PUT(req, { params }) {
 
     // If changing the assignee, verify the user exists
     if (body.teamLeaderId) {
-      const leader = await prisma.user.findUnique({ where: { id: body.teamLeaderId } })
+      const leader = await db.user.findUnique({ where: { id: body.teamLeaderId } })
       if (!leader) {
         return NextResponse.json({ error: 'Invalid assignee user' }, { status: 400 })
       }
@@ -94,7 +96,7 @@ export async function PUT(req, { params }) {
 
     // If admin is changing the assigner, verify the user exists
     if (body.bdmId && isAdmin(user)) {
-      const bdm = await prisma.user.findUnique({ where: { id: body.bdmId } })
+      const bdm = await db.user.findUnique({ where: { id: body.bdmId } })
       if (!bdm) {
         return NextResponse.json({ error: 'Invalid assigner user' }, { status: 400 })
       }
@@ -108,7 +110,7 @@ export async function PUT(req, { params }) {
       ? { mcaFiledAt: body.mcaStatus === 'FILLED' ? new Date() : null }
       : {}
 
-    const task = await prisma.task.update({
+    const task = await db.task.update({
       where: { id },
       data: {
         ...(body.category && { category: body.category }),
@@ -168,20 +170,21 @@ export async function DELETE(_req, { params }) {
     if (!(await userHasPermission(user, 'tasks.delete'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.task.findUnique({
+    const existing = await db.task.findUnique({
       where: { id },
       include: { client: { select: { clientName: true } } },
     })
     if (!existing) return NextResponse.json({ error: 'Task not found' }, { status: 404 })
 
-    await prisma.$transaction([
-      prisma.file.deleteMany({ where: { taskId: id } }),
-      prisma.billing.deleteMany({ where: { taskId: id } }),
-      prisma.invoice.updateMany({ where: { taskId: id }, data: { taskId: null } }),
-      prisma.activity.deleteMany({ where: { taskId: id } }),
-      prisma.task.delete({ where: { id } }),
+    await db.$transaction([
+      db.file.deleteMany({ where: { taskId: id } }),
+      db.billing.deleteMany({ where: { taskId: id } }),
+      db.invoice.updateMany({ where: { taskId: id }, data: { taskId: null } }),
+      db.activity.deleteMany({ where: { taskId: id } }),
+      db.task.delete({ where: { id } }),
     ])
 
     // Audit log for MCA sub-categories. Captures denormalised fields so the

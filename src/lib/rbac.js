@@ -91,12 +91,18 @@ export async function getUserPermissions(user) {
 }
 
 /**
- * Idempotent seed: ensures all catalog permissions exist + system roles exist
- * + default role→permission mappings. Safe to run multiple times.
- * Also links existing users to their matching Role by string key.
+ * Idempotent seed: ensures all catalog permissions exist (global) + system
+ * roles exist for the organization + default role→permission mappings. Safe to
+ * run multiple times. Also links the org's users to their matching Role by key.
+ *
+ * @param {string} organizationId — the org to seed roles/mappings for. Required.
  */
-export async function seedRbac() {
-  // Permissions
+export async function seedRbac(organizationId) {
+  if (!organizationId) {
+    throw new Error('seedRbac() requires an organizationId')
+  }
+
+  // Permissions — GLOBAL catalog, shared across all orgs.
   for (const p of PERMISSION_CATALOG) {
     await prisma.permission.upsert({
       where: { key: p.key },
@@ -105,18 +111,18 @@ export async function seedRbac() {
     })
   }
 
-  // Roles
+  // Roles — per organization.
   for (const r of SYSTEM_ROLES) {
     await prisma.role.upsert({
-      where: { key: r.key },
+      where: { organizationId_key: { organizationId, key: r.key } },
       update: { label: r.label, description: r.description, isSystem: true },
-      create: { key: r.key, label: r.label, description: r.description, isSystem: true },
+      create: { organizationId, key: r.key, label: r.label, description: r.description, isSystem: true },
     })
   }
 
-  // Default RolePermission mappings
+  // Default RolePermission mappings (scoped to this org's roles).
   const allPerms = await prisma.permission.findMany()
-  const allRoles = await prisma.role.findMany()
+  const allRoles = await prisma.role.findMany({ where: { organizationId } })
   const roleByKey = Object.fromEntries(allRoles.map(r => [r.key, r]))
   const permByKey = Object.fromEntries(allPerms.map(p => [p.key, p]))
 
@@ -128,7 +134,7 @@ export async function seedRbac() {
       await prisma.rolePermission.upsert({
         where: { roleId_permissionId: { roleId: role.id, permissionId: perm.id } },
         update: {},
-        create: { roleId: role.id, permissionId: perm.id },
+        create: { organizationId, roleId: role.id, permissionId: perm.id },
       })
     }
   }
@@ -146,7 +152,7 @@ export async function seedRbac() {
       await prisma.rolePermission.upsert({
         where: { roleId_permissionId: { roleId: subAdminRole.id, permissionId: rp.permission.id } },
         update: {},
-        create: { roleId: subAdminRole.id, permissionId: rp.permission.id },
+        create: { organizationId, roleId: subAdminRole.id, permissionId: rp.permission.id },
       })
     }
     // Clean up: if an adminOnly permission was previously granted to sub-admin, revoke it.
@@ -160,10 +166,10 @@ export async function seedRbac() {
     }
   }
 
-  // Link existing users to roles by string match
+  // Link this org's users to roles by string match.
   for (const r of allRoles) {
     await prisma.user.updateMany({
-      where: { role: r.key, roleRefId: null },
+      where: { organizationId, role: r.key, roleRefId: null },
       data: { roleRefId: r.id },
     })
   }

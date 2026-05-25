@@ -56,6 +56,7 @@ export default function DealsListPage() {
   const [pipeline, setPipeline] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [total, setTotal] = useState(0)
   const [sort, setSort] = useState({ field: '', dir: '' })
   const toast = useToast()
   const router = useRouter()
@@ -81,13 +82,21 @@ export default function DealsListPage() {
       const data = await res.json()
       setDeals(data.deals || [])
       setTotalPages(data.totalPages || 1)
+      setTotal(data.total || 0)
     } finally {
       setLoading(false)
     }
   }
 
+  // Reset to page 1 when filters change — during render, not an effect.
+  const filterKey = `${stage}|${pipeline}|${search}|${sort.field}|${sort.dir}`
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
+  if (filterKey !== lastFilterKey) {
+    setLastFilterKey(filterKey)
+    setPage(1)
+  }
+
   useEffect(() => { fetchDeals() }, [page, stage, pipeline, search, sort])
-  useEffect(() => { setPage(1) }, [stage, pipeline, search])
 
   async function handleDelete(id) {
     if (!confirm('Delete this deal?')) return
@@ -190,7 +199,7 @@ export default function DealsListPage() {
         )}
       />
 
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={15} />
     </div>
   )
 }

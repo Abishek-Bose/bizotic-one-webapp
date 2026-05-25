@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { logGstActivitySafe } from '@/lib/gstActivity'
+import { notifyPortal } from '@/lib/portalNotify'
 
 const ALLOWED_STATUSES = ['PENDING', 'FILED', 'OVERDUE', 'SKIPPED']
 
@@ -21,8 +22,9 @@ export async function GET(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
     const { id } = await params
-    const filing = await prisma.gstFilingEntry.findUnique({
+    const filing = await db.gstFilingEntry.findUnique({
       where: { id },
       include: { client: { select: { id: true, clientName: true, clientShortCode: true } } },
     })
@@ -38,10 +40,11 @@ export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
-    const existing = await prisma.gstFilingEntry.findUnique({ where: { id } })
+    const existing = await db.gstFilingEntry.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Filing not found' }, { status: 404 })
 
     if (body.status && !ALLOWED_STATUSES.includes(body.status)) {
@@ -69,8 +72,18 @@ export async function PUT(req, { params }) {
     }
     if (body.filedDate !== undefined) data.filedDate = body.filedDate ? new Date(body.filedDate) : null
     if (body.notes !== undefined) data.notes = body.notes || null
+    if (body.assignedToId !== undefined) {
+      if (body.assignedToId) {
+        // Validate the assignee belongs to this org.
+        const assignee = await db.user.findUnique({ where: { id: body.assignedToId }, select: { id: true } })
+        if (!assignee) return NextResponse.json({ error: 'Invalid assignee' }, { status: 400 })
+        data.assignedToId = body.assignedToId
+      } else {
+        data.assignedToId = null
+      }
+    }
 
-    const filing = await prisma.gstFilingEntry.update({ where: { id }, data })
+    const filing = await db.gstFilingEntry.update({ where: { id }, data })
 
     const summary = diffSummary(existing, filing, ['status', 'filedDate', 'dueDate', 'clientName', 'firmName', 'gstNo', 'mobileNo', 'notes'])
     logGstActivitySafe({
@@ -84,6 +97,18 @@ export async function PUT(req, { params }) {
       details: summary || 'No-op update',
     })
 
+    // Notify the client's portal on high-signal status transitions (feed-only).
+    if (filing.clientId && existing.status !== filing.status && (filing.status === 'FILED' || filing.status === 'OVERDUE')) {
+      const period = filing.month?.toISOString().slice(0, 7) || ''
+      await notifyPortal({
+        organizationId: user.organizationId,
+        clientId: filing.clientId,
+        type: filing.status === 'FILED' ? 'filing_filed' : 'filing_overdue',
+        title: filing.status === 'FILED' ? `${filing.filingType} filed` : `${filing.filingType} overdue`,
+        body: `${filing.filingType} for ${period}`,
+      })
+    }
+
     return NextResponse.json({ filing })
   } catch (err) {
     console.error('PUT /api/gst-filings/[id] error:', err)
@@ -95,11 +120,12 @@ export async function DELETE(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.gstFilingEntry.findUnique({ where: { id } })
+    const existing = await db.gstFilingEntry.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Filing not found' }, { status: 404 })
-    await prisma.gstFilingEntry.delete({ where: { id } })
+    await db.gstFilingEntry.delete({ where: { id } })
 
     logGstActivitySafe({
       userId: user.id,

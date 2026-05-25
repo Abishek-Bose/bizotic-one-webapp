@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/revenue/yearly — Yearly revenue summary (Admin only)
@@ -13,8 +13,9 @@ export async function GET() {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
-    const invoices = await prisma.billing.findMany({
+    const invoices = await db.billing.findMany({
       where: { paymentStatus: 'PAID' },
       select: {
         amount: true,

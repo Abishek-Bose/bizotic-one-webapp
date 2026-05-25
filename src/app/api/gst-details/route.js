@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 const DOC_FIELDS = [
@@ -20,19 +20,20 @@ const ALLOWED_FIRM_TYPES = ['INDIVIDUAL', 'PARTNERSHIP', 'COMPANY']
 export async function GET(req) {
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const db = forOrg(user.organizationId)
 
   const { searchParams } = new URL(req.url)
   const clientId = searchParams.get('clientId')
 
   if (clientId) {
-    const detail = await prisma.gstDetail.findUnique({
+    const detail = await db.gstDetail.findUnique({
       where: { clientId },
       include: { client: { select: { id: true, clientName: true, clientShortCode: true } } },
     })
     return NextResponse.json({ gstDetail: detail })
   }
 
-  const details = await prisma.gstDetail.findMany({
+  const details = await db.gstDetail.findMany({
     include: { client: { select: { id: true, clientName: true, clientShortCode: true } } },
     orderBy: { createdAt: 'desc' },
   })
@@ -47,6 +48,7 @@ export async function POST(req) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const {
@@ -67,7 +69,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid firm type' }, { status: 400 })
     }
 
-    const client = await prisma.client.findUnique({ where: { id: clientId } })
+    const client = await db.client.findUnique({ where: { id: clientId } })
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 })
 
     const docFlags = {}
@@ -87,10 +89,10 @@ export async function POST(req) {
       ...docFlags,
     }
 
-    const existing = await prisma.gstDetail.findUnique({ where: { clientId } })
+    const existing = await db.gstDetail.findUnique({ where: { clientId } })
     const saved = existing
-      ? await prisma.gstDetail.update({ where: { clientId }, data })
-      : await prisma.gstDetail.create({ data })
+      ? await db.gstDetail.update({ where: { clientId }, data })
+      : await db.gstDetail.create({ data })
 
     return NextResponse.json({ gstDetail: saved }, { status: existing ? 200 : 201 })
   } catch (err) {

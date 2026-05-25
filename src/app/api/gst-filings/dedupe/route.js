@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // Variant pairs that should never coexist for the same gstNo+month.
@@ -63,6 +63,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json().catch(() => ({}))
     const { gstin, dryRun = false } = body
@@ -70,7 +71,7 @@ export async function POST(req) {
     const where = { filingType: { in: VARIANT_GROUPS.flat() } }
     if (gstin) where.gstNo = gstin.trim().toUpperCase()
 
-    const rows = await prisma.gstFilingEntry.findMany({ where })
+    const rows = await db.gstFilingEntry.findMany({ where })
 
     // Group by (gstNo, base-type, month-ms). Anything with >1 row is a duplicate set.
     const buckets = new Map()
@@ -101,7 +102,7 @@ export async function POST(req) {
       if (dryRun) continue
 
       // Apply the merge to the winner first, then delete losers.
-      await prisma.gstFilingEntry.update({
+      await db.gstFilingEntry.update({
         where: { id: winner.id },
         data: {
           firmName: merged.firmName,
@@ -117,7 +118,7 @@ export async function POST(req) {
       })
       mergedCount++
 
-      const result = await prisma.gstFilingEntry.deleteMany({
+      const result = await db.gstFilingEntry.deleteMany({
         where: { id: { in: losers.map(l => l.id) } },
       })
       deletedCount += result.count

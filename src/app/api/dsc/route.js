@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
@@ -14,6 +14,7 @@ export async function GET(req) {
     if (!(await userHasPermission(user, 'dsc.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -29,7 +30,7 @@ export async function GET(req) {
     if (!isAdmin(user)) where.createdById = user.id
 
     const [entries, total] = await Promise.all([
-      prisma.dscEntry.findMany({
+      db.dscEntry.findMany({
         where,
         include: {
           client: { select: { id: true, clientName: true, clientShortCode: true } },
@@ -39,7 +40,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.dscEntry.count({ where }),
+      db.dscEntry.count({ where }),
     ])
 
     return NextResponse.json({
@@ -63,18 +64,19 @@ export async function POST(req) {
     if (!(await userHasPermission(user, 'dsc.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { clientId, type, dscClass, startingDate, validity, status } = body
 
     if (!clientId) return NextResponse.json({ error: 'clientId is required' }, { status: 400 })
 
-    const client = await prisma.client.findUnique({ where: { id: clientId } })
+    const client = await db.client.findUnique({ where: { id: clientId } })
     if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 })
 
     const finalStatus = VALID_STATUS.has(status) ? status : 'RENEWAL'
 
-    const entry = await prisma.dscEntry.create({
+    const entry = await db.dscEntry.create({
       data: {
         clientId,
         createdById: user.id,

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/analytics/retention?days=90
@@ -10,6 +10,7 @@ export async function GET(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const days = parseInt(searchParams.get('days') || '90', 10)
@@ -26,7 +27,7 @@ export async function GET(req) {
       until = new Date()
     }
 
-    const oldClients = await prisma.client.findMany({
+    const oldClients = await db.client.findMany({
       where: { createdAt: { lt: cutoff } },
       select: {
         id: true,

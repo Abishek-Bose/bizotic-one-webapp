@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // GET /api/chat/conversations
@@ -15,9 +15,10 @@ export async function GET() {
   try {
     const me = await getAuthUser()
     if (!me) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(me.organizationId)
 
     // All DM messages involving the current user (small N per user, so fetch and group)
-    const dmMessages = await prisma.chatMessage.findMany({
+    const dmMessages = await db.chatMessage.findMany({
       where: {
         recipientId: { not: null },
         OR: [{ senderId: me.id }, { recipientId: me.id }],
@@ -49,7 +50,7 @@ export async function GET() {
     const otherIds = [...threadsMap.keys()]
     const unreadCounts = new Map()
     if (otherIds.length > 0) {
-      const incomingUnread = await prisma.chatMessage.findMany({
+      const incomingUnread = await db.chatMessage.findMany({
         where: {
           recipientId: me.id,
           senderId: { in: otherIds },
@@ -65,7 +66,7 @@ export async function GET() {
     // Fetch user info for each thread participant
     const userMap = new Map()
     if (otherIds.length > 0) {
-      const users = await prisma.user.findMany({
+      const users = await db.user.findMany({
         where: { id: { in: otherIds } },
         select: { id: true, name: true, profilePicture: true, role: true },
       })
@@ -79,7 +80,7 @@ export async function GET() {
     }))
 
     // All active users for the "Start new chat" picker (exclude me and deleted/inactive)
-    const allUsers = await prisma.user.findMany({
+    const allUsers = await db.user.findMany({
       where: { id: { not: me.id }, isDeleted: false, isActive: true },
       select: { id: true, name: true, profilePicture: true, role: true },
       orderBy: { name: 'asc' },

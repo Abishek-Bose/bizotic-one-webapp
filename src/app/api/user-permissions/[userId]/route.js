@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { ADMIN_ONLY_PERMISSIONS } from '@/lib/permissions'
@@ -18,9 +19,10 @@ export async function GET(_req, { params }) {
     const auth = await getAuthUser()
     if (!auth) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(auth)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(auth.organizationId)
 
     const { userId } = await params
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: { id: userId },
       select: {
         id: true, name: true, email: true, role: true,
@@ -89,6 +91,7 @@ export async function PUT(req, { params }) {
     const auth = await getAuthUser()
     if (!auth) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(auth)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(auth.organizationId)
 
     const { userId } = await params
     const body = await req.json().catch(() => ({}))
@@ -97,7 +100,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'effective {key: bool} map is required' }, { status: 400 })
     }
 
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: { id: userId },
       select: {
         id: true, role: true,
@@ -128,12 +131,12 @@ export async function PUT(req, { params }) {
       const roleHas = roleKeys.has(key)
       if (wantBool === roleHas) {
         // Effective matches role default — drop any override row.
-        deletes.push(prisma.userPermissionOverride.deleteMany({
+        deletes.push(db.userPermissionOverride.deleteMany({
           where: { userId, permissionId: perm.id },
         }))
       } else {
         // Effective diverges from role default — write/update an override.
-        upserts.push(prisma.userPermissionOverride.upsert({
+        upserts.push(db.userPermissionOverride.upsert({
           where: { userId_permissionId: { userId, permissionId: perm.id } },
           update: { grant: wantBool },
           create: { userId, permissionId: perm.id, grant: wantBool },
@@ -141,7 +144,7 @@ export async function PUT(req, { params }) {
       }
     }
 
-    await prisma.$transaction([...deletes, ...upserts])
+    await db.$transaction([...deletes, ...upserts])
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('PUT /api/user-permissions/[userId] error:', err)

@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ThemedTopLoader from "@/components/ThemedTopLoader";
+import PwaRegister from "@/components/PwaRegister";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,6 +17,11 @@ const geistMono = Geist_Mono({
 export const metadata = {
   title: "Bizotic",
   description: "ERP + CRM Workflow System",
+  manifest: "/manifest.webmanifest",
+};
+
+export const viewport = {
+  themeColor: "#14B8A6",
 };
 
 export default function RootLayout({ children }) {
@@ -40,6 +46,7 @@ export default function RootLayout({ children }) {
       >
         <ThemeProvider>
           <ThemedTopLoader />
+          <PwaRegister />
           {children}
         </ThemeProvider>
       </body>

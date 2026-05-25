@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // GET /api/activity — Get activity log with filters and pagination
@@ -9,6 +9,7 @@ export async function GET(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const taskId = searchParams.get('taskId')
@@ -56,7 +57,7 @@ export async function GET(req) {
     }
 
     const [activities, total] = await Promise.all([
-      prisma.activity.findMany({
+      db.activity.findMany({
         where,
         include: {
           user: { select: { id: true, name: true, role: true } },
@@ -72,7 +73,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.activity.count({ where }),
+      db.activity.count({ where }),
     ])
 
     return NextResponse.json({

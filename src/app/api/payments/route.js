@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // GET /api/payments â€” List payments
@@ -13,6 +13,7 @@ export async function GET(req) {
     if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const direction = searchParams.get('direction') // PAYMENT_IN or PAYMENT_OUT
@@ -39,7 +40,7 @@ export async function GET(req) {
     }
 
     const [payments, total] = await Promise.all([
-      prisma.payment.findMany({
+      db.payment.findMany({
         where,
         include: {
           client: { select: { id: true, clientName: true, clientShortCode: true } },
@@ -49,7 +50,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.payment.count({ where }),
+      db.payment.count({ where }),
     ])
 
     return NextResponse.json({ payments, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -69,6 +70,7 @@ export async function POST(req) {
     if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { clientId, amount, mode = 'cash', direction = 'PAYMENT_IN', invoiceId, reference, description } = body
@@ -86,25 +88,25 @@ export async function POST(req) {
     }
 
     // Verify client exists
-    const client = await prisma.client.findUnique({ where: { id: clientId } })
+    const client = await db.client.findUnique({ where: { id: clientId } })
     if (!client) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
     // If linked to invoice, verify it exists
     if (invoiceId) {
-      const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } })
+      const invoice = await db.invoice.findUnique({ where: { id: invoiceId } })
       if (!invoice) {
         return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
       }
     }
 
     // Generate receipt number
-    const paymentCount = await prisma.payment.count()
+    const paymentCount = await db.payment.count()
     const prefix = direction === 'PAYMENT_IN' ? 'RCP' : 'PAY'
     const receiptNo = `${prefix}/${String(paymentCount + 1).padStart(4, '0')}`
 
-    const payment = await prisma.payment.create({
+    const payment = await db.payment.create({
       data: {
         clientId,
         amount,

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
@@ -16,6 +16,7 @@ export async function GET(req) {
     if (!(await userHasPermission(user, 'clients.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search')
@@ -64,7 +65,7 @@ export async function GET(req) {
     }
 
     const [clients, total] = await Promise.all([
-      prisma.client.findMany({
+      db.client.findMany({
         where,
         include: {
           bdm: { select: { id: true, name: true, email: true } },
@@ -74,19 +75,19 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.client.count({ where })
+      db.client.count({ where })
     ])
 
     // Compute live balance per client: openingBalance + invoiced - paid (PAYMENT_IN)
     const clientIds = clients.map(c => c.id)
     if (clientIds.length > 0) {
       const [invoiceTotals, paymentTotals] = await Promise.all([
-        prisma.invoice.groupBy({
+        db.invoice.groupBy({
           by: ['clientId'],
           where: { clientId: { in: clientIds }, status: { not: 'CANCELLED' } },
           _sum: { grandTotal: true },
         }),
-        prisma.payment.groupBy({
+        db.payment.groupBy({
           by: ['clientId'],
           where: { clientId: { in: clientIds }, direction: 'PAYMENT_IN' },
           _sum: { amount: true },
@@ -120,6 +121,7 @@ export async function POST(req) {
     if (!(await userHasPermission(user, 'clients.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { clientName } = body
@@ -137,8 +139,8 @@ export async function POST(req) {
     const gstinError = validateGstin(body.gstin)
     if (gstinError) return NextResponse.json({ error: gstinError }, { status: 400 })
 
-    // Auto-generate serial short code: C0001, C0002, ...
-    const lastClient = await prisma.client.findFirst({
+    // Auto-generate serial short code: C0001, C0002, ... (per organization)
+    const lastClient = await db.client.findFirst({
       where: { clientShortCode: { startsWith: 'C' } },
       orderBy: { clientShortCode: 'desc' },
       select: { clientShortCode: true },
@@ -152,13 +154,13 @@ export async function POST(req) {
     const clientShortCode = `C${String(nextNum).padStart(4, '0')}`
 
     if (bdmId) {
-      const bdm = await prisma.user.findUnique({ where: { id: bdmId } })
+      const bdm = await db.user.findUnique({ where: { id: bdmId } })
       if (!bdm || bdm.role !== 'bdm') {
         return NextResponse.json({ error: 'Invalid BDM user' }, { status: 400 })
       }
     }
 
-    const client = await prisma.client.create({
+    const client = await db.client.create({
       data: {
         clientName,
         clientShortCode,

@@ -44,3 +44,17 @@ next-env.d.ts
 
 # uploads
 /uploads
+
+# local dev artifacts
+/.next-dev*.log
+/.playwright-mcp/
+/.agents/
+/.claude/
+/skills-lock.json
+prisma/dev.db
+
+# local scratch screenshots and reports (kept out of git)
+/*.png
+/*.docx
+/*.md.bak
+/stitch_export/

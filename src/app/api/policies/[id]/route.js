@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { deleteFromS3 } from '@/lib/s3'
@@ -14,9 +14,10 @@ export async function DELETE(_req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const policy = await prisma.policy.findUnique({ where: { id } })
+    const policy = await db.policy.findUnique({ where: { id } })
     if (!policy) {
       return NextResponse.json({ error: 'Policy not found' }, { status: 404 })
     }
@@ -28,7 +29,7 @@ export async function DELETE(_req, { params }) {
       console.error('Policy S3 delete failed (continuing):', s3Err)
     }
 
-    await prisma.policy.delete({ where: { id } })
+    await db.policy.delete({ where: { id } })
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('DELETE /api/policies/[id] failed:', err)

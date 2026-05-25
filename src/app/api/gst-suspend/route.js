@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { logGstActivitySafe } from '@/lib/gstActivity'
 const ALLOWED_STATUSES = ['SUSPEND', 'BY_DEPARTMENT']
@@ -10,6 +10,7 @@ export async function GET(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     // Read access for any authenticated user; mutations remain admin-only.
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -29,14 +30,14 @@ export async function GET(req) {
     }
 
     const [entries, total] = await Promise.all([
-      prisma.gstSuspendEntry.findMany({
+      db.gstSuspendEntry.findMany({
         where,
         include: { client: { select: { id: true, clientName: true, clientShortCode: true } } },
         orderBy: [{ date: 'desc' }, { clientName: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.gstSuspendEntry.count({ where }),
+      db.gstSuspendEntry.count({ where }),
     ])
 
     return NextResponse.json({ entries, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -51,6 +52,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { clientId, accountingClientId, clientName, firmName, gstNo, mobileNo, date, suspendedDate, status, notes } = body
@@ -62,7 +64,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
     }
 
-    const entry = await prisma.gstSuspendEntry.create({
+    const entry = await db.gstSuspendEntry.create({
       data: {
         clientId: clientId || null,
         accountingClientId: accountingClientId || null,

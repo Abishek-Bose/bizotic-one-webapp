@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { bufferToRows } from '@/lib/excel'
@@ -13,6 +13,7 @@ export async function POST(req) {
   if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
+  const db = forOrg(user.organizationId)
 
   const formData = await req.formData()
   const file = formData.get('file')
@@ -23,11 +24,11 @@ export async function POST(req) {
 
   // BDMs can only import for themselves; admins must specify a BDM column or it falls back to themselves
   const defaultBdmId = user.role === 'bdm' ? user.id : user.id
-  const bdms = await prisma.user.findMany({ where: { role: 'bdm', isActive: true, isDeleted: false } })
+  const bdms = await db.user.findMany({ where: { role: 'bdm', isActive: true, isDeleted: false } })
   const bdmByName = new Map(bdms.map(b => [b.name.toLowerCase(), b.id]))
 
   // Compute next short code starting point
-  const last = await prisma.client.findFirst({
+  const last = await db.client.findFirst({
     where: { clientShortCode: { startsWith: 'C' } },
     orderBy: { clientShortCode: 'desc' },
     select: { clientShortCode: true },
@@ -49,7 +50,7 @@ export async function POST(req) {
 
     const code = `C${String(nextNum++).padStart(4, '0')}`
     try {
-      await prisma.client.create({
+      await db.client.create({
         data: {
           clientName,
           clientShortCode: code,

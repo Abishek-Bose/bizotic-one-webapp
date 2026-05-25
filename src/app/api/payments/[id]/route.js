@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/payments/[id] â€” Get single payment
@@ -13,10 +13,11 @@ export async function GET(req, { params }) {
     if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const payment = await prisma.payment.findUnique({
+    const payment = await db.payment.findUnique({
       where: { id },
       include: {
         client: { select: { id: true, clientName: true, clientShortCode: true } },
@@ -45,16 +46,17 @@ export async function PUT(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
 
-    const existing = await prisma.payment.findUnique({ where: { id } })
+    const existing = await db.payment.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Payment not found' }, { status: 404 })
     }
 
-    const payment = await prisma.payment.update({
+    const payment = await db.payment.update({
       where: { id },
       data: {
         ...(body.amount !== undefined && { amount: parseFloat(body.amount) }),
@@ -87,19 +89,20 @@ export async function DELETE(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const existing = await prisma.payment.findUnique({ where: { id } })
+    const existing = await db.payment.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Payment not found' }, { status: 404 })
     }
 
-    await prisma.payment.delete({ where: { id } })
+    await db.payment.delete({ where: { id } })
 
     // If linked to an invoice, recalculate invoice status
     if (existing.invoiceId) {
-      const invoice = await prisma.invoice.findUnique({
+      const invoice = await db.invoice.findUnique({
         where: { id: existing.invoiceId },
         include: { payments: true },
       })
@@ -115,7 +118,7 @@ export async function DELETE(req, { params }) {
           newStatus = 'PARTIALLY_PAID'
         }
 
-        await prisma.invoice.update({
+        await db.invoice.update({
           where: { id: existing.invoiceId },
           data: { status: newStatus },
         })

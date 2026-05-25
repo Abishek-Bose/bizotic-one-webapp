@@ -1,12 +1,14 @@
 'use client'
 
 import { useState, useEffect, useCallback, useId } from 'react'
-import { Plus, Upload, Search, Pencil, Trash2, RefreshCw, X, Download } from 'lucide-react'
+import { Plus, Upload, Search, Pencil, Trash2, RefreshCw, X, Download, CircleDot, UserCog } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import GstFilingFormModal from './GstFilingFormModal'
 import GstFilingImportModal from './GstFilingImportModal'
 import PageHeader from '@/components/PageHeader'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import BulkActionBar from '@/components/BulkActionBar'
 
 const STATUS_BADGE = {
   PENDING: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300',
@@ -100,6 +102,19 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [showForm, setShowForm] = useState(false)
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [users, setUsers] = useState([])
+  const [reassigning, setReassigning] = useState(null) // filing id currently being reassigned
+  const [selected, setSelected] = useState(() => new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [bulkConfirmDelete, setBulkConfirmDelete] = useState(false)
+  useEffect(() => {
+    fetch('/api/users?limit=200')
+      .then((r) => (r.ok ? r.json() : { users: [] }))
+      .then((d) => setUsers(d.users || []))
+      .catch(() => {})
+  }, [])
   const [showImport, setShowImport] = useState(false)
   const [editing, setEditing] = useState(null)
   const [showSync, setShowSync] = useState(false)
@@ -140,14 +155,77 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
   useEffect(() => { fetchFilings() }, [fetchFilings])
   useEffect(() => { setPage(1) }, [search, statusFilter, monthFilter])
 
-  async function handleDelete(id) {
-    if (!confirm('Delete this filing entry?')) return
-    const res = await fetch(`/api/gst-filings/${id}`, { method: 'DELETE' })
-    if (res.ok) {
-      toast.success('Filing entry deleted')
+  async function reassign(filingId, userId) {
+    setReassigning(filingId)
+    try {
+      const res = await fetch(`/api/gst-filings/${filingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assignedToId: userId || null }),
+      })
+      if (res.ok) {
+        toast.success(userId ? 'Assignee updated' : 'Unassigned')
+        fetchFilings()
+      } else {
+        const d = await res.json().catch(() => ({}))
+        toast.error(d.error || 'Failed to update assignee')
+      }
+    } finally {
+      setReassigning(null)
+    }
+  }
+
+  function toggleOne(id) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id); else next.add(id)
+      return next
+    })
+  }
+  function toggleAllOnPage(allSelected) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      const pageIds = filings.map((f) => f.id)
+      if (allSelected) pageIds.forEach((id) => next.delete(id))
+      else pageIds.forEach((id) => next.add(id))
+      return next
+    })
+  }
+  async function runBulk(action, value) {
+    setBulkBusy(true)
+    try {
+      const res = await fetch('/api/gst-filings/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: Array.from(selected), action, value }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(data.error || 'Bulk action failed'); return }
+      const n = data.updated ?? data.deleted ?? 0
+      toast.success(`${n} filing${n === 1 ? '' : 's'} ${action === 'delete' ? 'deleted' : 'updated'}`)
+      setSelected(new Set())
+      setBulkConfirmDelete(false)
       fetchFilings()
-    } else {
-      toast.error('Failed to delete')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  function handleDelete(id) { setConfirmDeleteId(id) }
+  async function confirmDeleteFiling() {
+    if (!confirmDeleteId) return
+    setDeleting(true)
+    try {
+      const res = await fetch(`/api/gst-filings/${confirmDeleteId}`, { method: 'DELETE' })
+      if (res.ok) {
+        toast.success('Filing entry deleted')
+        setConfirmDeleteId(null)
+        fetchFilings()
+      } else {
+        toast.error('Failed to delete')
+      }
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -435,6 +513,15 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
           <table className="w-full text-sm">
             <thead>
               <tr className="table-header">
+                <th className="px-4 py-3 w-10">
+                  <input
+                    type="checkbox"
+                    checked={filings.length > 0 && filings.every((f) => selected.has(f.id))}
+                    onChange={(e) => toggleAllOnPage(filings.every((f) => selected.has(f.id)))}
+                    className="h-4 w-4 rounded border-[var(--card-border)]"
+                    aria-label="Select all on page"
+                  />
+                </th>
                 <th className="px-4 py-3 text-left">Client Name</th>
                 <th className="px-4 py-3 text-left">Firm Name</th>
                 <th className="px-4 py-3 text-left">Type</th>
@@ -446,6 +533,7 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
                 <th className="px-4 py-3 text-left">Status</th>
                 <th className="px-4 py-3 text-left">Date</th>
                 <th className="px-4 py-3 text-left">ARN</th>
+                <th className="px-4 py-3 text-left">Assignee</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -453,7 +541,7 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
               {loading ? (
                 Array.from({ length: 6 }).map((_, r) => (
                   <tr key={r} className="animate-pulse" style={{ borderBottom: '1px solid var(--table-border)' }}>
-                    {Array.from({ length: 12 }).map((_, c) => (
+                    {Array.from({ length: 14 }).map((_, c) => (
                       <td key={c} className="px-4 py-3.5">
                         <div className="h-3 w-20 rounded" style={{ background: 'var(--gray-100)', opacity: 0.6 }} />
                       </td>
@@ -462,13 +550,22 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
                 ))
               ) : filings.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="px-4 py-12 text-center text-sm text-[var(--gray-500)]">
+                  <td colSpan={14} className="px-4 py-12 text-center text-sm text-[var(--gray-500)]">
                     No filing entries yet. Click <strong>Add Entry</strong> or <strong>Import Excel</strong> to get started.
                   </td>
                 </tr>
               ) : (
                 filings.map(f => (
                   <tr key={f.id} className={`table-row ${STATUS_ROW_TINT[f.status] || ''}`}>
+                    <td className="px-4 py-3 w-10" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={selected.has(f.id)}
+                        onChange={() => toggleOne(f.id)}
+                        className="h-4 w-4 rounded border-[var(--card-border)]"
+                        aria-label="Select row"
+                      />
+                    </td>
                     <td className="px-4 py-3 font-medium text-[var(--foreground)]">{f.clientName}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{f.firmName || '—'}</td>
                     <td className="px-4 py-3">
@@ -497,6 +594,28 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
                     </td>
                     <td className="px-4 py-3 text-[var(--gray-500)]">{formatDate(f.filedDate)}</td>
                     <td className="px-4 py-3 text-[var(--gray-500)] font-mono text-xs">{f.arn || '—'}</td>
+                    <td className="px-4 py-3">
+                      {readOnly ? (
+                        <span className="text-xs text-[var(--gray-500)]">
+                          {f.assignedTo?.name || f.client?.bdm?.name || f.accountingClient?.bdm?.name || 'Unassigned'}
+                        </span>
+                      ) : (
+                        <select
+                          value={f.assignedTo?.id || ''}
+                          onChange={(e) => reassign(f.id, e.target.value)}
+                          disabled={reassigning === f.id}
+                          className="rounded border border-[var(--card-border)] bg-[var(--card-bg)] px-1.5 py-0.5 text-xs text-[var(--foreground)] outline-none disabled:opacity-50"
+                          title={!f.assignedTo && (f.client?.bdm?.name || f.accountingClient?.bdm?.name) ? `Effective: ${f.client?.bdm?.name || f.accountingClient?.bdm?.name} (from client BDM)` : ''}
+                        >
+                          <option value="">
+                            {f.client?.bdm?.name || f.accountingClient?.bdm?.name
+                              ? `↳ ${f.client?.bdm?.name || f.accountingClient?.bdm?.name}`
+                              : 'Unassigned'}
+                          </option>
+                          {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                        </select>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-right">
                       {!readOnly && (
                         <div className="flex justify-end gap-1">
@@ -521,6 +640,39 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
       </div>
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+
+      <BulkActionBar
+        count={selected.size}
+        onClear={() => setSelected(new Set())}
+        actions={[
+          { label: 'Mark FILED', icon: CircleDot, onClick: () => runBulk('status', 'FILED') },
+          { label: 'Mark PENDING', icon: CircleDot, onClick: () => runBulk('status', 'PENDING') },
+          { label: 'Delete', icon: Trash2, danger: true, onClick: () => setBulkConfirmDelete(true) },
+        ]}
+      >
+        <span className="flex items-center gap-1.5">
+          <UserCog size={14} className="text-[var(--gray-500)]" />
+          <select
+            defaultValue=""
+            onChange={(e) => { if (e.target.value) { runBulk('reassign', e.target.value); e.target.value = '' } }}
+            disabled={bulkBusy}
+            className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-1.5 text-sm text-[var(--foreground)]"
+          >
+            <option value="">Reassign to…</option>
+            {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+        </span>
+      </BulkActionBar>
+
+      <ConfirmDialog
+        open={bulkConfirmDelete}
+        title="Delete filings"
+        message={`Delete ${selected.size} selected filing${selected.size === 1 ? '' : 's'}? This cannot be undone.`}
+        confirmLabel="Delete"
+        busy={bulkBusy}
+        onConfirm={() => runBulk('delete')}
+        onCancel={() => setBulkConfirmDelete(false)}
+      />
 
       <GstFilingFormModal
         open={showForm}
@@ -704,6 +856,16 @@ export default function GstFilingsTable({ filingType, title, readOnly = false })
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!confirmDeleteId}
+        title="Delete filing entry"
+        message="Delete this GST filing entry? This cannot be undone."
+        confirmLabel="Delete"
+        busy={deleting}
+        onConfirm={confirmDeleteFiling}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
     </div>
   )
 }

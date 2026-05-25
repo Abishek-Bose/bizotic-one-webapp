@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
@@ -14,6 +14,7 @@ export async function GET(req) {
     if (!(await userHasPermission(user, 'deals.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const stage = searchParams.get('stage')
@@ -52,7 +53,7 @@ export async function GET(req) {
     const orderBy = sortBy && SORTABLE.includes(sortBy) ? { [sortBy]: sortDir } : { createdAt: 'desc' }
 
     const [deals, total] = await Promise.all([
-      prisma.deal.findMany({
+      db.deal.findMany({
         where,
         include: {
           owner: { select: { id: true, name: true, email: true } },
@@ -62,7 +63,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.deal.count({ where }),
+      db.deal.count({ where }),
     ])
 
     return NextResponse.json({ deals, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -80,6 +81,7 @@ export async function POST(req) {
     if (!(await userHasPermission(user, 'deals.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const {
@@ -102,7 +104,7 @@ export async function POST(req) {
 
     const isClosed = stage === 'WON' || stage === 'LOST'
 
-    const deal = await prisma.deal.create({
+    const deal = await db.deal.create({
       data: {
         name,
         value: parseFloat(value),
@@ -123,7 +125,7 @@ export async function POST(req) {
       },
     })
 
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         userId: user.id,
         dealId: deal.id,

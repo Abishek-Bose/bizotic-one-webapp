@@ -59,6 +59,7 @@ export default function LeadsListPage() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [total, setTotal] = useState(0)
   const [sort, setSort] = useState({ field: '', dir: '' })
   const toast = useToast()
   const router = useRouter()
@@ -82,13 +83,22 @@ export default function LeadsListPage() {
       const data = await res.json()
       setLeads(data.leads || [])
       setTotalPages(data.totalPages || 1)
+      setTotal(data.total || 0)
     } finally {
       setLoading(false)
     }
   }
 
+  // Reset to page 1 when filters change — during render (not an effect), so
+  // this doesn't trip the set-state-in-effect lint rule.
+  const filterKey = `${status}|${search}|${sort.field}|${sort.dir}`
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
+  if (filterKey !== lastFilterKey) {
+    setLastFilterKey(filterKey)
+    setPage(1)
+  }
+
   useEffect(() => { fetchLeads() }, [page, status, search, sort])
-  useEffect(() => { setPage(1) }, [status, search])
 
   async function handleDelete(id) {
     if (!confirm('Delete this lead?')) return
@@ -205,7 +215,7 @@ export default function LeadsListPage() {
         )}
       />
 
-      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} total={total} limit={15} />
     </div>
   )
 }

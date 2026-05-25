@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // GET /api/gst/overview
@@ -11,6 +11,7 @@ export async function GET() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const now = new Date()
   const startOfWeek = new Date(now)
@@ -21,20 +22,20 @@ export async function GET() {
   const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
 
   // GST filings — group by filingType + status in one round-trip.
-  const filingGroups = await prisma.gstFilingEntry.groupBy({
+  const filingGroups = await db.gstFilingEntry.groupBy({
     by: ['filingType', 'status'],
     _count: { _all: true },
   })
 
   // "Due this week" = pending rows whose dueDate is in the next 7 days.
-  const dueThisWeekRaw = await prisma.gstFilingEntry.groupBy({
+  const dueThisWeekRaw = await db.gstFilingEntry.groupBy({
     by: ['filingType'],
     _count: { _all: true },
     where: { status: 'PENDING', dueDate: { gte: startOfWeek, lt: endOfWeek } },
   })
 
   // "Filed this month" = rows that became FILED with filedDate in this month.
-  const filedThisMonthRaw = await prisma.gstFilingEntry.groupBy({
+  const filedThisMonthRaw = await db.gstFilingEntry.groupBy({
     by: ['filingType'],
     _count: { _all: true },
     where: { status: 'FILED', filedDate: { gte: startOfMonth, lt: endOfMonth } },
@@ -58,11 +59,11 @@ export async function GET() {
 
   // Workflow trackers — one count per (model, status) pair.
   const [regGroups, cancelGroups, form10Groups, suspendCount, noticeCount] = await Promise.all([
-    prisma.gstRegistrationEntry.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.gstCancelEntry.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.form10Entry.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.gstSuspendEntry.count(),
-    prisma.gstNoticeEntry.count(),
+    db.gstRegistrationEntry.groupBy({ by: ['status'], _count: { _all: true } }),
+    db.gstCancelEntry.groupBy({ by: ['status'], _count: { _all: true } }),
+    db.form10Entry.groupBy({ by: ['status'], _count: { _all: true } }),
+    db.gstSuspendEntry.count(),
+    db.gstNoticeEntry.count(),
   ])
 
   const pivot = (groups) => {

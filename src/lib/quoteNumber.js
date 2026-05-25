@@ -11,11 +11,11 @@ function getFinancialYear(date = new Date()) {
   return `${String(startYear).slice(-2)}-${String(endYear).slice(-2)}`
 }
 
-export async function generateQuoteNumber() {
+export async function generateQuoteNumber(db = prisma) {
   const fy = getFinancialYear()
   const pattern = `NPQ/${fy}/`
 
-  const latest = await prisma.netPriceQuote.findFirst({
+  const latest = await db.netPriceQuote.findFirst({
     where: { quoteNumber: { startsWith: pattern } },
     orderBy: { quoteNumber: 'desc' },
     select: { quoteNumber: true },

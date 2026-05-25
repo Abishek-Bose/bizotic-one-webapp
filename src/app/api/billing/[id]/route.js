@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { createNotification } from '@/lib/notifications'
@@ -16,10 +16,11 @@ export async function GET(req, { params }) {
     if (!(await userHasPermission(user, 'billing.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const invoice = await prisma.billing.findUnique({
+    const invoice = await db.billing.findUnique({
       where: { id },
       include: {
         task: {
@@ -57,6 +58,7 @@ export async function PUT(req, { params }) {
     if (!(await userHasPermission(user, 'billing.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const { paymentStatus } = await req.json()
@@ -68,7 +70,7 @@ export async function PUT(req, { params }) {
       )
     }
 
-    const existing = await prisma.billing.findUnique({ where: { id } })
+    const existing = await db.billing.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
     }
@@ -79,7 +81,7 @@ export async function PUT(req, { params }) {
     }
 
     // Update invoice and adjust client revenue in a transaction
-    const invoice = await prisma.$transaction(async (tx) => {
+    const invoice = await db.$transaction(async (tx) => {
       const updated = await tx.billing.update({
         where: { id },
         data: { paymentStatus },
@@ -108,7 +110,7 @@ export async function PUT(req, { params }) {
     })
 
     // Log activity
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         taskId: existing.taskId,
         userId: user.id,
@@ -119,7 +121,7 @@ export async function PUT(req, { params }) {
 
     // Notify the task creator (could be BDM/leader/member after cross-role
     // assignment) about the payment update.
-    const taskOwner = await prisma.task.findUnique({
+    const taskOwner = await db.task.findUnique({
       where: { id: existing.taskId },
       select: { assignedBy: { select: { id: true, role: true } } },
     })

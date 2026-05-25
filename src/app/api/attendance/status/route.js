@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 function getTodayIST() {
@@ -16,10 +16,11 @@ export async function GET() {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const today = getTodayIST()
 
-    const attendance = await prisma.attendance.findUnique({
+    const attendance = await db.attendance.findUnique({
       where: { userId_date: { userId: user.id, date: today } },
     })
 

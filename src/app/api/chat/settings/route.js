@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { uploadToS3, deleteFromS3, getPublicUrl } from '@/lib/s3'
 
 const DEFAULT_NAME = 'Company Chat'
 
-async function getOrCreateSettings() {
-  let s = await prisma.chatSettings.findFirst()
-  if (!s) s = await prisma.chatSettings.create({ data: { name: DEFAULT_NAME } })
+async function getOrCreateSettings(db) {
+  let s = await db.chatSettings.findFirst()
+  if (!s) s = await db.chatSettings.create({ data: { name: DEFAULT_NAME } })
   return s
 }
 
@@ -17,7 +17,8 @@ export async function GET() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    const settings = await getOrCreateSettings()
+    const db = forOrg(user.organizationId)
+    const settings = await getOrCreateSettings(db)
     return NextResponse.json({ settings })
   } catch (err) {
     console.error('GET /api/chat/settings failed:', err)
@@ -34,13 +35,14 @@ export async function PUT(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const form = await req.formData()
     const name = form.get('name')
     const logo = form.get('logo')
     const removeLogo = form.get('removeLogo') === '1'
 
-    const current = await getOrCreateSettings()
+    const current = await getOrCreateSettings(db)
     const data = {}
 
     if (typeof name === 'string') {
@@ -75,7 +77,7 @@ export async function PUT(req) {
       data.logoKey = key
     }
 
-    const settings = await prisma.chatSettings.update({ where: { id: current.id }, data })
+    const settings = await db.chatSettings.update({ where: { id: current.id }, data })
     return NextResponse.json({ settings })
   } catch (err) {
     console.error('PUT /api/chat/settings failed:', err)

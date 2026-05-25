@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 const LEAVE_TYPES = ['CASUAL', 'SICK', 'ANNUAL', 'UNPAID', 'OTHER']
 const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']
 
@@ -12,6 +12,7 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -23,7 +24,7 @@ export async function GET(req) {
     if (status) where.status = status
 
     const [requests, total] = await Promise.all([
-      prisma.leaveRequest.findMany({
+      db.leaveRequest.findMany({
         where,
         include: {
           user: { select: { id: true, name: true, email: true, role: true, employeeId: true } },
@@ -33,7 +34,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.leaveRequest.count({ where }),
+      db.leaveRequest.count({ where }),
     ])
 
     return NextResponse.json({ requests, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -48,6 +49,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { leaveType, startDate, endDate, reason } = body
@@ -68,7 +70,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'endDate must be on or after startDate' }, { status: 400 })
     }
 
-    const request = await prisma.leaveRequest.create({
+    const request = await db.leaveRequest.create({
       data: {
         userId: user.id,
         leaveType: leaveType || 'CASUAL',
@@ -83,7 +85,7 @@ export async function POST(req) {
     })
 
     // Notify all admins so they can approve/reject from /admin/leave-requests
-    const admins = await prisma.user.findMany({
+    const admins = await db.user.findMany({
       where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
       select: { id: true },
     })
@@ -91,12 +93,12 @@ export async function POST(req) {
     const endStr = end.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })
     const dateRange = startStr === endStr ? startStr : `${startStr} – ${endStr}`
     for (const admin of admins) {
-      createNotification({
-        userId: admin.id,
-        type: 'LEAVE_APPLIED',
-        title: 'New Leave Request',
-        message: `${user.name} applied for ${request.leaveType.toLowerCase()} leave: ${dateRange}`,
-        link: '/admin/leave-requests',
+      notify({
+        scope: 'user',
+        recipientId: admin.id,
+        organizationId: user.organizationId,
+        event: 'LEAVE_APPLIED',
+        context: { applicant: { name: user.name }, request: { leaveType: request.leaveType, dateRange } },
       })
     }
 

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
@@ -14,6 +14,7 @@ export async function POST(req) {
     if (!decoded) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(decoded.organizationId)
 
     const formData = await req.formData()
     const file = formData.get('file')
@@ -48,7 +49,7 @@ export async function POST(req) {
 
     // Admin: direct update
     if (isAdmin(decoded)) {
-      const user = await prisma.user.update({
+      const user = await db.user.update({
         where: { id: decoded.id },
         data: { profilePicture: imageUrl },
         select: {
@@ -61,13 +62,13 @@ export async function POST(req) {
     }
 
     // Non-admin: check for existing pending request
-    const existingRequest = await prisma.profileRequest.findFirst({
+    const existingRequest = await db.profileRequest.findFirst({
       where: { userId: decoded.id, status: 'PENDING' },
     })
 
     if (existingRequest) {
       // Update existing pending request with the new profile picture
-      const updated = await prisma.profileRequest.update({
+      const updated = await db.profileRequest.update({
         where: { id: existingRequest.id },
         data: { requestedProfilePicture: imageUrl },
       })
@@ -79,7 +80,7 @@ export async function POST(req) {
     }
 
     // Create new profile request with just the picture
-    const request = await prisma.profileRequest.create({
+    const request = await db.profileRequest.create({
       data: {
         userId: decoded.id,
         requestedProfilePicture: imageUrl,
@@ -87,12 +88,12 @@ export async function POST(req) {
     })
 
     // Notify admins
-    const user = await prisma.user.findUnique({
+    const user = await db.user.findUnique({
       where: { id: decoded.id },
       select: { name: true },
     })
 
-    const admins = await prisma.user.findMany({
+    const admins = await db.user.findMany({
       where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
       select: { id: true },
     })

@@ -6,10 +6,12 @@ import prisma from '@/lib/prisma'
  * @param {string} action - e.g. 'INVOICE_CREATED', 'PAYMENT_RECORDED', 'INVOICE_CANCELLED'
  * @param {string} details - Human-readable description
  * @param {string} userId - The user who performed the action
+ * @param {object} [db] - Org-scoped Prisma client (forOrg). Falls back to the
+ *   raw client only for callers that have no tenant context.
  */
-export async function logBillingActivity(action, details, userId) {
+export async function logBillingActivity(action, details, userId, db = prisma) {
   try {
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         action,
         details,

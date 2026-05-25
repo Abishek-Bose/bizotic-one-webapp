@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 
@@ -15,6 +15,7 @@ export async function POST(req) {
     if (!(await userHasPermission(user, 'leads.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { rows } = await req.json()
     if (!Array.isArray(rows) || rows.length === 0) {
@@ -54,9 +55,9 @@ export async function POST(req) {
       )
     }
 
-    const result = await prisma.lead.createMany({ data })
+    const result = await db.lead.createMany({ data })
 
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         userId: user.id,
         action: 'LEAD_CREATED',

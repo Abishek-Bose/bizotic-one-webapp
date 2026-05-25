@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 // PUT /api/attendance/[id] — Edit attendance records (gated by attendance.edit)
@@ -13,11 +13,12 @@ export async function PUT(req, { params }) {
     if (!(await userHasPermission(user, 'attendance.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
 
-    const existing = await prisma.attendance.findUnique({ where: { id } })
+    const existing = await db.attendance.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Attendance record not found' }, { status: 404 })
     }
@@ -53,7 +54,7 @@ export async function PUT(req, { params }) {
       }
     }
 
-    const updated = await prisma.attendance.update({
+    const updated = await db.attendance.update({
       where: { id },
       data,
       include: { user: { select: { id: true, name: true, role: true } } },

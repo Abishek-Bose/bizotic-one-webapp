@@ -1,10 +1,8 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
-import { sendStatusChangeEmail } from '@/lib/email'
-import { createNotification } from '@/lib/notifications'
-import { tasksLink } from '@/lib/notificationLinks'
+import { notify } from '@/lib/notify'
 import { convertProformaForTask } from '@/lib/autoInvoice'
 
 const VALID_STATUSES = ['ASSIGNED', 'PROCESSING', 'COMPLETED', 'ON_HOLD', 'REVISION']
@@ -29,6 +27,7 @@ export async function PUT(req, { params }) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     if (isAdmin(user)) {
       return NextResponse.json(
@@ -47,7 +46,7 @@ export async function PUT(req, { params }) {
       )
     }
 
-    const task = await prisma.task.findUnique({ where: { id } })
+    const task = await db.task.findUnique({ where: { id } })
     if (!task) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
@@ -74,7 +73,7 @@ export async function PUT(req, { params }) {
       timestamps.completedAt = new Date()
     }
 
-    const updated = await prisma.task.update({
+    const updated = await db.task.update({
       where: { id },
       data: { status, ...timestamps },
       include: {
@@ -85,7 +84,7 @@ export async function PUT(req, { params }) {
     })
 
     // Log activity
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         taskId: id,
         userId: user.id,
@@ -103,26 +102,16 @@ export async function PUT(req, { params }) {
       })
     }
 
-    // Send email notification + in-app to the task creator (BDM/leader/member)
-    const bdm = await prisma.user.findUnique({
-      where: { id: task.assignedById },
-      select: { email: true, name: true, role: true }
-    })
-
-    createNotification({
-      userId: task.assignedById,
-      type: 'STATUS_CHANGED',
-      title: 'Task Status Updated',
-      message: `${user.name} changed task status from ${task.status} to ${status}`,
-      link: tasksLink(bdm?.role || 'admin'),
-    })
-    if (bdm) {
-      const client = updated.client
-      sendStatusChangeEmail({
-        recipientEmail: bdm.email,
-        recipientName: bdm.name,
+    // Notify the task creator (BDM/leader/member) via the unified dispatcher
+    // — channels resolved from their notification preferences.
+    notify({
+      scope: 'user',
+      recipientId: task.assignedById,
+      organizationId: user.organizationId,
+      event: 'TASK_STATUS_CHANGED',
+      context: {
         task: {
-          clientName: client?.clientName || '',
+          clientName: updated.client?.clientName || '',
           category: updated.category || task.category,
           description: updated.description || task.description,
           deadline: updated.deadline || task.deadline,
@@ -130,8 +119,8 @@ export async function PUT(req, { params }) {
         },
         oldStatus: task.status,
         newStatus: status,
-      }).catch(() => {})
-    }
+      },
+    })
 
     return NextResponse.json({ task: updated })
   } catch {

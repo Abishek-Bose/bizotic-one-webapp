@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 // POST /api/leads/[id]/convert
@@ -14,6 +14,7 @@ export async function POST(req, { params }) {
         !(await userHasPermission(user, 'clients.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
@@ -23,23 +24,23 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: 'clientShortCode and bdmId are required' }, { status: 400 })
     }
 
-    const lead = await prisma.lead.findUnique({ where: { id } })
+    const lead = await db.lead.findUnique({ where: { id } })
     if (!lead) return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
     if (lead.status === 'CONVERTED') {
       return NextResponse.json({ error: 'Lead is already converted' }, { status: 400 })
     }
 
     // Check that the short code is unique
-    const existing = await prisma.client.findUnique({ where: { clientShortCode } })
+    const existing = await db.client.findUnique({ where: { clientShortCode } })
     if (existing) {
       return NextResponse.json({ error: 'A client with this short code already exists' }, { status: 400 })
     }
 
     // Validate BDM exists
-    const bdm = await prisma.user.findUnique({ where: { id: bdmId } })
+    const bdm = await db.user.findUnique({ where: { id: bdmId } })
     if (!bdm) return NextResponse.json({ error: 'BDM user not found' }, { status: 400 })
 
-    const result = await prisma.$transaction(async tx => {
+    const result = await db.$transaction(async tx => {
       const client = await tx.client.create({
         data: {
           clientName: lead.company || lead.name,

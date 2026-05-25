@@ -4,18 +4,19 @@
 
 /* ═══════════════════════════════════════════════
    Design System — CSS Custom Properties
-   Matched to CRMS by DreamsTechnologies
    ═══════════════════════════════════════════════ */
 
 :root {
-  /* — Brand — */
-  --primary: #E41F07;
-  --primary-hover: #c11a06;
-  --primary-light: #fce9e6;
-  --primary-rgb: 228, 31, 7;
-  --secondary: #FFA201;
-  --secondary-hover: #e08f01;
-  --secondary-light: #fff6e6;
+  /* — Brand — Teal/navy, sampled from the Bizotic One logo (teal "One"
+     wordmark + navy "Bizotic" wordmark). Users can override via the Theme
+     Customizer; the original red lives there as a preset. */
+  --primary: #14B8A6;
+  --primary-hover: #0D9488;
+  --primary-light: #CCFBF1;
+  --primary-rgb: 20, 184, 166;
+  --secondary: #1E3A8A;
+  --secondary-hover: #172E6E;
+  --secondary-light: #E7ECF5;
 
   /* — Semantic — */
   --success: #1ABE17;
@@ -77,26 +78,26 @@
   /* — Menu — */
   --menu-text: #707070;
   --menu-text-hover: #1F2020;
-  --menu-active-bg: #fce9e6;
+  --menu-active-bg: #CCFBF1;
 
   /* — Table (matched to reference CRM tables-basic.html) — */
   --table-header-bg: #F8F9FA;
   --table-row-hover: #F9FAFB;
   --table-border: #E2E8F0;
 
-  /* — Gradients — */
-  --linear-gradient: linear-gradient(180deg, #E41F07 0%, #FFA201 100%);
+  /* — Gradients — teal → navy, matching the logo. */
+  --linear-gradient: linear-gradient(180deg, #14B8A6 0%, #1E3A8A 100%);
 }
 
 .dark {
-  /* — Brand — */
-  --primary: #E41F07;
-  --primary-hover: #ff3520;
-  --primary-light: rgba(228, 31, 7, 0.12);
-  --primary-rgb: 228, 31, 7;
-  --secondary: #FFA201;
-  --secondary-hover: #ffb733;
-  --secondary-light: rgba(255, 162, 1, 0.1);
+  /* — Brand — teal/navy from the logo, lifted slightly for dark mode contrast. */
+  --primary: #14B8A6;
+  --primary-hover: #2DD4BF;
+  --primary-light: rgba(20, 184, 166, 0.14);
+  --primary-rgb: 20, 184, 166;
+  --secondary: #3B82F6;
+  --secondary-hover: #60A5FA;
+  --secondary-light: rgba(59, 130, 246, 0.12);
 
   /* — Semantic (same hues, darkened backgrounds) — */
   --success: #1ABE17;
@@ -207,7 +208,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ═══════════════════════════════════════════════
-   Buttons — Matched to Bootstrap 5 + CRMS theme
+   Buttons
    ═══════════════════════════════════════════════ */
 
 .btn {
@@ -641,8 +642,7 @@ h1, h2, h3, h4, h5, h6 {
    Dropdown / Popover
    ═══════════════════════════════════════════════ */
 
-/* Dropdown styling matched to CRMS by DreamsTechnologies reference
-   (ui-dropdowns.html). Menu panel is inset padded so items sit inside
+/* Dropdown styling. Menu panel is inset padded so items sit inside
    with rounded hover surfaces; dividers and headers supported. */
 .dropdown-menu {
   background: var(--card-bg);
@@ -761,12 +761,25 @@ h1, h2, h3, h4, h5, h6 {
   from { opacity: 0; transform: translateX(100%); }
   to { opacity: 1; transform: translateX(0); }
 }
-
 .animate-slide-in {
   animation: slide-in 0.3s ease-out;
 }
 
+@keyframes bounce-subtle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.animate-bounce-subtle {
+  animation: bounce-subtle 4s ease-in-out infinite;
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
 @keyframes attention-blink {
+...
   0%, 100% {
     box-shadow: 0 0 0 0 rgba(var(--primary-rgb), 0.7);
     transform: scale(1);

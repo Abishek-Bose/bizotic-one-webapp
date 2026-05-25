@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 const VALID_TYPES = ['REMINDER', 'MEETING', 'TASK', 'OTHER']
@@ -9,6 +9,7 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const from = searchParams.get('from')
@@ -21,7 +22,7 @@ export async function GET(req) {
       if (to) where.startAt.lte = new Date(to)
     }
 
-    const events = await prisma.calendarEvent.findMany({
+    const events = await db.calendarEvent.findMany({
       where,
       orderBy: { startAt: 'asc' },
     })
@@ -36,6 +37,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { title, description, type, startAt, endAt, reminderMinutes } = body
@@ -46,7 +48,7 @@ export async function POST(req) {
 
     const normalizedType = VALID_TYPES.includes(type) ? type : 'REMINDER'
 
-    const event = await prisma.calendarEvent.create({
+    const event = await db.calendarEvent.create({
       data: {
         userId: user.id,
         title: title.trim(),

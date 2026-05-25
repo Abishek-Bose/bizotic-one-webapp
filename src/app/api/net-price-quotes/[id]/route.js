@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
 import { calcInvoiceTotals } from '@/lib/gst'
 
-async function loadOwned(id, user) {
-  const quote = await prisma.netPriceQuote.findUnique({
+async function loadOwned(id, user, db) {
+  const quote = await db.netPriceQuote.findUnique({
     where: { id },
     include: {
       client: { select: { id: true, clientName: true, clientShortCode: true, gstin: true, state: true } },
@@ -29,8 +29,9 @@ export async function GET(_req, { params }) {
     if (!(await userHasPermission(user, 'netPriceQuotes.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
     const { id } = await params
-    const { quote, error, status } = await loadOwned(id, user)
+    const { quote, error, status } = await loadOwned(id, user, db)
     if (error) return NextResponse.json({ error }, { status })
     return NextResponse.json({ quote })
   } catch (err) {
@@ -47,8 +48,9 @@ export async function PUT(req, { params }) {
     if (!(await userHasPermission(user, 'netPriceQuotes.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
     const { id } = await params
-    const { quote: existing, error, status } = await loadOwned(id, user)
+    const { quote: existing, error, status } = await loadOwned(id, user, db)
     if (error) return NextResponse.json({ error }, { status })
     if (existing.status === 'CONVERTED') {
       return NextResponse.json({ error: 'Cannot edit a quote that has been converted to an invoice' }, { status: 409 })
@@ -73,7 +75,7 @@ export async function PUT(req, { params }) {
       false,
     )
 
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await db.$transaction(async (tx) => {
       await tx.netPriceQuoteItem.deleteMany({ where: { quoteId: id } })
       return tx.netPriceQuote.update({
         where: { id },
@@ -129,13 +131,14 @@ export async function DELETE(_req, { params }) {
     if (!(await userHasPermission(user, 'netPriceQuotes.delete'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
     const { id } = await params
-    const { quote, error, status } = await loadOwned(id, user)
+    const { quote, error, status } = await loadOwned(id, user, db)
     if (error) return NextResponse.json({ error }, { status })
     if (quote.status === 'CONVERTED') {
       return NextResponse.json({ error: 'Cannot delete a quote that has been converted to an invoice' }, { status: 409 })
     }
-    await prisma.netPriceQuote.delete({ where: { id } })
+    await db.netPriceQuote.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('DELETE /api/net-price-quotes/[id] error:', err)

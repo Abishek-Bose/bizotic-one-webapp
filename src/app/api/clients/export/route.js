@@ -1,4 +1,4 @@
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { rowsToXlsxBuffer, xlsxResponse } from '@/lib/excel'
 import { NextResponse } from 'next/server'
@@ -6,9 +6,10 @@ import { NextResponse } from 'next/server'
 export async function GET() {
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const db = forOrg(user.organizationId)
 
   const where = user.role === 'bdm' ? { bdmId: user.id } : {}
-  const clients = await prisma.client.findMany({
+  const clients = await db.client.findMany({
     where,
     include: { bdm: { select: { name: true } } },
     orderBy: { createdAt: 'desc' },

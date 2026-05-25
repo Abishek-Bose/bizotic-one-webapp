@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { generateInvoiceNumber } from '@/lib/invoiceNumber'
 import { calcInvoiceTotals } from '@/lib/gst'
 import { logBillingActivity } from '@/lib/billingActivity'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 import { isAdmin } from '@/lib/roles'
 
 // GET /api/invoices — List invoices (new Invoice model)
@@ -18,6 +18,7 @@ export async function GET(req) {
     if (!(await userHasPermission(user, 'billing.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -54,7 +55,7 @@ export async function GET(req) {
     }
 
     const [invoices, total] = await Promise.all([
-      prisma.invoice.findMany({
+      db.invoice.findMany({
         where,
         include: {
           client: { select: { id: true, clientName: true, clientShortCode: true } },
@@ -67,7 +68,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.invoice.count({ where }),
+      db.invoice.count({ where }),
     ])
 
     const enriched = invoices.map(inv => {
@@ -92,6 +93,7 @@ export async function POST(req) {
     if (!(await userHasPermission(user, 'billing.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const {
@@ -114,7 +116,7 @@ export async function POST(req) {
     }
 
     // Verify client exists
-    const client = await prisma.client.findUnique({ where: { id: clientId } })
+    const client = await db.client.findUnique({ where: { id: clientId } })
     if (!client) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
@@ -134,15 +136,15 @@ export async function POST(req) {
     )
 
     // Generate invoice number
-    const invoiceNumber = await generateInvoiceNumber(documentType)
+    const invoiceNumber = await generateInvoiceNumber(documentType, db)
 
     // Load default company profile as fallback for any missing fields
-    const companySettings = await prisma.companySettings.findFirst({
+    const companySettings = await db.companySettings.findFirst({
       where: { isDefault: true },
       orderBy: { createdAt: 'asc' },
-    }) || await prisma.companySettings.findFirst({ orderBy: { createdAt: 'asc' } })
+    }) || await db.companySettings.findFirst({ orderBy: { createdAt: 'asc' } })
 
-    const invoice = await prisma.invoice.create({
+    const invoice = await db.invoice.create({
       data: {
         invoiceNumber,
         clientId,
@@ -214,7 +216,7 @@ export async function POST(req) {
         if (!it.itemId) continue
         const qty = parseFloat(it.qty) || 0
         if (qty <= 0) continue
-        await prisma.item.update({
+        await db.item.update({
           where: { id: it.itemId },
           data: { stockQty: { increment: sign * qty } },
         })
@@ -223,7 +225,7 @@ export async function POST(req) {
 
     // Create initial payment if received amount is provided
     if (receivedAmount && receivedAmount > 0) {
-      await prisma.payment.create({
+      await db.payment.create({
         data: {
           invoiceId: invoice.id,
           clientId,
@@ -237,7 +239,7 @@ export async function POST(req) {
 
       // Update invoice status based on payment
       const newStatus = receivedAmount >= grandTotal ? 'PAID' : 'PARTIALLY_PAID'
-      await prisma.invoice.update({
+      await db.invoice.update({
         where: { id: invoice.id },
         data: { status: newStatus },
       })
@@ -247,24 +249,25 @@ export async function POST(req) {
     await logBillingActivity(
       'INVOICE_CREATED',
       `Created ${documentType} ${invoiceNumber} for ₹${grandTotal.toFixed(2)}`,
-      user.id
+      user.id,
+      db
     )
 
     // Notify admin users about new invoice when a non-admin creates it.
     // After cross-role billing access lands, leader/member could also create
     // invoices; admins are still the recipient for visibility.
     if (!['admin', 'sub-admin'].includes(user.role)) {
-      const admins = await prisma.user.findMany({
+      const admins = await db.user.findMany({
         where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
         select: { id: true },
       })
       for (const admin of admins) {
-        createNotification({
-          userId: admin.id,
-          type: 'INVOICE_CREATED',
-          title: 'New Invoice Created',
-          message: `${user.name} created ${documentType.replace(/_/g, ' ')} ${invoiceNumber} for ₹${grandTotal.toFixed(2)} (${client.clientName})`,
-          link: '/admin/billing',
+        notify({
+          scope: 'user',
+          recipientId: admin.id,
+          organizationId: user.organizationId,
+          event: 'INVOICE_CREATED',
+          context: { invoice: { id: invoice.id, invoiceNumber, grandTotal, client: { clientName: client.clientName } } },
         })
       }
     }

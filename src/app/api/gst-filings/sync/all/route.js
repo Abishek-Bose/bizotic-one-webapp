@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9][A-Z][0-9A-Z]$/
@@ -15,6 +15,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json().catch(() => ({}))
     const { fy } = body
@@ -22,7 +23,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'fy is required in "YYYY-YY" format (e.g. "2025-26")' }, { status: 400 })
     }
 
-    const clients = await prisma.accountingClient.findMany({
+    const clients = await db.accountingClient.findMany({
       where: { gstin: { not: null } },
       select: { id: true, clientName: true, gstin: true },
     })

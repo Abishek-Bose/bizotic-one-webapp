@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 const ALLOWED_TYPES = ['GAZETTED', 'RESTRICTED', 'COMPANY', 'OPTIONAL']
@@ -8,6 +8,7 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const year = searchParams.get('year')
@@ -32,13 +33,13 @@ export async function GET(req) {
     }
 
     const [holidays, total] = await Promise.all([
-      prisma.holiday.findMany({
+      db.holiday.findMany({
         where,
         orderBy: { date: 'asc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.holiday.count({ where }),
+      db.holiday.count({ where }),
     ])
 
     // Holidays change rarely (admin edits a few times a year). Cache 5
@@ -61,6 +62,7 @@ export async function POST(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { name, date, endDate, type, locations, isActive, notes } = body
@@ -72,7 +74,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid type' }, { status: 400 })
     }
 
-    const holiday = await prisma.holiday.create({
+    const holiday = await db.holiday.create({
       data: {
         name: name.trim(),
         date: new Date(date),

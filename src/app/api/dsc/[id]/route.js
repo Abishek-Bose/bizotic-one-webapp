@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
@@ -14,9 +14,10 @@ export async function PATCH(req, { params }) {
     if (!(await userHasPermission(user, 'dsc.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.dscEntry.findUnique({ where: { id } })
+    const existing = await db.dscEntry.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     if (!isAdmin(user) && existing.createdById !== user.id) {
@@ -27,11 +28,11 @@ export async function PATCH(req, { params }) {
     const { clientId, type, dscClass, startingDate, validity, status } = body
 
     if (clientId) {
-      const client = await prisma.client.findUnique({ where: { id: clientId } })
+      const client = await db.client.findUnique({ where: { id: clientId } })
       if (!client) return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
-    const entry = await prisma.dscEntry.update({
+    const entry = await db.dscEntry.update({
       where: { id },
       data: {
         ...(clientId ? { clientId } : {}),
@@ -62,16 +63,17 @@ export async function DELETE(_req, { params }) {
     if (!(await userHasPermission(user, 'dsc.delete'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const entry = await prisma.dscEntry.findUnique({ where: { id } })
+    const entry = await db.dscEntry.findUnique({ where: { id } })
     if (!entry) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     if (!isAdmin(user) && entry.createdById !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    await prisma.dscEntry.delete({ where: { id } })
+    await db.dscEntry.delete({ where: { id } })
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('[dsc] DELETE error', err)

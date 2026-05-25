@@ -118,6 +118,10 @@ export default function TaskSectionOverview({ title, breadcrumb, cards, summaryL
         </button>
       </PageHeader>
 
+      <p className="text-sm text-[var(--gray-500)]">
+        This is a <span className="font-medium text-[var(--foreground)]">work tracker</span> — it organises your {summaryLabel} work as tasks by category and shows their status. Open a category to view, assign and update its tasks.
+      </p>
+
       {err && (
         <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           <AlertTriangle size={15} className="mt-0.5 shrink-0" />

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 const MCA_CATEGORIES = [
@@ -22,13 +22,14 @@ export async function GET() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const now = new Date()
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
 
     // Group every MCA task by (category, mcaStatus). One round-trip.
-    const byCategoryStatus = await prisma.task.groupBy({
+    const byCategoryStatus = await db.task.groupBy({
       by: ['category', 'mcaStatus'],
       _count: { _all: true },
       where: { category: { in: MCA_CATEGORIES } },
@@ -37,7 +38,7 @@ export async function GET() {
     // "Filed this month" = rows whose status is FILLED and mcaFiledAt is in
     // the current month. Tracked separately so it doesn't double-count with
     // older FILLED rows.
-    const filedThisMonthRaw = await prisma.task.groupBy({
+    const filedThisMonthRaw = await db.task.groupBy({
       by: ['category'],
       _count: { _all: true },
       where: {

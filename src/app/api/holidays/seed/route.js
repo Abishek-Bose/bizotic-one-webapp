@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // Map of "YYYY-MM-DD" → { name, type: 'gazetted' | 'restricted' }
@@ -101,6 +101,7 @@ export async function POST() {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const rows = Object.entries(INDIAN_HOLIDAYS).map(([dateStr, { name, type }]) => ({
       name,
@@ -110,7 +111,7 @@ export async function POST() {
       isActive: true,
     }))
 
-    const result = await prisma.holiday.createMany({
+    const result = await db.holiday.createMany({
       data: rows,
       skipDuplicates: true,
     })

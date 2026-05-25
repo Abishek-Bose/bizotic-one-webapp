@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { logGstActivitySafe } from '@/lib/gstActivity'
 
@@ -11,6 +11,7 @@ export async function GET(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     // Read access for any authenticated user; mutations remain admin-only.
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -31,13 +32,13 @@ export async function GET(req) {
     }
 
     const [entries, total] = await Promise.all([
-      prisma.gstRegistrationEntry.findMany({
+      db.gstRegistrationEntry.findMany({
         where,
         orderBy: [{ applicationDate: 'desc' }, { clientName: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.gstRegistrationEntry.count({ where }),
+      db.gstRegistrationEntry.count({ where }),
     ])
 
     return NextResponse.json({ entries, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -52,6 +53,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { clientName, applicationDate, status } = body
@@ -61,7 +63,7 @@ export async function POST(req) {
     if (status && !ALLOWED_STATUSES.includes(status)) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
     }
-    const entry = await prisma.gstRegistrationEntry.create({
+    const entry = await db.gstRegistrationEntry.create({
       data: {
         clientName: String(clientName).trim(),
         firmName: body.firmName || null,

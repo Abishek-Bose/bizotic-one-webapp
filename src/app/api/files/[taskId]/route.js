@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { deleteFromS3 } from '@/lib/s3'
@@ -12,10 +12,12 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
+    const db = forOrg(user.organizationId)
+
     const { taskId } = await params
 
     // Verify task exists
-    const task = await prisma.task.findUnique({ where: { id: taskId } })
+    const task = await db.task.findUnique({ where: { id: taskId } })
     if (!task) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
@@ -31,7 +33,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const files = await prisma.file.findMany({
+    const files = await db.file.findMany({
       where: { taskId },
       include: {
         uploader: { select: { id: true, name: true } },
@@ -53,6 +55,8 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
+    const db = forOrg(user.organizationId)
+
     const { taskId } = await params
     const { searchParams } = new URL(req.url)
     const fileId = searchParams.get('fileId')
@@ -62,7 +66,7 @@ export async function DELETE(req, { params }) {
     }
 
     // Get the file record
-    const file = await prisma.file.findUnique({
+    const file = await db.file.findUnique({
       where: { id: fileId },
       include: { task: true },
     })
@@ -92,10 +96,10 @@ export async function DELETE(req, { params }) {
     }
 
     // Delete from DB
-    await prisma.file.delete({ where: { id: fileId } })
+    await db.file.delete({ where: { id: fileId } })
 
     // Log activity
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         taskId,
         userId: user.id,

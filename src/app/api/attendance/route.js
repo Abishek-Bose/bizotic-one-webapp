@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 // GET /api/attendance — List attendance records
@@ -25,6 +25,7 @@ export async function GET(req) {
     if (!canViewAll && !(await userHasPermission(user, 'attendance.view_own'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const userId = canViewAll && requestedUserId ? requestedUserId : user.id
 
@@ -48,7 +49,7 @@ export async function GET(req) {
     }
 
     const [records, total] = await Promise.all([
-      prisma.attendance.findMany({
+      db.attendance.findMany({
         where,
         include: {
           user: { select: { id: true, name: true, role: true, profilePicture: true } },
@@ -57,12 +58,12 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.attendance.count({ where }),
+      db.attendance.count({ where }),
     ])
 
     // Calculate summary
     const allRecords = month && year
-      ? await prisma.attendance.findMany({ where, select: { status: true, totalHours: true, isLate: true } })
+      ? await db.attendance.findMany({ where, select: { status: true, totalHours: true, isLate: true } })
       : records
 
     const summary = {

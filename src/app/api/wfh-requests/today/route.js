@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // GET /api/wfh-requests/today
@@ -9,12 +9,13 @@ export async function GET() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     // Today at 00:00 local — request must START on or before this and END on or after this.
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
-    const requests = await prisma.wfhRequest.findMany({
+    const requests = await db.wfhRequest.findMany({
       where: {
         status: 'APPROVED',
         startDate: { lte: today },

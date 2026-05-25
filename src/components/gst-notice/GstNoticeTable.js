@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Plus, Search, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Search, Pencil, Trash2, Sparkles } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import GstNoticeFormModal from './GstNoticeFormModal'
 import PageHeader from '@/components/PageHeader'
+import AiAssistModal from '@/components/ai/AiAssistModal'
+import ConfirmDialog from '@/components/ConfirmDialog'
 
 const ACTION_LABEL = {
   SUBMITTED: 'Submitted',
@@ -42,8 +44,11 @@ export default function GstNoticeTable({ title = 'GST Notice', readOnly = false 
   const [yearFilter, setYearFilter] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState(null)
+  const [aiNotice, setAiNotice] = useState(null)
   const toast = useToast()
 
   const yearOptions = useMemo(() => {
@@ -74,14 +79,21 @@ export default function GstNoticeTable({ title = 'GST Notice', readOnly = false 
   useEffect(() => { fetchEntries() }, [fetchEntries])
   useEffect(() => { setPage(1) }, [search, actionFilter, yearFilter])
 
-  async function handleDelete(id) {
-    if (!confirm('Delete this notice entry?')) return
-    const res = await fetch(`/api/gst-notice/${id}`, { method: 'DELETE' })
-    if (res.ok) {
-      toast.success('Notice entry deleted')
-      fetchEntries()
-    } else {
-      toast.error('Failed to delete')
+  function handleDelete(id) { setConfirmDeleteId(id) }
+  async function confirmDeleteNotice() {
+    if (!confirmDeleteId) return
+    setDeleting(true)
+    try {
+      const res = await fetch(`/api/gst-notice/${confirmDeleteId}`, { method: 'DELETE' })
+      if (res.ok) {
+        toast.success('Notice entry deleted')
+        setConfirmDeleteId(null)
+        fetchEntries()
+      } else {
+        toast.error('Failed to delete')
+      }
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -177,16 +189,21 @@ export default function GstNoticeTable({ title = 'GST Notice', readOnly = false 
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {!readOnly && (
-                        <div className="flex justify-end gap-1">
-                          <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
-                            <Pencil size={15} />
-                          </button>
-                          <button onClick={() => handleDelete(f.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      )}
+                      <div className="flex justify-end gap-1">
+                        <button onClick={() => setAiNotice(f)} title="AI summary & draft reply" className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
+                          <Sparkles size={15} />
+                        </button>
+                        {!readOnly && (
+                          <>
+                            <button onClick={() => handleEdit(f)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
+                              <Pencil size={15} />
+                            </button>
+                            <button onClick={() => handleDelete(f.id)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950">
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -203,6 +220,26 @@ export default function GstNoticeTable({ title = 'GST Notice', readOnly = false 
         onClose={() => setShowForm(false)}
         editing={editing}
         onSaved={() => { fetchEntries(); toast.success(editing ? 'Entry updated' : 'Entry created') }}
+      />
+
+      <AiAssistModal
+        open={!!aiNotice}
+        onClose={() => setAiNotice(null)}
+        title="AI summary & draft reply"
+        endpoint="/api/ai/notice-summary"
+        payload={aiNotice ? { noticeId: aiNotice.id } : {}}
+        feature="notice-summary"
+        saveEntity={aiNotice ? { entityType: 'gstNotice', entityId: aiNotice.id } : undefined}
+      />
+
+      <ConfirmDialog
+        open={!!confirmDeleteId}
+        title="Delete notice entry"
+        message="Delete this GST notice entry? This cannot be undone."
+        confirmLabel="Delete"
+        busy={deleting}
+        onConfirm={confirmDeleteNotice}
+        onCancel={() => setConfirmDeleteId(null)}
       />
     </div>
   )

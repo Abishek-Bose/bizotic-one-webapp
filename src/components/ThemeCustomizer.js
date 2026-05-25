@@ -46,7 +46,11 @@ const TOPBAR_GRADIENT = [
   { label: 'Peach', value: 'linear-gradient(180deg, #FB7185 0%, #FDBA74 100%)' },
   { label: 'Royal', value: 'linear-gradient(180deg, #1E3A8A 0%, #6366F1 100%)' },
 ]
+// Index 0 is the app's default — matches the CSS tokens in globals.css and
+// is the brand teal sampled from the logo. The previous default (red) is
+// preserved as a preset for users who customised to it.
 const THEME_COLORS = [
+  { label: 'Brand Teal', primary: '#14B8A6', hover: '#0D9488', light: '#CCFBF1', lightDark: 'rgba(20,184,166,0.14)', rgb: '20, 184, 166' },
   { label: 'Red', primary: '#E41F07', hover: '#c11a06', light: '#fce9e6', lightDark: 'rgba(228,31,7,0.12)', rgb: '228, 31, 7' },
   { label: 'Orange', primary: '#E8850C', hover: '#c77108', light: '#fef3e6', lightDark: 'rgba(232,133,12,0.12)', rgb: '232, 133, 12' },
   { label: 'Burnt', primary: '#EF5E25', hover: '#d44f1d', light: '#fdeee7', lightDark: 'rgba(239,94,37,0.12)', rgb: '239, 94, 37' },
@@ -283,8 +287,9 @@ export default function ThemeCustomizer() {
         className="fixed top-0 right-0 z-[70] h-full flex flex-col transition-transform duration-300"
         style={{ width: 360, transform: open ? 'translateX(0)' : 'translateX(100%)', background: 'var(--card-bg)', boxShadow: open ? '-4px 0 24px rgba(0,0,0,0.15)' : 'none' }}
       >
-        {/* Red Header */}
-        <div className="flex items-center justify-between px-5 py-4 shrink-0" style={{ background: '#E41F07' }}>
+        {/* Header — tracks the live primary color so the customizer reflects
+            the active theme, not a hardcoded brand colour. */}
+        <div className="flex items-center justify-between px-5 py-4 shrink-0" style={{ background: 'var(--primary)' }}>
           <span className="text-white font-bold text-base">Theme Customizer</span>
           <button onClick={() => setOpen(false)} className="flex items-center justify-center rounded-full" style={{ width: 28, height: 28, background: 'rgba(0,0,0,0.25)', color: '#fff' }}>
             <X size={16} />
@@ -349,7 +354,7 @@ export default function ThemeCustomizer() {
           <button onClick={handleReset} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium" style={{ border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--foreground)' }}>
             <RotateCcw size={14} /> Reset
           </button>
-          <button onClick={handleApply} className="flex-1 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: '#E41F07' }}>
+          <button onClick={handleApply} className="flex-1 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
             Apply
           </button>
         </div>

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 
@@ -14,10 +14,19 @@ function tasksHrefForRole(user) {
   return '/member/tasks'
 }
 
+// admin & bdm have an invoice detail page; leader & member only a list.
+function invoiceHrefForRole(user, id) {
+  if (isAdmin(user)) return `/admin/billing/${id}`
+  if (user.role === 'bdm') return `/bdm/billing/${id}`
+  if (user.role === 'team_leader') return '/leader/billing'
+  return '/member/billing'
+}
+
 export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const q = searchParams.get('q')?.trim()
@@ -28,7 +37,7 @@ export async function GET(req) {
     // Clients — non-admin scoped to own (matches /api/clients ownership filter)
     const clientWhere = { clientName: { contains: q, mode: 'insensitive' } }
     if (!isAdmin(user)) clientWhere.bdmId = user.id
-    const clients = await prisma.client.findMany({
+    const clients = await db.client.findMany({
       where: clientWhere,
       select: { id: true, clientName: true, clientShortCode: true },
       take: 5,
@@ -55,7 +64,7 @@ export async function GET(req) {
         ],
       }]
     }
-    const tasks = await prisma.task.findMany({
+    const tasks = await db.task.findMany({
       where: taskWhere,
       select: { id: true, category: true, client: { select: { clientName: true } } },
       take: 5,
@@ -76,7 +85,7 @@ export async function GET(req) {
       ],
     }
     if (!isAdmin(user)) leadWhere.assignedToId = user.id
-    const leads = await prisma.lead.findMany({
+    const leads = await db.lead.findMany({
       where: leadWhere,
       select: { id: true, name: true, company: true },
       take: 5,
@@ -91,7 +100,7 @@ export async function GET(req) {
     // Deals — same scoping
     const dealWhere = { name: { contains: q, mode: 'insensitive' } }
     if (!isAdmin(user)) dealWhere.ownerId = user.id
-    const deals = await prisma.deal.findMany({
+    const deals = await db.deal.findMany({
       where: dealWhere,
       select: { id: true, name: true, stage: true },
       take: 5,
@@ -102,6 +111,55 @@ export async function GET(req) {
       subtitle: d.stage,
       href: `/app/deals?selected=${d.id}`,
     }))
+
+    // Invoices — by invoice number. Org-scoped via forOrg.
+    const invoices = await db.invoice.findMany({
+      where: { invoiceNumber: { contains: q, mode: 'insensitive' } },
+      select: { id: true, invoiceNumber: true, grandTotal: true, client: { select: { clientName: true } } },
+      orderBy: { invoiceDate: 'desc' },
+      take: 5,
+    })
+    invoices.forEach(inv => results.push({
+      type: 'Invoice',
+      title: inv.invoiceNumber,
+      subtitle: inv.client?.clientName || '',
+      href: invoiceHrefForRole(user, inv.id),
+    }))
+
+    // Clients by GSTIN — same ownership scoping as the name search above.
+    const gstinClientWhere = { gstin: { contains: q, mode: 'insensitive' } }
+    if (!isAdmin(user)) gstinClientWhere.bdmId = user.id
+    const gstinClients = await db.client.findMany({
+      where: gstinClientWhere,
+      select: { id: true, clientName: true, gstin: true },
+      take: 5,
+    })
+    gstinClients.forEach(c => results.push({
+      type: 'GSTIN',
+      title: c.gstin,
+      subtitle: c.clientName,
+      href: `/app/clients?selected=${c.id}`,
+    }))
+
+    // Accounting clients by GSTIN or name — admin-only register.
+    if (isAdmin(user)) {
+      const acctClients = await db.accountingClient.findMany({
+        where: {
+          OR: [
+            { gstin: { contains: q, mode: 'insensitive' } },
+            { clientName: { contains: q, mode: 'insensitive' } },
+          ],
+        },
+        select: { id: true, clientName: true, gstin: true },
+        take: 5,
+      })
+      acctClients.forEach(c => results.push({
+        type: 'Accounting client',
+        title: c.clientName,
+        subtitle: c.gstin || '',
+        href: '/admin/accounting-clients',
+      }))
+    }
 
     return NextResponse.json({ results })
   } catch (err) {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/teams/[id] — Get team details with members
@@ -9,10 +9,11 @@ export async function GET(req, { params }) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const team = await prisma.team.findUnique({
+    const team = await db.team.findUnique({
       where: { id },
       include: {
         leader: { select: { id: true, name: true, email: true, profilePicture: true, role: true } },
@@ -54,18 +55,19 @@ export async function PUT(req, { params }) {
     if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const { name, description, leaderId } = await req.json()
 
-    const existing = await prisma.team.findUnique({ where: { id } })
+    const existing = await db.team.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Team not found' }, { status: 404 })
     }
 
     // Check name uniqueness if changed
     if (name && name !== existing.name) {
-      const nameTaken = await prisma.team.findUnique({ where: { name } })
+      const nameTaken = await db.team.findUnique({ where: { name } })
       if (nameTaken) {
         return NextResponse.json({ error: 'Team name already exists' }, { status: 409 })
       }
@@ -73,13 +75,13 @@ export async function PUT(req, { params }) {
 
     // Validate new leader if changed
     if (leaderId && leaderId !== existing.leaderId) {
-      const leader = await prisma.user.findUnique({ where: { id: leaderId } })
+      const leader = await db.user.findUnique({ where: { id: leaderId } })
       if (!leader || leader.role !== 'team_leader') {
         return NextResponse.json({ error: 'Leader must be a user with team_leader role' }, { status: 400 })
       }
     }
 
-    const team = await prisma.$transaction(async (tx) => {
+    const team = await db.$transaction(async (tx) => {
       // If leader changed, update old leader's teamId and new leader's teamId
       if (leaderId && leaderId !== existing.leaderId) {
         await tx.user.update({
@@ -119,15 +121,16 @@ export async function DELETE(req, { params }) {
     if (!user || !isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const existing = await prisma.team.findUnique({ where: { id } })
+    const existing = await db.team.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Team not found' }, { status: 404 })
     }
 
-    await prisma.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       // Remove all members from team
       await tx.user.updateMany({
         where: { teamId: id },

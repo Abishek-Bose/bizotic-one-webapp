@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/expenses — List expenses
@@ -9,6 +9,7 @@ export async function GET(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const category = searchParams.get('category')
@@ -36,7 +37,7 @@ export async function GET(req) {
     }
 
     const [expenses, total] = await Promise.all([
-      prisma.expense.findMany({
+      db.expense.findMany({
         where,
         include: {
           user: { select: { id: true, name: true } },
@@ -45,7 +46,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.expense.count({ where }),
+      db.expense.count({ where }),
     ])
 
     return NextResponse.json({ expenses, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -61,6 +62,7 @@ export async function POST(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { category, amount, date, description, receiptUrl } = body
@@ -73,7 +75,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'amount must be a positive number' }, { status: 400 })
     }
 
-    const expense = await prisma.expense.create({
+    const expense = await db.expense.create({
       data: {
         userId: user.id,
         category,

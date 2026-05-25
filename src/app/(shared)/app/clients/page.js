@@ -2,14 +2,19 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Pencil, Trash2, Search, Users, Phone, Mail, MapPin, IndianRupee, FileText, ArrowDownUp } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, Users, Phone, Mail, MapPin, IndianRupee, FileText, ArrowDownUp, CheckSquare, UserCog } from 'lucide-react'
+import BulkActionBar from '@/components/BulkActionBar'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
 import ExcelImportExport from '@/components/ExcelImportExport'
+import TallyImportButton from '@/components/TallyImportButton'
 import PageHeader from '@/components/PageHeader'
 import AddClientForm from '@/components/billing/AddClientForm'
+import ClientPortalManager from '@/components/clients/ClientPortalManager'
+import DocumentRequestsPanel from '@/components/portal/DocumentRequestsPanel'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import { useHasPermission, useUser } from '@/components/UserContext'
 
 const EXPORT_COLUMNS = [
@@ -36,8 +41,14 @@ export default function AdminClientsPage() {
 
   // Form modal
   const [showForm, setShowForm] = useState(false)
+  const [confirmClient, setConfirmClient] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const [editingClient, setEditingClient] = useState(null)
   const [bdms, setBdms] = useState([])
+  const [bulkMode, setBulkMode] = useState(false)
+  const [selected, setSelected] = useState(() => new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [bulkConfirmDelete, setBulkConfirmDelete] = useState(false)
 
   const toast = useToast()
   const router = useRouter()
@@ -85,6 +96,34 @@ export default function AdminClientsPage() {
   useEffect(() => { setPage(1) }, [search])
   useEffect(() => { fetchBdms() }, [])
 
+  function toggleOne(id) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id); else next.add(id)
+      return next
+    })
+  }
+  async function runBulk(action, value) {
+    setBulkBusy(true)
+    try {
+      const res = await fetch('/api/clients/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: Array.from(selected), action, value }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(data.error || 'Bulk action failed'); return }
+      const n = data.updated ?? data.deleted ?? 0
+      const skipped = data.skipped || 0
+      toast.success(`${n} client${n === 1 ? '' : 's'} ${action === 'delete' ? 'deleted' : 'updated'}${skipped ? ` (${skipped} skipped — has tasks)` : ''}`)
+      setSelected(new Set())
+      setBulkConfirmDelete(false)
+      fetchClients()
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
   function handleAddParty() {
     setEditingClient(null)
     setShowForm(true)
@@ -104,20 +143,27 @@ export default function AdminClientsPage() {
     }
   }
 
-  async function handleDelete(client) {
-    if (!confirm(`Delete client "${client.clientName}"?`)) return
-    const res = await fetch(`/api/clients/${client.id}`, { method: 'DELETE' })
-    if (!res.ok) {
-      const data = await res.json()
-      toast.error(data.error || 'Failed to delete client')
-      return
+  function handleDelete(client) { setConfirmClient(client) }
+  async function confirmDelete() {
+    if (!confirmClient) return
+    setDeleting(true)
+    try {
+      const res = await fetch(`/api/clients/${confirmClient.id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const data = await res.json()
+        toast.error(data.error || 'Failed to delete client')
+        return
+      }
+      toast.success('Client deleted')
+      if (selectedClient?.id === confirmClient.id) {
+        setSelectedClient(null)
+        setClientDetail(null)
+      }
+      setConfirmClient(null)
+      fetchClients()
+    } finally {
+      setDeleting(false)
     }
-    toast.success('Client deleted')
-    if (selectedClient?.id === client.id) {
-      setSelectedClient(null)
-      setClientDetail(null)
-    }
-    fetchClients()
   }
 
   // Build transaction list from detail data
@@ -191,11 +237,14 @@ export default function AdminClientsPage() {
       {/* Header */}
       <PageHeader breadcrumb={['Home', 'CRM', 'Clients']} title="Parties" count={clients.length}>
         {can('clients.create') && can('clients.edit') && (
-          <ExcelImportExport
-            importUrl="/api/clients/import"
-            label="Parties"
-            onImported={fetchClients}
-          />
+          <>
+            <ExcelImportExport
+              importUrl="/api/clients/import"
+              label="Parties"
+              onImported={fetchClients}
+            />
+            <TallyImportButton onImported={fetchClients} />
+          </>
         )}
         <ExportButton
           columns={EXPORT_COLUMNS}
@@ -204,6 +253,12 @@ export default function AdminClientsPage() {
           title="Clients Report"
           excelUrl="/api/clients/export"
         />
+        <button
+          onClick={() => { setBulkMode((v) => !v); setSelected(new Set()) }}
+          className={`flex items-center gap-2 rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-sm ${bulkMode ? 'bg-[var(--primary-light)] text-[var(--primary)]' : 'text-[var(--gray-500)] hover:bg-[var(--background)]'}`}
+        >
+          <CheckSquare size={14} /> {bulkMode ? 'Exit bulk select' : 'Bulk select'}
+        </button>
         {can('clients.create') && (
           <button
             onClick={handleAddParty}
@@ -239,16 +294,8 @@ export default function AdminClientsPage() {
                 <p className="text-sm">No parties found</p>
               </div>
             ) : (
-              clients.map(c => (
-                <button
-                  key={c.id}
-                  onClick={() => handleSelectClient(c)}
-                  className={`w-full text-left px-4 py-3 table-row transition-colors ${
-                    selectedClient?.id === c.id
-                      ? 'bg-[var(--background)]'
-                      : 'hover:bg-[var(--table-row-hover)]'
-                  }`}
-                >
+              clients.map(c => {
+                const rowContent = (
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-[var(--foreground)] truncate">{c.clientName}</p>
@@ -267,8 +314,34 @@ export default function AdminClientsPage() {
                       </p>
                     </div>
                   </div>
-                </button>
-              ))
+                )
+                if (bulkMode) {
+                  return (
+                    <label key={c.id} className="flex w-full cursor-pointer items-center gap-2 border-b border-[var(--card-border)] px-4 py-3 hover:bg-[var(--table-row-hover)]">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(c.id)}
+                        onChange={() => toggleOne(c.id)}
+                        className="h-4 w-4 shrink-0 rounded border-[var(--card-border)]"
+                      />
+                      <div className="min-w-0 flex-1">{rowContent}</div>
+                    </label>
+                  )
+                }
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => handleSelectClient(c)}
+                    className={`w-full text-left px-4 py-3 table-row transition-colors ${
+                      selectedClient?.id === c.id
+                        ? 'bg-[var(--background)]'
+                        : 'hover:bg-[var(--table-row-hover)]'
+                    }`}
+                  >
+                    {rowContent}
+                  </button>
+                )
+              })
             )}
           </div>
 
@@ -396,6 +469,14 @@ export default function AdminClientsPage() {
                 </div>
               </div>
 
+              {/* Client portal access + documents (staff) */}
+              {can('clients.edit') && (
+                <div className="border-b border-[var(--card-border)] p-5 space-y-6">
+                  <ClientPortalManager clientId={clientDetail.id} defaultEmail={clientDetail.email || ''} />
+                  <DocumentRequestsPanel clientId={clientDetail.id} />
+                </div>
+              )}
+
               {/* Transactions Table */}
               <div className="flex-1">
                 <div className="px-5 py-3 flex items-center justify-between">
@@ -457,6 +538,49 @@ export default function AdminClientsPage() {
           onSaved={handleFormSaved}
         />
       )}
+
+      {bulkMode && (
+        <BulkActionBar
+          count={selected.size}
+          onClear={() => setSelected(new Set())}
+          actions={[
+            { label: 'Delete', icon: Trash2, danger: true, onClick: () => setBulkConfirmDelete(true) },
+          ]}
+        >
+          <span className="flex items-center gap-1.5">
+            <UserCog size={14} className="text-[var(--gray-500)]" />
+            <select
+              defaultValue=""
+              onChange={(e) => { if (e.target.value) { runBulk('reassign', e.target.value); e.target.value = '' } }}
+              disabled={bulkBusy}
+              className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-1.5 text-sm text-[var(--foreground)]"
+            >
+              <option value="">Reassign BDM…</option>
+              {bdms.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </span>
+        </BulkActionBar>
+      )}
+
+      <ConfirmDialog
+        open={bulkConfirmDelete}
+        title="Delete clients"
+        message={`Delete ${selected.size} selected client${selected.size === 1 ? '' : 's'}? Clients with existing tasks will be skipped. This cannot be undone.`}
+        confirmLabel="Delete"
+        busy={bulkBusy}
+        onConfirm={() => runBulk('delete')}
+        onCancel={() => setBulkConfirmDelete(false)}
+      />
+
+      <ConfirmDialog
+        open={!!confirmClient}
+        title="Delete client"
+        message={confirmClient ? `Delete client "${confirmClient.clientName}"? This cannot be undone.` : ''}
+        confirmLabel="Delete"
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmClient(null)}
+      />
     </div>
   )
 }

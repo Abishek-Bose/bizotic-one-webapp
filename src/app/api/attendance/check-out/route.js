@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 const REQUIRED_HOURS = 9 // Official workday: 10am–7pm IST (9 hours, includes 1h of breaks)
@@ -19,10 +19,11 @@ export async function POST() {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const today = getTodayIST()
 
-    const attendance = await prisma.attendance.findUnique({
+    const attendance = await db.attendance.findUnique({
       where: { userId_date: { userId: user.id, date: today } },
     })
 
@@ -49,7 +50,7 @@ export async function POST() {
       status = 'HALF_DAY'
     }
 
-    const updated = await prisma.attendance.update({
+    const updated = await db.attendance.update({
       where: { id: attendance.id },
       data: { checkOut, totalHours, status },
     })

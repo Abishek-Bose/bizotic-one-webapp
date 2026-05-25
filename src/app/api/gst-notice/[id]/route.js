@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { logGstActivitySafe } from '@/lib/gstActivity'
 const ALLOWED_ACTIONS = ['SUBMITTED', 'REPLY', 'IS_DEPARTMENT', 'NOTICE', 'HEARING', 'DROP', 'OTHER']
@@ -20,8 +20,9 @@ export async function GET(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
     const { id } = await params
-    const entry = await prisma.gstNoticeEntry.findUnique({
+    const entry = await db.gstNoticeEntry.findUnique({
       where: { id },
       include: { client: { select: { id: true, clientName: true, clientShortCode: true } } },
     })
@@ -37,10 +38,11 @@ export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
-    const existing = await prisma.gstNoticeEntry.findUnique({ where: { id } })
+    const existing = await db.gstNoticeEntry.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
 
     if (body.action && !ALLOWED_ACTIONS.includes(body.action)) {
@@ -67,7 +69,7 @@ export async function PUT(req, { params }) {
     }
     if (body.notes !== undefined) data.notes = body.notes || null
 
-    const entry = await prisma.gstNoticeEntry.update({ where: { id }, data })
+    const entry = await db.gstNoticeEntry.update({ where: { id }, data })
 
     const summary = diffSummary(existing, entry, ['action', 'actionOther', 'noticeDate', 'lastReplyDate', 'year', 'month', 'noticeType', 'clientName', 'gstNo', 'notes'])
     logGstActivitySafe({
@@ -92,11 +94,12 @@ export async function DELETE(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.gstNoticeEntry.findUnique({ where: { id } })
+    const existing = await db.gstNoticeEntry.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
-    await prisma.gstNoticeEntry.delete({ where: { id } })
+    await db.gstNoticeEntry.delete({ where: { id } })
 
     logGstActivitySafe({
       userId: user.id,

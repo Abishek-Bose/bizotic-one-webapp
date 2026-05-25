@@ -79,7 +79,7 @@ export default function AdminDashboard() {
         <StatsCard label="Total Clients" value={stats?.totalClients || 0} icon={Users} iconBg="#2F80ED" subtitle="All time" href="/admin/clients" />
         <StatsCard label="Total Revenue" value={`₹${(stats?.totalRevenue || 0).toLocaleString()}`} icon={IndianRupee} iconBg="#1ABE17" subtitle="All time" href="/admin/billing" />
         <StatsCard label="Total Tasks" value={stats?.totalTasks || 0} icon={ListTodo} iconBg="#FFA201" subtitle="All time" href="/admin/tasks" />
-        <StatsCard label="Running Tasks" value={stats?.runningTasks || 0} icon={Clock} iconBg="#E41F07" subtitle="In progress" href="/admin/tasks" />
+        <StatsCard label="Running Tasks" value={stats?.runningTasks || 0} icon={Clock} iconBg="#14B8A6" subtitle="In progress" href="/admin/tasks" />
         <StatsCard label="Completed Tasks" value={stats?.completedTasks || 0} icon={CheckCircle2} iconBg="#1ABE17" subtitle="Done" href="/admin/tasks" />
         <StatsCard label="Pending Bills" value={stats?.pendingBills || 0} icon={Receipt} iconBg="#f9b801" subtitle="Unpaid" href="/admin/billing" />
       </div>

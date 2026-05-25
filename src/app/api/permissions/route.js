@@ -13,10 +13,10 @@ export async function GET() {
 
   const [permCount, systemRoleCount] = await Promise.all([
     prisma.permission.count(),
-    prisma.role.count({ where: { isSystem: true } }),
+    prisma.role.count({ where: { isSystem: true, organizationId: user.organizationId } }),
   ])
   if (permCount < PERMISSION_CATALOG.length || systemRoleCount < SYSTEM_ROLES.length) {
-    await seedRbac()
+    await seedRbac(user.organizationId)
   }
 
   const permissions = await prisma.permission.findMany({

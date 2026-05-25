@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/items â€” List items with pagination, search, and filters
@@ -13,6 +13,7 @@ export async function GET(req) {
     if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search')
@@ -41,14 +42,14 @@ export async function GET(req) {
     }
 
     const [items, total] = await Promise.all([
-      prisma.item.findMany({
+      db.item.findMany({
         where,
         include: { unit: true, category: true },
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
       }),
-      prisma.item.count({ where }),
+      db.item.count({ where }),
     ])
 
     return NextResponse.json({
@@ -74,6 +75,7 @@ export async function POST(req) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { name, type, hsnCode, unitId, categoryId, itemCode, imageUrl,
@@ -86,7 +88,7 @@ export async function POST(req) {
 
     // Check itemCode uniqueness if provided
     if (itemCode && itemCode.trim()) {
-      const existing = await prisma.item.findUnique({
+      const existing = await db.item.findUnique({
         where: { itemCode: itemCode.trim() }
       })
       if (existing) {
@@ -96,7 +98,7 @@ export async function POST(req) {
 
     // Verify unitId exists if provided
     if (unitId) {
-      const unitExists = await prisma.itemUnit.findUnique({ where: { id: unitId } })
+      const unitExists = await db.itemUnit.findUnique({ where: { id: unitId } })
       if (!unitExists) {
         return NextResponse.json({ error: 'Unit not found' }, { status: 400 })
       }
@@ -104,7 +106,7 @@ export async function POST(req) {
 
     // Verify categoryId exists if provided
     if (categoryId) {
-      const catExists = await prisma.itemCategory.findUnique({ where: { id: categoryId } })
+      const catExists = await db.itemCategory.findUnique({ where: { id: categoryId } })
       if (!catExists) {
         return NextResponse.json({ error: 'Category not found' }, { status: 400 })
       }
@@ -114,7 +116,7 @@ export async function POST(req) {
     const purchase = purchasePrice || 0
     const stockValue = body.stockValue != null ? body.stockValue : qty * purchase
 
-    const item = await prisma.item.create({
+    const item = await db.item.create({
       data: {
         name: name.trim(),
         type: type || 'product',

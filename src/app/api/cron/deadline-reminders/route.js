@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { sendDeadlineReminderEmail } from '@/lib/email'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 
 // GET /api/cron/deadline-reminders
 // Call this daily via cron job, scheduler, or manually
@@ -29,8 +28,8 @@ export async function GET(req) {
       },
       include: {
         client: { select: { clientName: true } },
-        assignedBy: { select: { name: true, email: true } },
-        teamLeader: { select: { name: true, email: true } },
+        assignedBy: { select: { id: true, name: true, email: true } },
+        teamLeader: { select: { id: true, name: true, email: true } },
       }
     })
 
@@ -51,24 +50,27 @@ export async function GET(req) {
         status: task.status,
       }
 
-      // Notify team leader
-      if (task.teamLeader?.email) {
-        await sendDeadlineReminderEmail({
-          recipientEmail: task.teamLeader.email,
-          recipientName: task.teamLeader.name,
-          task: taskInfo,
-          daysLeft,
+      // Notify team leader through the unified dispatcher (preferences govern
+      // the channels). Email-only today by catalog default for this event.
+      if (task.teamLeader?.id) {
+        await notify({
+          scope: 'user',
+          recipientId: task.teamLeader.id,
+          organizationId: task.organizationId,
+          event: 'TASK_DEADLINE_REMINDER',
+          context: { task: taskInfo, daysLeft },
         })
         sent++
       }
 
-      // Notify BDM for overdue tasks
-      if (daysLeft <= 0 && task.assignedBy?.email) {
-        await sendDeadlineReminderEmail({
-          recipientEmail: task.assignedBy.email,
-          recipientName: task.assignedBy.name,
-          task: taskInfo,
-          daysLeft,
+      // BDM also notified for overdue tasks.
+      if (daysLeft <= 0 && task.assignedBy?.id) {
+        await notify({
+          scope: 'user',
+          recipientId: task.assignedBy.id,
+          organizationId: task.organizationId,
+          event: 'TASK_DEADLINE_REMINDER',
+          context: { task: taskInfo, daysLeft },
         })
         sent++
       }
@@ -102,24 +104,23 @@ export async function GET(req) {
         select: { id: true },
       })
 
+      const invCtx = { invoice: { id: invoice.id, invoiceNumber: invoice.invoiceNumber, grandTotal: invoice.grandTotal, client: { clientName: invoice.client.clientName } } }
       for (const admin of admins) {
-        createNotification({
-          userId: admin.id,
-          type: 'INVOICE_OVERDUE',
-          title: 'Invoice Overdue',
-          message: `Invoice ${invoice.invoiceNumber} for ${invoice.client.clientName} (₹${invoice.grandTotal.toLocaleString()}) is past due`,
-          link: '/admin/billing',
+        await notify({
+          scope: 'user',
+          recipientId: admin.id,
+          organizationId: invoice.organizationId,
+          event: 'INVOICE_OVERDUE',
+          context: invCtx,
         })
       }
-
-      // Notify the BDM assigned to the client
       if (invoice.client.bdmId) {
-        createNotification({
-          userId: invoice.client.bdmId,
-          type: 'INVOICE_OVERDUE',
-          title: 'Invoice Overdue',
-          message: `Invoice ${invoice.invoiceNumber} for ${invoice.client.clientName} (₹${invoice.grandTotal.toLocaleString()}) is past due`,
-          link: '/bdm/billing',
+        await notify({
+          scope: 'user',
+          recipientId: invoice.client.bdmId,
+          organizationId: invoice.organizationId,
+          event: 'INVOICE_OVERDUE',
+          context: invCtx,
         })
       }
 

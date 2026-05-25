@@ -99,8 +99,8 @@ export default function RevenueAnalytics() {
           <AreaChart data={chartData}>
             <defs>
               <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#E41F07" stopOpacity={0.2} />
-                <stop offset="95%" stopColor="#E41F07" stopOpacity={0.01} />
+                <stop offset="0%" stopColor="#14B8A6" stopOpacity={0.2} />
+                <stop offset="95%" stopColor="#14B8A6" stopOpacity={0.01} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#161641' : '#E8E8E8'} />
@@ -110,7 +110,7 @@ export default function RevenueAnalytics() {
               contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid var(--card-border)', background: 'var(--card-bg)', color: 'var(--foreground)', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
               formatter={(v) => [`₹${v.toLocaleString()}`, 'Revenue']}
             />
-            <Area type="monotone" dataKey="revenue" stroke="#E41F07" strokeWidth={2} fill="url(#revGrad)" dot={{ r: 3, fill: '#E41F07', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }} activeDot={{ r: 5, fill: '#E41F07', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }} />
+            <Area type="monotone" dataKey="revenue" stroke="#14B8A6" strokeWidth={2} fill="url(#revGrad)" dot={{ r: 3, fill: '#14B8A6', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }} activeDot={{ r: 5, fill: '#14B8A6', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }} />
           </AreaChart>
         </ResponsiveContainer>
       )}

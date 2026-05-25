@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 export async function GET() {
@@ -8,10 +8,11 @@ export async function GET() {
     if (!currentUser?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+    const db = forOrg(currentUser.organizationId)
 
     const where = { isDeleted: false, isActive: true, id: { not: currentUser.id } }
 
-    const users = await prisma.user.findMany({
+    const users = await db.user.findMany({
       where,
       select: {
         id: true,

@@ -1,11 +1,9 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
-import { sendTaskAssignedEmail } from '@/lib/email'
-import { createNotification } from '@/lib/notifications'
-import { tasksLink } from '@/lib/notificationLinks'
+import { notify } from '@/lib/notify'
 import { generateProformaForTask } from '@/lib/autoInvoice'
 import { logMcaActivitySafe, mcaEntityTypeFor } from '@/lib/mcaActivity'
 
@@ -19,6 +17,7 @@ export async function GET(req) {
     if (!(await userHasPermission(user, 'tasks.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
@@ -72,7 +71,7 @@ export async function GET(req) {
     if (ands.length) where.AND = ands
 
     const [tasks, total] = await Promise.all([
-      prisma.task.findMany({
+      db.task.findMany({
         where,
         include: {
           client: { select: { id: true, clientName: true, clientShortCode: true } },
@@ -84,7 +83,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.task.count({ where })
+      db.task.count({ where })
     ])
 
     return NextResponse.json({ tasks, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -104,6 +103,7 @@ export async function POST(req) {
     if (!(await userHasPermission(user, 'tasks.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const {
       clientId, category, description, deadline, teamLeaderId, bdmId, assignedAt,
@@ -119,7 +119,7 @@ export async function POST(req) {
     }
 
     // Verify client exists
-    const client = await prisma.client.findUnique({ where: { id: clientId } })
+    const client = await db.client.findUnique({ where: { id: clientId } })
     if (!client) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
@@ -133,7 +133,7 @@ export async function POST(req) {
     let assigner = null
     if (isAdmin(user)) {
       assignedById = bdmId || client.bdmId || user.id
-      assigner = await prisma.user.findUnique({ where: { id: assignedById } })
+      assigner = await db.user.findUnique({ where: { id: assignedById } })
       if (!assigner) {
         return NextResponse.json({ error: 'Invalid assigner user' }, { status: 400 })
       }
@@ -142,7 +142,7 @@ export async function POST(req) {
       assigner = { id: user.id, role: user.role, name: user.name }
     }
 
-    const leader = await prisma.user.findUnique({ where: { id: teamLeaderId } })
+    const leader = await db.user.findUnique({ where: { id: teamLeaderId } })
     if (!leader) {
       return NextResponse.json({ error: 'Invalid assignee user' }, { status: 400 })
     }
@@ -156,7 +156,7 @@ export async function POST(req) {
     const mcaEntityType = mcaEntityTypeFor(category)
     const isMca = !!mcaEntityType
 
-    const task = await prisma.task.create({
+    const task = await db.task.create({
       data: {
         clientId,
         category,
@@ -206,7 +206,7 @@ export async function POST(req) {
     })
 
     // Log activity
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         taskId: task.id,
         userId: user.id,
@@ -215,40 +215,32 @@ export async function POST(req) {
       }
     })
 
-    // In-app notification to assignee (skip if the creator IS the assignee)
+    // Notify assignee through the unified dispatcher (in-app + email subject
+    // to the recipient's preferences). Skip if creator IS assignee.
+    const taskContext = {
+      task: { clientName: client.clientName, category, description, deadline, assignedBy: user.name },
+      actor: { name: user.name },
+    }
     if (teamLeaderId !== user.id) {
-      createNotification({
-        userId: teamLeaderId,
-        type: 'TASK_ASSIGNED',
-        title: 'New Task Assigned',
-        message: `${user.name} assigned you a task: ${category} for ${client.clientName}`,
-        link: tasksLink(leader.role),
+      notify({
+        scope: 'user',
+        recipientId: teamLeaderId,
+        organizationId: user.organizationId,
+        event: 'TASK_ASSIGNED',
+        context: taskContext,
       })
     }
 
-    // Notify the BDM/owner the task is logged against if admin created the task
+    // Notify the BDM/owner the task is logged against if admin created the task.
     if (isAdmin(user) && assigner && assigner.id !== user.id) {
-      createNotification({
-        userId: assignedById,
-        type: 'TASK_ASSIGNED',
-        title: 'New Task Assigned to Your Client',
-        message: `Admin assigned a task: ${category} for ${client.clientName}`,
-        link: tasksLink(assigner.role),
+      notify({
+        scope: 'user',
+        recipientId: assignedById,
+        organizationId: user.organizationId,
+        event: 'TASK_ASSIGNED',
+        context: taskContext,
       })
     }
-
-    // Send email notification to team leader (non-blocking)
-    sendTaskAssignedEmail({
-      leaderEmail: leader.email,
-      leaderName: leader.name,
-      task: {
-        clientName: client.clientName,
-        category,
-        description,
-        deadline,
-        assignedBy: user.name,
-      }
-    }).catch(() => {})
 
     return NextResponse.json({ task }, { status: 201 })
   } catch (err) {

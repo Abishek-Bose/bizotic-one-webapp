@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
@@ -12,9 +12,10 @@ export async function GET(_req, { params }) {
     if (!(await userHasPermission(user, 'leads.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const lead = await prisma.lead.findUnique({
+    const lead = await db.lead.findUnique({
       where: { id },
       include: {
         assignedTo: { select: { id: true, name: true, email: true } },
@@ -40,10 +41,11 @@ export async function PUT(req, { params }) {
     if (!(await userHasPermission(user, 'leads.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
-    const existing = await prisma.lead.findUnique({ where: { id } })
+    const existing = await db.lead.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
 
     if (body.status && !ALLOWED_STATUSES.includes(body.status)) {
@@ -73,7 +75,7 @@ export async function PUT(req, { params }) {
       data.assignedAt = new Date()
     }
 
-    const lead = await prisma.lead.update({
+    const lead = await db.lead.update({
       where: { id },
       data,
       include: {
@@ -83,7 +85,7 @@ export async function PUT(req, { params }) {
     })
 
     const statusChanged = data.status && data.status !== existing.status
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         userId: user.id,
         leadId: lead.id,
@@ -108,15 +110,16 @@ export async function DELETE(_req, { params }) {
     if (!(await userHasPermission(user, 'leads.delete'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.lead.findUnique({ where: { id }, select: { name: true } })
+    const existing = await db.lead.findUnique({ where: { id }, select: { name: true } })
     if (!existing) return NextResponse.json({ error: 'Lead not found' }, { status: 404 })
 
-    await prisma.activity.updateMany({ where: { leadId: id }, data: { leadId: null } })
-    await prisma.lead.delete({ where: { id } })
+    await db.activity.updateMany({ where: { leadId: id }, data: { leadId: null } })
+    await db.lead.delete({ where: { id } })
 
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         userId: user.id,
         action: 'LEAD_DELETED',

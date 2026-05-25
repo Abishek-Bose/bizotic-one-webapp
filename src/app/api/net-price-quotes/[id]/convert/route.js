@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { isAdmin } from '@/lib/roles'
@@ -16,9 +16,10 @@ export async function POST(_req, { params }) {
     if (!(await userHasPermission(user, 'netPriceQuotes.edit')) || !(await userHasPermission(user, 'billing.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const quote = await prisma.netPriceQuote.findUnique({
+    const quote = await db.netPriceQuote.findUnique({
       where: { id },
       include: { items: true, client: true },
     })
@@ -33,9 +34,9 @@ export async function POST(_req, { params }) {
       return NextResponse.json({ error: 'Cannot convert an empty quote' }, { status: 400 })
     }
 
-    const company = await prisma.companySettings.findFirst({
+    const company = await db.companySettings.findFirst({
       where: { isDefault: true },
-    }) || await prisma.companySettings.findFirst()
+    }) || await db.companySettings.findFirst()
 
     const clientState = (quote.client.state || '').trim().toLowerCase()
     const companyState = (company?.companyState || '').trim().toLowerCase()
@@ -53,9 +54,9 @@ export async function POST(_req, { params }) {
       false,
     )
 
-    const invoiceNumber = await generateInvoiceNumber('SALE_INVOICE')
+    const invoiceNumber = await generateInvoiceNumber('SALE_INVOICE', db)
 
-    const invoice = await prisma.$transaction(async (tx) => {
+    const invoice = await db.$transaction(async (tx) => {
       const created = await tx.invoice.create({
         data: {
           invoiceNumber,

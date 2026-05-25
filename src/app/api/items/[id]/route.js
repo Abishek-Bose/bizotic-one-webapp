@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/items/[id] â€” Get item detail with transaction history
@@ -13,10 +13,11 @@ export async function GET(req, { params }) {
     if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const item = await prisma.item.findUnique({
+    const item = await db.item.findUnique({
       where: { id },
       include: {
         unit: true,
@@ -59,11 +60,12 @@ export async function PUT(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
 
-    const existing = await prisma.item.findUnique({ where: { id } })
+    const existing = await db.item.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Item not found' }, { status: 404 })
     }
@@ -72,7 +74,7 @@ export async function PUT(req, { params }) {
     if (body.itemCode !== undefined) {
       const code = body.itemCode ? body.itemCode.trim() : null
       if (code && code !== existing.itemCode) {
-        const duplicate = await prisma.item.findUnique({
+        const duplicate = await db.item.findUnique({
           where: { itemCode: code }
         })
         if (duplicate) {
@@ -84,7 +86,7 @@ export async function PUT(req, { params }) {
 
     // Verify unitId if provided
     if (body.unitId) {
-      const unitExists = await prisma.itemUnit.findUnique({ where: { id: body.unitId } })
+      const unitExists = await db.itemUnit.findUnique({ where: { id: body.unitId } })
       if (!unitExists) {
         return NextResponse.json({ error: 'Unit not found' }, { status: 400 })
       }
@@ -92,7 +94,7 @@ export async function PUT(req, { params }) {
 
     // Verify categoryId if provided
     if (body.categoryId) {
-      const catExists = await prisma.itemCategory.findUnique({ where: { id: body.categoryId } })
+      const catExists = await db.itemCategory.findUnique({ where: { id: body.categoryId } })
       if (!catExists) {
         return NextResponse.json({ error: 'Category not found' }, { status: 400 })
       }
@@ -118,7 +120,7 @@ export async function PUT(req, { params }) {
       data.stockValue = qty * price
     }
 
-    const item = await prisma.item.update({
+    const item = await db.item.update({
       where: { id },
       data,
       include: { unit: true, category: true },
@@ -141,15 +143,16 @@ export async function DELETE(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const existing = await prisma.item.findUnique({ where: { id } })
+    const existing = await db.item.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Item not found' }, { status: 404 })
     }
 
-    const invoiceItemCount = await prisma.invoiceItem.count({ where: { itemId: id } })
+    const invoiceItemCount = await db.invoiceItem.count({ where: { itemId: id } })
     if (invoiceItemCount > 0) {
       return NextResponse.json(
         { error: 'Cannot delete item used in invoices. Remove invoice references first.' },
@@ -157,7 +160,7 @@ export async function DELETE(req, { params }) {
       )
     }
 
-    await prisma.item.delete({ where: { id } })
+    await db.item.delete({ where: { id } })
 
     return NextResponse.json({ success: true, message: 'Item deleted' })
   } catch {

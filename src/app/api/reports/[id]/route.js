@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
-import { createNotification } from '@/lib/notifications'
-import { reportsLink } from '@/lib/notificationLinks'
+import { notify } from '@/lib/notify'
 import { scrubReviewer, filterAuditEntries } from '@/lib/reportVisibility'
 
 const VALID_STATUSES = ['PENDING', 'REVIEWED', 'APPROVED', 'CHANGES_REQUESTED']
@@ -13,8 +12,9 @@ export async function GET(_req, { params }) {
   const { id } = await params
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const db = forOrg(user.organizationId)
 
-  const report = await prisma.dailyReport.findUnique({
+  const report = await db.dailyReport.findUnique({
     where: { id },
     include: {
       user: { select: { id: true, name: true, email: true, employeeId: true, profilePicture: true, role: true } },
@@ -57,15 +57,16 @@ export async function PATCH(req, { params }) {
     if (!VALID_STATUSES.includes(status)) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
     }
+    const db = forOrg(user.organizationId)
 
-    const report = await prisma.dailyReport.findUnique({ where: { id } })
+    const report = await db.dailyReport.findUnique({ where: { id } })
     if (!report) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     const canReview = isAdmin(user) || report.recipientId === user.id
     if (!canReview) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const fromStatus = report.status
-    const updated = await prisma.dailyReport.update({
+    const updated = await db.dailyReport.update({
       where: { id },
       data: {
         status,
@@ -82,18 +83,21 @@ export async function PATCH(req, { params }) {
     // Audit trail: record this status transition. Do this even for
     // no-op transitions (same → same) so the action is still attributed
     // to the actor in case it matters for downstream reporting.
-    await prisma.reportAuditEntry.create({
+    await db.reportAuditEntry.create({
       data: { reportId: id, actorId: user.id, fromStatus, toStatus: status },
     })
 
     scrubReviewer(user, updated)
 
-    await createNotification({
-      userId: report.userId,
-      type: 'DAILY_REPORT',
-      title: `Report ${status.replace('_', ' ').toLowerCase()}`,
-      message: `${user.name} updated your report "${report.title}" to ${status.replace('_', ' ')}.`,
-      link: reportsLink(updated.user?.role, 'sent', updated.id),
+    await notify({
+      scope: 'user',
+      recipientId: report.userId,
+      organizationId: user.organizationId,
+      event: 'DAILY_REPORT',
+      context: {
+        title: `Report ${status.replace('_', ' ').toLowerCase()}`,
+        message: `${user.name} updated your report "${report.title}" to ${status.replace('_', ' ')}.`,
+      },
     })
 
     return NextResponse.json({ report: updated })

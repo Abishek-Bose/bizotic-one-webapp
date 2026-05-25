@@ -33,15 +33,17 @@ function getFinancialYear(date = new Date()) {
  * Format: PREFIX/FY/NNN  (e.g. BZ/25-26/001)
  *
  * @param {string} documentType - One of the DocumentType enum values
+ * @param {object} [db] - Org-scoped Prisma client (forOrg). Falls back to the
+ *   raw client only for callers that have no tenant context.
  * @returns {Promise<string>} The next invoice number
  */
-export async function generateInvoiceNumber(documentType = 'SALE_INVOICE') {
+export async function generateInvoiceNumber(documentType = 'SALE_INVOICE', db = prisma) {
   const prefix = PREFIXES[documentType] || 'BZ'
   const fy = getFinancialYear()
   const pattern = `${prefix}/${fy}/`
 
   // Find the highest existing number with this prefix
-  const latest = await prisma.invoice.findFirst({
+  const latest = await db.invoice.findFirst({
     where: {
       invoiceNumber: { startsWith: pattern },
       documentType,

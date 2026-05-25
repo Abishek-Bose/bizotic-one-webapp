@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -10,6 +10,7 @@ export async function GET(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const year = parseInt(searchParams.get('year') || String(new Date().getFullYear()), 10)
@@ -26,11 +27,11 @@ export async function GET(req) {
     }
 
     const [invoices, newClients] = await Promise.all([
-      prisma.invoice.findMany({
+      db.invoice.findMany({
         where: { invoiceDate: { gte: yearStart, lt: yearEnd } },
         select: { invoiceDate: true, grandTotal: true, status: true },
       }),
-      prisma.client.findMany({
+      db.client.findMany({
         where: { createdAt: { gte: yearStart, lt: yearEnd } },
         select: { createdAt: true },
       }),

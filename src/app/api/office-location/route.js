@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
-const SINGLETON_ID = 'default'
 
 // GET — any authenticated user. Returns null if not yet configured.
 export async function GET() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
-    const location = await prisma.officeLocation.findUnique({ where: { id: SINGLETON_ID } })
+    // Office location is now per-org (one row per organization, scoped by the
+    // tenant extension), so look it up with findFirst rather than the old
+    // global singleton id.
+    const location = await db.officeLocation.findFirst({})
     return NextResponse.json({ location })
   } catch (err) {
     console.error('GET /api/office-location error:', err)
@@ -24,6 +27,7 @@ export async function PUT(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const lat = typeof body.lat === 'number' ? body.lat : parseFloat(body.lat)
@@ -43,11 +47,18 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'radiusMeters must be between 10 and 50000' }, { status: 400 })
     }
 
-    const location = await prisma.officeLocation.upsert({
-      where: { id: SINGLETON_ID },
-      create: { id: SINGLETON_ID, lat, lng, radiusMeters, ipAllowlist, updatedById: user.id },
-      update: { lat, lng, radiusMeters, ipAllowlist, updatedById: user.id },
-    })
+    // One office-location row per org (scoped by the tenant extension). The
+    // old global `id: 'default'` singleton no longer applies, so locate the
+    // org's row via findFirst and update it if present, otherwise create one.
+    const existing = await db.officeLocation.findFirst({})
+    const location = existing
+      ? await db.officeLocation.update({
+          where: { id: existing.id },
+          data: { lat, lng, radiusMeters, ipAllowlist, updatedById: user.id },
+        })
+      : await db.officeLocation.create({
+          data: { lat, lng, radiusMeters, ipAllowlist, updatedById: user.id },
+        })
 
     return NextResponse.json({ location })
   } catch (err) {

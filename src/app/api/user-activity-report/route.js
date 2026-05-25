@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/user-activity-report — Per-user activity aggregation (admin only)
@@ -12,8 +12,9 @@ export async function GET() {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
-    const activeUsers = await prisma.user.findMany({
+    const activeUsers = await db.user.findMany({
       where: { isDeleted: false },
       select: { id: true, name: true, email: true, role: true, profilePicture: true },
     })
@@ -26,24 +27,24 @@ export async function GET() {
     const users = await Promise.all(
       activeUsers.map(async (u) => {
         // Count completed tasks
-        const tasksCompleted = await prisma.task.count({
+        const tasksCompleted = await db.task.count({
           where: { assigneeId: u.id, status: 'COMPLETED' },
         })
 
         // Count attendance records
-        const attendanceDays = await prisma.attendance.count({
+        const attendanceDays = await db.attendance.count({
           where: { userId: u.id },
         })
 
         // Sum time logged hours
-        const timeLogs = await prisma.timeLog.aggregate({
+        const timeLogs = await db.timeLog.aggregate({
           where: { userId: u.id },
           _sum: { hours: true },
         })
         const timeLoggedHours = timeLogs._sum.hours || 0
 
         // Calculate on-time rate: tasks completed before deadline
-        const completedTasks = await prisma.task.findMany({
+        const completedTasks = await db.task.findMany({
           where: { assigneeId: u.id, status: 'COMPLETED' },
           select: { completedAt: true, deadline: true },
         })

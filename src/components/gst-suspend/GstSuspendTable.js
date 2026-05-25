@@ -6,6 +6,7 @@ import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import GstSuspendFormModal from './GstSuspendFormModal'
 import PageHeader from '@/components/PageHeader'
+import ConfirmDialog from '@/components/ConfirmDialog'
 
 const STATUS_LABEL = {
   SUSPEND: 'Suspend',
@@ -38,6 +39,8 @@ export default function GstSuspendTable({ title = 'GST Suspend', readOnly = fals
   const [totalPages, setTotalPages] = useState(1)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const toast = useToast()
 
   const fetchEntries = useCallback(async () => {
@@ -61,14 +64,21 @@ export default function GstSuspendTable({ title = 'GST Suspend', readOnly = fals
   useEffect(() => { fetchEntries() }, [fetchEntries])
   useEffect(() => { setPage(1) }, [search, statusFilter])
 
-  async function handleDelete(id) {
-    if (!confirm('Delete this suspend entry?')) return
-    const res = await fetch(`/api/gst-suspend/${id}`, { method: 'DELETE' })
-    if (res.ok) {
-      toast.success('Suspend entry deleted')
-      fetchEntries()
-    } else {
-      toast.error('Failed to delete')
+  function handleDelete(id) { setConfirmDeleteId(id) }
+  async function confirmDeleteSuspend() {
+    if (!confirmDeleteId) return
+    setDeleting(true)
+    try {
+      const res = await fetch(`/api/gst-suspend/${confirmDeleteId}`, { method: 'DELETE' })
+      if (res.ok) {
+        toast.success('Suspend entry deleted')
+        setConfirmDeleteId(null)
+        fetchEntries()
+      } else {
+        toast.error('Failed to delete')
+      }
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -180,6 +190,16 @@ export default function GstSuspendTable({ title = 'GST Suspend', readOnly = fals
         onClose={() => setShowForm(false)}
         editing={editing}
         onSaved={() => { fetchEntries(); toast.success(editing ? 'Entry updated' : 'Entry created') }}
+      />
+
+      <ConfirmDialog
+        open={!!confirmDeleteId}
+        title="Delete suspend entry"
+        message="Delete this GST suspend entry? This cannot be undone."
+        confirmLabel="Delete"
+        busy={deleting}
+        onConfirm={confirmDeleteSuspend}
+        onCancel={() => setConfirmDeleteId(null)}
       />
     </div>
   )

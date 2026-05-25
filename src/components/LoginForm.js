@@ -10,6 +10,7 @@ const DASHBOARD_MAP = {
   bdm: '/bdm/dashboard',
   team_leader: '/leader/dashboard',
   team_member: '/member/dashboard',
+  platform_owner: '/platform/customers',
 }
 
 export default function LoginForm() {
@@ -75,7 +76,7 @@ export default function LoginForm() {
       }
 
       const dashboard = DASHBOARD_MAP[data.user.role] || '/login'
-      window.location.href = dashboard
+      window.location.href = data.onboardingRequired ? '/onboarding' : dashboard
     } catch {
       setError('Something went wrong. Please try again.')
       setLoading(false)

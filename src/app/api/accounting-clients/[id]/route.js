@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/accounting-clients/[id]
@@ -9,10 +9,11 @@ export async function GET(req, { params }) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const client = await prisma.accountingClient.findUnique({
+    const client = await db.accountingClient.findUnique({
       where: { id },
       include: {
         gstDetail: true,
@@ -41,16 +42,17 @@ export async function PUT(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
 
-    const existing = await prisma.accountingClient.findUnique({ where: { id } })
+    const existing = await db.accountingClient.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
-    const client = await prisma.accountingClient.update({
+    const client = await db.accountingClient.update({
       where: { id },
       data: {
         ...(body.clientName && { clientName: body.clientName }),
@@ -60,6 +62,7 @@ export async function PUT(req, { params }) {
         ...(body.email !== undefined && { email: body.email || null }),
         ...(body.phone !== undefined && { phone: body.phone || null }),
         ...(body.billingAddress !== undefined && { billingAddress: body.billingAddress || null }),
+        ...(body.bdmId !== undefined && { bdmId: body.bdmId || null }),
         ...(body.isActive !== undefined && { isActive: body.isActive }),
       },
     })
@@ -81,16 +84,17 @@ export async function DELETE(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const existing = await prisma.accountingClient.findUnique({ where: { id } })
+    const existing = await db.accountingClient.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
     // Check for GST filings
-    const filingCount = await prisma.gstFilingEntry.count({ where: { accountingClientId: id } })
+    const filingCount = await db.gstFilingEntry.count({ where: { accountingClientId: id } })
     if (filingCount > 0) {
       return NextResponse.json(
         { error: 'Cannot delete client with existing GST filings. Remove filings first.' },
@@ -99,7 +103,7 @@ export async function DELETE(req, { params }) {
     }
 
     // Delete GST detail first (cascade), then client
-    await prisma.accountingClient.delete({ where: { id } })
+    await db.accountingClient.delete({ where: { id } })
 
     return NextResponse.json({ success: true, message: 'Client deleted' })
   } catch {

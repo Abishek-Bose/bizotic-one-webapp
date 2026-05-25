@@ -9,6 +9,10 @@
       "memory": 1024,
       "maxDuration": 30
     },
+    "src/app/api/ai/**/route.js": {
+      "memory": 512,
+      "maxDuration": 60
+    },
     "src/app/api/cron/**/route.js": {
       "memory": 512,
       "maxDuration": 60

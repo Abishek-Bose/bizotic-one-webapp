@@ -8,7 +8,11 @@ export function signToken(payload) {
 
 export function verifyToken(token) {
   try {
-    return jwt.verify(token, SECRET)
+    const decoded = jwt.verify(token, SECRET)
+    // Reject client-portal tokens on the staff lane — a portal token must never
+    // authenticate a staff route. (Portal tokens carry aud: 'portal'.)
+    if (decoded && decoded.aud === 'portal') return null
+    return decoded
   } catch {
     return null
   }

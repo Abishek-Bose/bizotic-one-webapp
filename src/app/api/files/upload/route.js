@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
@@ -20,6 +20,7 @@ export async function POST(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const formData = await req.formData()
     const file = formData.get('file')
@@ -37,7 +38,7 @@ export async function POST(req) {
     }
 
     // Verify task exists
-    const task = await prisma.task.findUnique({ where: { id: taskId } })
+    const task = await db.task.findUnique({ where: { id: taskId } })
     if (!task) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
@@ -62,7 +63,7 @@ export async function POST(req) {
     await uploadToS3(buffer, key, file.type || 'application/octet-stream')
 
     // Save record in DB
-    const savedFile = await prisma.file.create({
+    const savedFile = await db.file.create({
       data: {
         taskId,
         filePath: key,
@@ -77,7 +78,7 @@ export async function POST(req) {
     })
 
     // Log activity
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         taskId,
         userId: user.id,
@@ -88,7 +89,7 @@ export async function POST(req) {
 
     // Notify relevant users about file upload. Use role-aware link so the
     // notification lands on the recipient's tasks page, not the uploader's.
-    const recipients = await prisma.user.findMany({
+    const recipients = await db.user.findMany({
       where: { id: { in: [task.assignedById, task.teamLeaderId].filter(id => id !== user.id) } },
       select: { id: true, role: true },
     })

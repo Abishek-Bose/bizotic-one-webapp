@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { searchGstin } from '@/lib/mastersIndia'
 
@@ -17,12 +17,13 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json().catch(() => ({}))
     const filingType = body?.filingType || null
 
     const where = filingType ? { filingType } : {}
-    const rows = await prisma.gstFilingEntry.findMany({
+    const rows = await db.gstFilingEntry.findMany({
       where: { ...where, gstNo: { not: null } },
       select: { gstNo: true },
     })
@@ -40,7 +41,7 @@ export async function POST(req) {
     for (const gstin of distinct) {
       let taxpayer = null
       try {
-        taxpayer = await searchGstin(gstin)
+        taxpayer = await searchGstin(gstin, { organizationId: user.organizationId, userId: user.id })
       } catch (err) {
         lookupFailed++
         failures.push({ gstin, error: err?.code || err?.message || 'lookup failed' })
@@ -64,14 +65,14 @@ export async function POST(req) {
 
       let touched = 0
       if (legal) {
-        const r = await prisma.gstFilingEntry.updateMany({
+        const r = await db.gstFilingEntry.updateMany({
           where: { gstNo: gstin, OR: clientNameOr },
           data: { clientName: legal },
         })
         touched += r.count
       }
       if (trade) {
-        const r = await prisma.gstFilingEntry.updateMany({
+        const r = await db.gstFilingEntry.updateMany({
           where: { gstNo: gstin, OR: firmNameOr },
           data: { firmName: trade },
         })

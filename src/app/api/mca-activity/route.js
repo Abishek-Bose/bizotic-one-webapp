@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 const ALLOWED_ACTIONS = ['CREATE', 'UPDATE', 'DELETE']
@@ -22,6 +22,7 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search') || ''
@@ -58,14 +59,14 @@ export async function GET(req) {
     }
 
     const [activities, total] = await Promise.all([
-      prisma.mcaActivity.findMany({
+      db.mcaActivity.findMany({
         where,
         include: { user: { select: { id: true, name: true, email: true, role: true } } },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.mcaActivity.count({ where }),
+      db.mcaActivity.count({ where }),
     ])
 
     return NextResponse.json({

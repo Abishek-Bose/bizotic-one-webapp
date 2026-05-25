@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // GET /api/profile-requests/my — Get own profile requests
@@ -9,8 +9,9 @@ export async function GET() {
     if (!decoded) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(decoded.organizationId)
 
-    const requests = await prisma.profileRequest.findMany({
+    const requests = await db.profileRequest.findMany({
       where: { userId: decoded.id },
       orderBy: { createdAt: 'desc' },
       take: 5,
@@ -29,8 +30,9 @@ export async function DELETE() {
     if (!decoded) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(decoded.organizationId)
 
-    const pending = await prisma.profileRequest.findFirst({
+    const pending = await db.profileRequest.findFirst({
       where: { userId: decoded.id, status: 'PENDING' }
     })
 
@@ -38,7 +40,7 @@ export async function DELETE() {
       return NextResponse.json({ error: 'No pending request found' }, { status: 404 })
     }
 
-    await prisma.profileRequest.delete({ where: { id: pending.id } })
+    await db.profileRequest.delete({ where: { id: pending.id } })
     return NextResponse.json({ message: 'Request cancelled' })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

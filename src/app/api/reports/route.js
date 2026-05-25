@@ -1,31 +1,30 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { uploadToS3, getPublicUrl } from '@/lib/s3'
-import { createNotification } from '@/lib/notifications'
-import { reportsLink } from '@/lib/notificationLinks'
+import { notify } from '@/lib/notify'
 import { scrubReviewer, filterAuditEntries } from '@/lib/reportVisibility'
 
 const ALLOWED_ROLES = ['team_leader', 'team_member', 'admin', 'sub-admin', 'bdm']
 const SUBMIT_ROLES = ['team_leader', 'team_member', 'bdm']
 
 // Resolve who a given user reports to (returns recipient userId or null).
-async function resolveRecipient(user) {
+async function resolveRecipient(db, user) {
   if (user.role === 'team_member' && user.teamId) {
-    const team = await prisma.team.findUnique({ where: { id: user.teamId } })
+    const team = await db.team.findUnique({ where: { id: user.teamId } })
     if (team?.leaderId) return team.leaderId
   }
   if (user.role === 'team_leader') {
-    const u = await prisma.user.findUnique({ where: { id: user.id }, select: { bdmId: true } })
+    const u = await db.user.findUnique({ where: { id: user.id }, select: { bdmId: true } })
     if (u?.bdmId) return u.bdmId
   }
   if (user.role === 'bdm') {
-    const u = await prisma.user.findUnique({ where: { id: user.id }, select: { adminId: true } })
+    const u = await db.user.findUnique({ where: { id: user.id }, select: { adminId: true } })
     if (u?.adminId) return u.adminId
   }
   // Fallback: any active admin
-  const admin = await prisma.user.findFirst({
+  const admin = await db.user.findFirst({
     where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
     select: { id: true },
   })
@@ -48,6 +47,7 @@ export async function GET(req) {
         !(await userHasPermission(user, 'reports.view_all'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const page = parseInt(searchParams.get('page') || '1')
@@ -65,7 +65,7 @@ export async function GET(req) {
     } else if (user.role === 'team_member') {
       where.userId = user.id
     } else if (user.role === 'team_leader') {
-      const teams = await prisma.team.findMany({
+      const teams = await db.team.findMany({
         where: { leaderId: user.id },
         include: { members: { select: { id: true } } },
       })
@@ -78,7 +78,7 @@ export async function GET(req) {
     if (statusFilter) where.status = statusFilter
 
     const [reports, total] = await Promise.all([
-      prisma.dailyReport.findMany({
+      db.dailyReport.findMany({
         where,
         include: {
           user: { select: { id: true, name: true, email: true, employeeId: true, profilePicture: true, role: true } },
@@ -94,7 +94,7 @@ export async function GET(req) {
         skip,
         take: limit,
       }),
-      prisma.dailyReport.count({ where }),
+      db.dailyReport.count({ where }),
     ])
 
     reports.forEach(r => {
@@ -116,6 +116,7 @@ export async function POST(req) {
     if (!(await userHasPermission(user, 'reports.submit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const formData = await req.formData()
     const title = formData.get('title')
@@ -135,7 +136,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid minutesSpent' }, { status: 400 })
     }
 
-    const recipientId = recipientIdOverride || (await resolveRecipient(user))
+    const recipientId = recipientIdOverride || (await resolveRecipient(db, user))
 
     let screenshotUrl = null
     let screenshotId = null
@@ -148,7 +149,7 @@ export async function POST(req) {
       screenshotId = key
     }
 
-    const report = await prisma.dailyReport.create({
+    const report = await db.dailyReport.create({
       data: {
         userId: user.id,
         recipientId,
@@ -169,19 +170,19 @@ export async function POST(req) {
     })
 
     // Audit trail: record the initial submission.
-    await prisma.reportAuditEntry.create({
+    await db.reportAuditEntry.create({
       data: { reportId: report.id, actorId: user.id, fromStatus: null, toStatus: 'PENDING' },
     })
 
     scrubReviewer(user, report)
 
     if (recipientId) {
-      await createNotification({
-        userId: recipientId,
-        type: 'DAILY_REPORT',
-        title: 'New Daily Report',
-        message: `${user.name} submitted a daily report: "${title}"`,
-        link: reportsLink(report.recipient?.role, 'inbox', report.id),
+      await notify({
+        scope: 'user',
+        recipientId,
+        organizationId: user.organizationId,
+        event: 'DAILY_REPORT',
+        context: { title: 'New daily report', message: `${user.name} submitted a daily report: "${title}"` },
       })
     }
 

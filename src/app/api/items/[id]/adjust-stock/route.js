@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 const VALID_REASONS = ['DAMAGE', 'THEFT', 'CORRECTION', 'OPENING_STOCK', 'RETURN_TO_SUPPLIER', 'MANUAL']
@@ -9,8 +9,9 @@ export async function GET(_req, { params }) {
   const { id } = await params
   const user = await getAuthUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const db = forOrg(user.organizationId)
 
-  const adjustments = await prisma.stockAdjustment.findMany({
+  const adjustments = await db.stockAdjustment.findMany({
     where: { itemId: id },
     orderBy: { createdAt: 'desc' },
     take: 50,
@@ -27,6 +28,7 @@ export async function POST(req, { params }) {
     if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { qtyChange, reason, notes } = await req.json()
     const delta = parseFloat(qtyChange)
@@ -37,14 +39,14 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: 'Invalid reason' }, { status: 400 })
     }
 
-    const item = await prisma.item.findUnique({ where: { id } })
+    const item = await db.item.findUnique({ where: { id } })
     if (!item) return NextResponse.json({ error: 'Item not found' }, { status: 404 })
 
-    const [adjustment] = await prisma.$transaction([
-      prisma.stockAdjustment.create({
+    const [adjustment] = await db.$transaction([
+      db.stockAdjustment.create({
         data: { itemId: id, qtyChange: delta, reason, notes: notes?.trim() || null, userId: user.id },
       }),
-      prisma.item.update({
+      db.item.update({
         where: { id },
         data: { stockQty: { increment: delta } },
       }),

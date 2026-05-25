@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { logGstActivitySafe } from '@/lib/gstActivity'
 
@@ -23,6 +23,7 @@ export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
@@ -30,7 +31,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
     }
 
-    const existing = await prisma.gstRegistrationEntry.findUnique({ where: { id } })
+    const existing = await db.gstRegistrationEntry.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
 
     const data = {}
@@ -42,7 +43,7 @@ export async function PUT(req, { params }) {
     }
     if (data.clientName === null) delete data.clientName  // never null clientName
 
-    const entry = await prisma.gstRegistrationEntry.update({ where: { id }, data })
+    const entry = await db.gstRegistrationEntry.update({ where: { id }, data })
 
     const summary = diffSummary(existing, entry, ['status', 'applicationDate', 'approvalDate', 'rejectionDate', 'arn', 'gstNo', 'clientName', 'firmName', 'state', 'notes'])
     logGstActivitySafe({
@@ -67,11 +68,12 @@ export async function DELETE(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.gstRegistrationEntry.findUnique({ where: { id } })
+    const existing = await db.gstRegistrationEntry.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
-    await prisma.gstRegistrationEntry.delete({ where: { id } })
+    await db.gstRegistrationEntry.delete({ where: { id } })
 
     logGstActivitySafe({
       userId: user.id,

@@ -155,6 +155,114 @@ export async function sendSupportRequestEmail({ to, requesterName, requesterEmai
   await sendMail({ to, subject: emailSubject, html, replyTo: requesterEmail || undefined })
 }
 
+export async function sendVerificationEmail({ to, name, verifyUrl }) {
+  const subject = 'Verify your Bizotic account'
+  const html = emailLayout('Confirm your email', `
+    <p style="color: #52525b; font-size: 14px; margin: 0 0 16px;">
+      Hi ${escapeHtml(name || 'there')}, welcome to Bizotic. Please confirm your
+      email address to activate your workspace.
+    </p>
+    <p style="color: #71717a; font-size: 13px; margin: 0;">
+      This link expires in 24 hours. If you didn't create this account, you can ignore this email.
+    </p>
+    ${actionButton('Verify email', verifyUrl)}
+  `)
+  await sendMail({ to, subject, html })
+}
+
+// ── Phase 2: lead alerts, trial drip, portal ──────────────────────
+
+export async function sendDemoSalesAlert({ to, lead }) {
+  const html = emailLayout('New demo request (verified)', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">A verified demo request just came in.</p>
+    <table style="width:100%;border-collapse:collapse;">
+      ${infoRow('Name', escapeHtml(lead.name))}
+      ${infoRow('Phone', escapeHtml(lead.phone))}
+      ${infoRow('Firm size', escapeHtml(lead.firmSize || '—'))}
+      ${infoRow('Product', escapeHtml(lead.product || '—'))}
+    </table>
+  `)
+  await sendMail({ to, subject: `Demo request — ${lead.name}`, html })
+}
+
+export async function sendTrialWelcome({ to, name }) {
+  const html = emailLayout('Welcome to Bizotic', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">Hi ${escapeHtml(name || 'there')}, your 14-day trial is live. Let's get your firm set up.</p>
+    <p style="color:#52525b;font-size:14px;margin:0 0 8px;">Start by adding your first client, syncing a GSTIN, and sending an invoice.</p>
+    ${actionButton('Open Bizotic', `${appUrl}/admin/dashboard`)}
+  `)
+  await sendMail({ to, subject: 'Welcome to Bizotic — your trial is live', html })
+}
+
+export async function sendTrialGstinNudge({ to, name }) {
+  const html = emailLayout('Sync your first GSTIN', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">Hi ${escapeHtml(name || 'there')}, connect a client's GSTIN to pull their filings and notices straight from the portal.</p>
+    ${actionButton('Sync a GSTIN', `${appUrl}/app/gst`)}
+  `)
+  await sendMail({ to, subject: 'Pull GST filings in a few clicks', html })
+}
+
+export async function sendTrialTeamNudge({ to, name }) {
+  const html = emailLayout('Add your team', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">Hi ${escapeHtml(name || 'there')}, invite your colleagues so work can be assigned and tracked together.</p>
+    ${actionButton('Invite your team', `${appUrl}/admin/users`)}
+  `)
+  await sendMail({ to, subject: 'Bring your team into Bizotic', html })
+}
+
+export async function sendTrialStatus({ to, name, daysLeft }) {
+  const html = emailLayout('How is your trial going?', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">Hi ${escapeHtml(name || 'there')}, you have ${daysLeft} day(s) left on your trial. Questions? Just reply.</p>
+    ${actionButton('Open Bizotic', `${appUrl}/admin/dashboard`)}
+  `)
+  await sendMail({ to, subject: `Your Bizotic trial — ${daysLeft} days left`, html })
+}
+
+export async function sendTrialEndingSoon({ to, name }) {
+  const html = emailLayout('Your trial ends soon', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">Hi ${escapeHtml(name || 'there')}, your trial is ending. Pick a plan to keep your data and your team working without interruption.</p>
+    ${actionButton('Choose a plan', `${appUrl}/pricing`)}
+  `)
+  await sendMail({ to, subject: 'Your Bizotic trial is ending — keep going', html })
+}
+
+export async function sendPortalInvite({ to, clientName, firmName, loginUrl }) {
+  const html = emailLayout('Your client portal access', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">Hi ${escapeHtml(clientName || 'there')}, ${escapeHtml(firmName || 'your accountant')} has given you access to their client portal — track your filings, view invoices and share documents securely.</p>
+    <p style="color:#71717a;font-size:13px;margin:0;">Sign in with this email; we'll send a one-time code each time.</p>
+    ${actionButton('Open the portal', loginUrl)}
+  `)
+  await sendMail({ to, subject: `${firmName || 'Your accountant'} invited you to their client portal`, html })
+}
+
+export async function sendPortalDocumentShared({ to, clientName, fileName, firmName }) {
+  const html = emailLayout('A new document is available', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">Hi ${escapeHtml(clientName || 'there')}, ${escapeHtml(firmName || 'your accountant')} has shared a document with you${fileName ? `: <strong>${escapeHtml(fileName)}</strong>` : ''}.</p>
+    <p style="color:#71717a;font-size:13px;margin:0;">Sign in to your client portal to view or download it.</p>
+    ${actionButton('Open the portal', `${appUrl}/portal/documents`)}
+  `)
+  await sendMail({ to, subject: 'A new document is available in your portal', html })
+}
+
+export async function sendPortalDocumentRequested({ to, clientName, title, dueDate, firmName }) {
+  const due = dueDate ? new Date(dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null
+  const html = emailLayout('A document has been requested', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">Hi ${escapeHtml(clientName || 'there')}, ${escapeHtml(firmName || 'your accountant')} has requested a document from you: <strong>${escapeHtml(title || '')}</strong>${due ? ` (needed by ${escapeHtml(due)})` : ''}.</p>
+    <p style="color:#71717a;font-size:13px;margin:0;">Sign in to your client portal and upload it under "Requests".</p>
+    ${actionButton('Upload now', `${appUrl}/portal/requests`)}
+  `)
+  await sendMail({ to, subject: 'Your accountant requested a document', html })
+}
+
+export async function sendPortalOtp({ to, code }) {
+  const html = emailLayout('Your portal login code', `
+    <p style="color:#52525b;font-size:14px;margin:0 0 16px;">Use this code to sign in to the client portal:</p>
+    <p style="font-size:28px;font-weight:700;letter-spacing:4px;color:#18181b;margin:0 0 16px;">${escapeHtml(code)}</p>
+    <p style="color:#71717a;font-size:13px;margin:0;">This code expires in 10 minutes. If you didn't request it, ignore this email.</p>
+  `)
+  await sendMail({ to, subject: 'Your Bizotic portal login code', html })
+}
+
 export async function sendProfileRequestEmail({ adminEmail, adminName, requesterName, changes }) {
   const changeList = changes.map(c => `<li style="color: #52525b; font-size: 14px; margin: 4px 0;">${c}</li>`).join('')
 

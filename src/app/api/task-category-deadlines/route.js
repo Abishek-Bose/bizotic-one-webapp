@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 
@@ -11,6 +11,7 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const categoriesParam = searchParams.get('categories')
@@ -18,7 +19,7 @@ export async function GET(req) {
       ? { category: { in: categoriesParam.split(',').map(c => c.trim()).filter(Boolean) } }
       : {}
 
-    const deadlines = await prisma.taskCategoryDeadline.findMany({
+    const deadlines = await db.taskCategoryDeadline.findMany({
       where,
       orderBy: { category: 'asc' },
     })
@@ -36,6 +37,7 @@ export async function PUT(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json().catch(() => ({}))
     const category = typeof body.category === 'string' ? body.category.trim() : ''
@@ -45,7 +47,7 @@ export async function PUT(req) {
 
     // Empty / null deadline → clear it (idempotent — no error if absent).
     if (!body.deadline) {
-      await prisma.taskCategoryDeadline.deleteMany({ where: { category } })
+      await db.taskCategoryDeadline.deleteMany({ where: { category } })
       return NextResponse.json({ success: true, cleared: true })
     }
 
@@ -54,7 +56,7 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'Invalid deadline date' }, { status: 400 })
     }
 
-    const entry = await prisma.taskCategoryDeadline.upsert({
+    const entry = await db.taskCategoryDeadline.upsert({
       where: { category },
       update: { deadline },
       create: { category, deadline },

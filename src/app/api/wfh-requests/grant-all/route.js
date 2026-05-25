@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 
@@ -25,6 +25,7 @@ export async function POST(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json().catch(() => ({}))
     const { startDate, endDate, userIds, replaceConflicts } = body
@@ -45,7 +46,7 @@ export async function POST(req) {
     const userWhere = { isActive: true, isDeleted: false }
     if (targetIds.length > 0) userWhere.id = { in: targetIds }
 
-    const users = await prisma.user.findMany({
+    const users = await db.user.findMany({
       where: userWhere,
       select: { id: true, name: true, employeeId: true },
     })
@@ -58,7 +59,7 @@ export async function POST(req) {
 
     // Find existing PENDING/APPROVED requests that overlap [start, end] for any
     // of these users — overlap = existing.startDate <= end AND existing.endDate >= start.
-    const conflicts = await prisma.wfhRequest.findMany({
+    const conflicts = await db.wfhRequest.findMany({
       where: {
         userId: { in: users.map(u => u.id) },
         status: { in: ['PENDING', 'APPROVED'] },
@@ -73,7 +74,7 @@ export async function POST(req) {
     if (replaceConflicts && conflicts.length > 0) {
       // Soft-cancel every overlapping row so the new grant can land. Keep
       // an audit trail (CANCELLED + reviewNotes) instead of deleting.
-      const cancelResult = await prisma.wfhRequest.updateMany({
+      const cancelResult = await db.wfhRequest.updateMany({
         where: { id: { in: conflicts.map(c => c.id) } },
         data: {
           status: 'CANCELLED',
@@ -99,7 +100,7 @@ export async function POST(req) {
     }
 
     // Bulk-create with reviewer set to the admin who clicked the button.
-    const result = await prisma.wfhRequest.createMany({
+    const result = await db.wfhRequest.createMany({
       data: toCreate.map(u => ({
         userId: u.id,
         startDate: start,

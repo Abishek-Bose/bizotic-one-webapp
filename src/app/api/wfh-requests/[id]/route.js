@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 
 const ADMIN_STATUSES = ['APPROVED', 'REJECTED']
 
@@ -10,9 +10,10 @@ export async function GET(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const request = await prisma.wfhRequest.findUnique({
+    const request = await db.wfhRequest.findUnique({
       where: { id },
       include: {
         user: { select: { id: true, name: true, email: true, role: true, employeeId: true } },
@@ -34,9 +35,10 @@ export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.wfhRequest.findUnique({ where: { id } })
+    const existing = await db.wfhRequest.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Request not found' }, { status: 404 })
 
     const body = await req.json()
@@ -53,7 +55,7 @@ export async function PUT(req, { params }) {
       if (existing.status !== 'PENDING') {
         return NextResponse.json({ error: 'Only pending requests can be cancelled' }, { status: 400 })
       }
-      const request = await prisma.wfhRequest.update({
+      const request = await db.wfhRequest.update({
         where: { id },
         data: { status: 'CANCELLED' },
       })
@@ -67,7 +69,7 @@ export async function PUT(req, { params }) {
       if (existing.status !== 'APPROVED' && existing.status !== 'PENDING') {
         return NextResponse.json({ error: `Cannot cancel a ${existing.status.toLowerCase()} request` }, { status: 400 })
       }
-      const request = await prisma.wfhRequest.update({
+      const request = await db.wfhRequest.update({
         where: { id },
         data: {
           status: 'CANCELLED',
@@ -80,18 +82,12 @@ export async function PUT(req, { params }) {
           reviewedBy: { select: { id: true, name: true } },
         },
       })
-      const applicantRole = request.user.role
-      const applicantLink =
-        applicantRole === 'bdm' ? '/bdm/wfh-requests' :
-        applicantRole === 'team_leader' ? '/leader/wfh-requests' :
-        applicantRole === 'team_member' ? '/member/wfh-requests' :
-        '/admin/wfh-requests'
-      createNotification({
-        userId: request.userId,
-        type: 'WFH_CANCELLED',
-        title: 'WFH Cancelled',
-        message: `Your work-from-home request was cancelled by an admin${reviewNotes?.trim() ? `: ${reviewNotes.trim()}` : ''}`,
-        link: applicantLink,
+      notify({
+        scope: 'user',
+        recipientId: request.userId,
+        organizationId: user.organizationId,
+        event: 'WFH_DECISION',
+        context: { decision: 'CANCELLED', reviewNotes },
       })
       return NextResponse.json({ request })
     }
@@ -104,7 +100,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'This request has already been reviewed' }, { status: 400 })
     }
 
-    const request = await prisma.wfhRequest.update({
+    const request = await db.wfhRequest.update({
       where: { id },
       data: {
         status,
@@ -119,18 +115,12 @@ export async function PUT(req, { params }) {
     })
 
     // Notify the applicant of the decision
-    const applicantRole = request.user.role
-    const applicantLink =
-      applicantRole === 'bdm' ? '/bdm/wfh-requests' :
-      applicantRole === 'team_leader' ? '/leader/wfh-requests' :
-      applicantRole === 'team_member' ? '/member/wfh-requests' :
-      '/admin/wfh-requests'
-    createNotification({
-      userId: request.userId,
-      type: status === 'APPROVED' ? 'WFH_APPROVED' : 'WFH_REJECTED',
-      title: status === 'APPROVED' ? 'WFH Approved' : 'WFH Rejected',
-      message: `Your work-from-home request was ${status.toLowerCase()}${reviewNotes?.trim() ? `: ${reviewNotes.trim()}` : ''}`,
-      link: applicantLink,
+    notify({
+      scope: 'user',
+      recipientId: request.userId,
+      organizationId: user.organizationId,
+      event: 'WFH_DECISION',
+      context: { decision: status, reviewNotes },
     })
 
     return NextResponse.json({ request })
@@ -145,9 +135,10 @@ export async function DELETE(_req, { params }) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    await prisma.wfhRequest.delete({ where: { id } })
+    await db.wfhRequest.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('DELETE /api/wfh-requests/[id] error:', err)

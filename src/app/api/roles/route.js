@@ -13,8 +13,8 @@ export async function GET() {
 
   // Auto-seed on first hit, and re-run if a new system role has been added
   // (e.g. sub-admin migration). seedRbac is idempotent.
-  const systemRoleCount = await prisma.role.count({ where: { isSystem: true } })
-  if (systemRoleCount < SYSTEM_ROLES.length) await seedRbac()
+  const systemRoleCount = await prisma.role.count({ where: { isSystem: true, organizationId: user.organizationId } })
+  if (systemRoleCount < SYSTEM_ROLES.length) await seedRbac(user.organizationId)
 
   const roles = await prisma.role.findMany({
     orderBy: [{ isSystem: 'desc' }, { label: 'asc' }],

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 
@@ -10,8 +10,9 @@ export async function GET() {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
-    const deadlines = await prisma.mcaFormDeadline.findMany({
+    const deadlines = await db.mcaFormDeadline.findMany({
       orderBy: [{ category: 'asc' }, { form: 'asc' }],
     })
     return NextResponse.json({ deadlines })
@@ -29,6 +30,7 @@ export async function PUT(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json().catch(() => ({}))
     const category = typeof body.category === 'string' ? body.category.trim() : ''
@@ -39,7 +41,7 @@ export async function PUT(req) {
 
     // Empty deadline → clear the configured date for this form.
     if (!body.deadline) {
-      await prisma.mcaFormDeadline.deleteMany({ where: { category, form } })
+      await db.mcaFormDeadline.deleteMany({ where: { category, form } })
       return NextResponse.json({ success: true, cleared: true })
     }
 
@@ -48,7 +50,7 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'Invalid deadline date' }, { status: 400 })
     }
 
-    const entry = await prisma.mcaFormDeadline.upsert({
+    const entry = await db.mcaFormDeadline.upsert({
       where: { category_form: { category, form } },
       update: { deadline },
       create: { category, form, deadline },

@@ -1,8 +1,8 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 import { isAdmin } from '@/lib/roles'
 
 // GET /api/billing â€” List all invoices (Admin, BDM)
@@ -16,6 +16,7 @@ export async function GET(req) {
     if (!(await userHasPermission(user, 'billing.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const billingStatus = searchParams.get('billingStatus')
@@ -51,7 +52,7 @@ export async function GET(req) {
     }
 
     const [invoices, total] = await Promise.all([
-      prisma.billing.findMany({
+      db.billing.findMany({
         where,
         include: {
           task: {
@@ -65,7 +66,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.billing.count({ where })
+      db.billing.count({ where })
     ])
 
     return NextResponse.json({ invoices, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -85,6 +86,7 @@ export async function POST(req) {
     if (!(await userHasPermission(user, 'billing.create'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { taskId, amount } = await req.json()
 
@@ -97,7 +99,7 @@ export async function POST(req) {
     }
 
     // Verify task exists and belongs to this BDM
-    const task = await prisma.task.findUnique({ where: { id: taskId } })
+    const task = await db.task.findUnique({ where: { id: taskId } })
     if (!task) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
@@ -115,7 +117,7 @@ export async function POST(req) {
     }
 
     // Check if invoice already exists for this task
-    const existingInvoice = await prisma.billing.findFirst({
+    const existingInvoice = await db.billing.findFirst({
       where: { taskId }
     })
 
@@ -127,7 +129,7 @@ export async function POST(req) {
     }
 
     // Create invoice (revenue updates only when admin marks as PAID)
-    const invoice = await prisma.billing.create({
+    const invoice = await db.billing.create({
       data: {
         taskId,
         clientId: task.clientId,
@@ -143,7 +145,7 @@ export async function POST(req) {
     })
 
     // Log activity
-    await prisma.activity.create({
+    await db.activity.create({
       data: {
         taskId,
         userId: user.id,
@@ -154,17 +156,17 @@ export async function POST(req) {
 
     // Notify all admins about new invoice. Admin recipients always go to
     // /admin/billing.
-    const admins = await prisma.user.findMany({
+    const admins = await db.user.findMany({
       where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
       select: { id: true },
     })
     for (const admin of admins) {
-      createNotification({
-        userId: admin.id,
-        type: 'INVOICE_CREATED',
-        title: 'New Invoice Created',
-        message: `${user.name} created an invoice of ₹${amount.toLocaleString()} for ${invoice.client.clientName}`,
-        link: '/admin/billing',
+      notify({
+        scope: 'user',
+        recipientId: admin.id,
+        organizationId: user.organizationId,
+        event: 'INVOICE_CREATED',
+        context: { invoice: { id: invoice.id, invoiceNumber: invoice.invoiceNumber || '', grandTotal: amount, client: { clientName: invoice.client.clientName } } },
       })
     }
 

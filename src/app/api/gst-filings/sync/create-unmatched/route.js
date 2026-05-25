@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { searchGstin } from '@/lib/mastersIndia'
 
@@ -55,6 +55,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { gstin, entries } = await req.json().catch(() => ({}))
     if (!gstin || !Array.isArray(entries) || entries.length === 0) {
@@ -63,13 +64,13 @@ export async function POST(req) {
 
     // Resolve client context from gstin — accounting client first (source of truth
     // for this section), then CRM client.
-    const ac = await prisma.accountingClient.findFirst({
+    const ac = await db.accountingClient.findFirst({
       where: { gstin },
       select: { id: true, clientName: true, phone: true },
     })
     const crm = ac
       ? null
-      : await prisma.client.findFirst({
+      : await db.client.findFirst({
           where: { gstin },
           select: { id: true, clientName: true, phone: true },
         })
@@ -84,7 +85,7 @@ export async function POST(req) {
     let portalTradeName = null
     if (GSTIN_RE.test(gstin)) {
       try {
-        const tp = await searchGstin(gstin)
+        const tp = await searchGstin(gstin, { organizationId: user.organizationId, userId: user.id })
         portalLegalName = tp?.lgnm || null
         portalTradeName = tp?.tradeNam || tp?.tradenam || null
       } catch (err) {
@@ -103,7 +104,7 @@ export async function POST(req) {
     // duplicate of the legal name (legacy bug where firmName was set to lgnm).
     if (portalLegalName || portalTradeName) {
       if (portalLegalName) {
-        await prisma.gstFilingEntry.updateMany({
+        await db.gstFilingEntry.updateMany({
           where: { gstNo: gstin, OR: [{ clientName: gstin }, { clientName: '' }] },
           data: { clientName: portalLegalName },
         }).catch(() => {})
@@ -111,7 +112,7 @@ export async function POST(req) {
       if (portalTradeName) {
         const orClauses = [{ firmName: null }, { firmName: '' }, { firmName: gstin }]
         if (portalLegalName) orClauses.push({ firmName: portalLegalName })
-        await prisma.gstFilingEntry.updateMany({
+        await db.gstFilingEntry.updateMany({
           where: { gstNo: gstin, OR: orClauses },
           data: { firmName: portalTradeName },
         }).catch(() => {})
@@ -142,7 +143,7 @@ export async function POST(req) {
         // vice-versa) for the same gstNo+month. If a sibling-variant row
         // exists, convert it in place instead of creating a duplicate.
         const lookupTypes = VARIANT_GROUP[e.filingType] || [e.filingType]
-        const existing = await prisma.gstFilingEntry.findFirst({
+        const existing = await db.gstFilingEntry.findFirst({
           where: { gstNo: gstin, filingType: { in: lookupTypes }, month },
         })
 
@@ -183,7 +184,7 @@ export async function POST(req) {
             failed.push({ ...e, reason: 'already up-to-date' })
             continue
           }
-          const row = await prisma.gstFilingEntry.update({
+          const row = await db.gstFilingEntry.update({
             where: { id: existing.id },
             data: patch,
           })
@@ -198,7 +199,7 @@ export async function POST(req) {
           continue
         }
 
-        const row = await prisma.gstFilingEntry.create({
+        const row = await db.gstFilingEntry.create({
           data: {
             filingType: e.filingType,
             clientId,

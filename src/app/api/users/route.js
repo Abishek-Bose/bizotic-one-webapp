@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin as checkIsAdmin } from '@/lib/roles'
 import { validatePhone, normalisePhone } from '@/lib/validation'
+import { assertCanAddUser, PlanLimitError } from '@/lib/plans'
 import bcrypt from 'bcryptjs'
 
 // GET /api/users — List users. Admin sees all; BDM and team leaders can
@@ -14,6 +16,7 @@ export async function GET(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const role = searchParams.get('role')
@@ -34,7 +37,7 @@ export async function GET(req) {
     if (excludeAdmin) where.role = { notIn: ['admin', 'sub-admin'] }
 
     const [users, total] = await Promise.all([
-      prisma.user.findMany({
+      db.user.findMany({
         where,
         select: {
           id: true,
@@ -54,7 +57,7 @@ export async function GET(req) {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.user.count({ where })
+      db.user.count({ where })
     ])
 
     return NextResponse.json({ users, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -73,6 +76,16 @@ export async function POST(req) {
 
     if (!checkIsAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Plan seat limit.
+    try {
+      await assertCanAddUser(user.organizationId)
+    } catch (e) {
+      if (e instanceof PlanLimitError) {
+        return NextResponse.json({ error: e.message, code: e.code, upgrade: true }, { status: 402 })
+      }
+      throw e
     }
 
     const { name, email: rawEmail, password, role, teamId, phone, designation } = await req.json()
@@ -114,21 +127,33 @@ export async function POST(req) {
 
     const hashedPassword = await bcrypt.hash(password, 10)
 
-    // Auto-generate serial employee ID (EMP001, EMP002, ...)
+    // Auto-generate serial employee ID (EMP001, EMP002, ...), per organization.
     const lastUser = await prisma.user.findFirst({
-      where: { employeeId: { not: null } },
+      where: { employeeId: { not: null }, organizationId: user.organizationId },
       orderBy: { employeeId: 'desc' },
       select: { employeeId: true },
     })
     const lastNum = lastUser?.employeeId ? parseInt(lastUser.employeeId.replace('EMP', ''), 10) : 0
     const employeeId = `EMP${String((lastNum || 0) + 1).padStart(3, '0')}`
 
+    // Look up the org's Role record so we can populate roleRefId at create
+    // time. Without this, getUserPermissions() returns [] for the new user
+    // (roleRef is null) and they hit the app with an effectively empty sidebar
+    // and 403 on every gated route. seedRbac() back-fills this when invoked
+    // explicitly, but POST /api/users is the natural place to do it eagerly.
+    const roleRef = await prisma.role.findUnique({
+      where: { organizationId_key: { organizationId: user.organizationId, key: role } },
+      select: { id: true },
+    })
+
     const newUser = await prisma.user.create({
       data: {
+        organizationId: user.organizationId,
         name,
         email,
         password: hashedPassword,
         role,
+        roleRefId: roleRef?.id ?? null,
         phone: normalisedPhone,
         employeeId,
         designation: designation || null,

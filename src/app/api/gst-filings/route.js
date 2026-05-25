@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { logGstActivitySafe } from '@/lib/gstActivity'
 const ALLOWED_TYPES = ['GSTR1', 'GSTR1_QRMP', 'GSTR3B', 'GSTR3B_QRMP', 'GST_COMPOSITION', 'GSTR9', 'GSTR9C', 'TDS_GST']
@@ -11,6 +11,7 @@ export async function GET(req) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     // Read access for any authenticated user; mutations remain admin-only.
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const type = searchParams.get('type')
@@ -18,6 +19,7 @@ export async function GET(req) {
     const status = searchParams.get('status')
     const search = searchParams.get('search')
     const accountingOnly = searchParams.get('accountingOnly') === 'true'
+    const assignedToId = searchParams.get('assignedToId')
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '50', 10)
 
@@ -33,6 +35,7 @@ export async function GET(req) {
     }
     if (status) where.status = status
     if (accountingOnly) where.accountingClientId = { not: null }
+    if (assignedToId) where.assignedToId = assignedToId === 'unassigned' ? null : assignedToId
     if (month) {
       const [yyyy, mm] = month.split('-').map(Number)
       const start = new Date(yyyy, mm - 1, 1)
@@ -49,14 +52,18 @@ export async function GET(req) {
     }
 
     const [filings, total] = await Promise.all([
-      prisma.gstFilingEntry.findMany({
+      db.gstFilingEntry.findMany({
         where,
-        include: { client: { select: { id: true, clientName: true, clientShortCode: true } } },
+        include: {
+          client: { select: { id: true, clientName: true, clientShortCode: true, bdm: { select: { id: true, name: true } } } },
+          accountingClient: { select: { id: true, clientName: true, bdm: { select: { id: true, name: true } } } },
+          assignedTo: { select: { id: true, name: true } },
+        },
         orderBy: [{ dueDate: 'asc' }, { clientName: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.gstFilingEntry.count({ where }),
+      db.gstFilingEntry.count({ where }),
     ])
 
     return NextResponse.json({ filings, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -71,6 +78,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { filingType, clientId, accountingClientId, clientName, firmName, gstNo, mobileNo, month, dueDate, status, filedDate, notes } = body
@@ -89,7 +97,7 @@ export async function POST(req) {
     const [yyyy, mm] = month.split('-').map(Number)
     const monthDate = new Date(yyyy, mm - 1, 1)
 
-    const filing = await prisma.gstFilingEntry.create({
+    const filing = await db.gstFilingEntry.create({
       data: {
         filingType,
         clientId: clientId || null,

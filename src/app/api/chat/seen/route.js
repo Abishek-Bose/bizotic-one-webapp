@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // POST /api/chat/seen — Mark messages as seen
@@ -10,6 +10,7 @@ export async function POST(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { messageIds } = await req.json()
 
@@ -23,9 +24,9 @@ export async function POST(req) {
       userId: user.id,
     }))
 
-    await prisma.$transaction(
+    await db.$transaction(
       data.map(d =>
-        prisma.messageSeen.upsert({
+        db.messageSeen.upsert({
           where: { messageId_userId: { messageId: d.messageId, userId: d.userId } },
           update: {},
           create: d,

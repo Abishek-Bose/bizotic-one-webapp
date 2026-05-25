@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 
 const ADMIN_STATUSES = ['APPROVED', 'REJECTED']
 
@@ -10,9 +10,10 @@ export async function GET(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const request = await prisma.leaveRequest.findUnique({
+    const request = await db.leaveRequest.findUnique({
       where: { id },
       include: {
         user: { select: { id: true, name: true, email: true, role: true, employeeId: true } },
@@ -37,9 +38,10 @@ export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.leaveRequest.findUnique({ where: { id } })
+    const existing = await db.leaveRequest.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Request not found' }, { status: 404 })
 
     const body = await req.json()
@@ -56,7 +58,7 @@ export async function PUT(req, { params }) {
       if (existing.status !== 'PENDING') {
         return NextResponse.json({ error: 'Only pending requests can be cancelled' }, { status: 400 })
       }
-      const request = await prisma.leaveRequest.update({
+      const request = await db.leaveRequest.update({
         where: { id },
         data: { status: 'CANCELLED' },
       })
@@ -71,7 +73,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'This request has already been reviewed' }, { status: 400 })
     }
 
-    const request = await prisma.leaveRequest.update({
+    const request = await db.leaveRequest.update({
       where: { id },
       data: {
         status,
@@ -85,20 +87,13 @@ export async function PUT(req, { params }) {
       },
     })
 
-    // Notify the applicant of the decision. Profile pages aren't role-aware
-    // for leave-requests; admin sends them back to their role's leave page.
-    const applicantRole = request.user.role
-    const applicantLink =
-      applicantRole === 'bdm' ? '/bdm/leave-requests' :
-      applicantRole === 'team_leader' ? '/leader/leave-requests' :
-      applicantRole === 'team_member' ? '/member/leave-requests' :
-      '/admin/leave-requests'
-    createNotification({
-      userId: request.userId,
-      type: status === 'APPROVED' ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED',
-      title: status === 'APPROVED' ? 'Leave Approved' : 'Leave Rejected',
-      message: `Your ${request.leaveType.toLowerCase()} leave request was ${status.toLowerCase()}${reviewNotes?.trim() ? `: ${reviewNotes.trim()}` : ''}`,
-      link: applicantLink,
+    // Notify the applicant of the decision through the unified dispatcher.
+    notify({
+      scope: 'user',
+      recipientId: request.userId,
+      organizationId: user.organizationId,
+      event: 'LEAVE_DECISION',
+      context: { request: { leaveType: request.leaveType, reviewNotes }, decision: status },
     })
 
     return NextResponse.json({ request })
@@ -113,9 +108,10 @@ export async function DELETE(_req, { params }) {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    await prisma.leaveRequest.delete({ where: { id } })
+    await db.leaveRequest.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('DELETE /api/leave-requests/[id] error:', err)

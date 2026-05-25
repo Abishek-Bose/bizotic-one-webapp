@@ -1,8 +1,8 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
-import { createNotification } from '@/lib/notifications'
+import { notify } from '@/lib/notify'
 import { logBillingActivity } from '@/lib/billingActivity'
 import { billingLink } from '@/lib/notificationLinks'
 
@@ -17,6 +17,7 @@ export async function POST(req, { params }) {
     if (!(await userHasPermission(user, 'billing.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const body = await req.json()
@@ -26,7 +27,7 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: 'amount must be a positive number' }, { status: 400 })
     }
 
-    const invoice = await prisma.invoice.findUnique({
+    const invoice = await db.invoice.findUnique({
       where: { id },
       include: {
         payments: true,
@@ -54,7 +55,7 @@ export async function POST(req, { params }) {
     }
 
     // Generate receipt number
-    const paymentCount = await prisma.payment.count()
+    const paymentCount = await db.payment.count()
     const receiptNo = `RCP/${String(paymentCount + 1).padStart(4, '0')}`
 
     // Determine new invoice status
@@ -67,8 +68,8 @@ export async function POST(req, { params }) {
     }
 
     // Create payment and update invoice status in a transaction
-    const [payment] = await prisma.$transaction([
-      prisma.payment.create({
+    const [payment] = await db.$transaction([
+      db.payment.create({
         data: {
           invoiceId: id,
           clientId: invoice.clientId,
@@ -80,7 +81,7 @@ export async function POST(req, { params }) {
           description: description || null,
         },
       }),
-      prisma.invoice.update({
+      db.invoice.update({
         where: { id },
         data: { status: newStatus },
       }),
@@ -89,21 +90,18 @@ export async function POST(req, { params }) {
     await logBillingActivity(
       'PAYMENT_RECORDED',
       `Payment of ₹${amount.toFixed(2)} via ${mode} recorded for invoice ${invoice.invoiceNumber} (${receiptNo})`,
-      user.id
+      user.id,
+      db
     )
 
     // Notify invoice creator (look up role to route to the right billing page)
     if (invoice.createdById !== user.id) {
-      const creator = await prisma.user.findUnique({
-        where: { id: invoice.createdById },
-        select: { role: true },
-      })
-      createNotification({
-        userId: invoice.createdById,
-        type: 'PAYMENT_RECEIVED',
-        title: 'Payment Recorded',
-        message: `₹${amount.toLocaleString()} received for invoice ${invoice.invoiceNumber} (${invoice.client.clientName})`,
-        link: billingLink(creator?.role || 'admin'),
+      notify({
+        scope: 'user',
+        recipientId: invoice.createdById,
+        organizationId: user.organizationId,
+        event: 'PAYMENT_RECEIVED',
+        context: { payment: { amount }, invoice: { invoiceNumber: invoice.invoiceNumber, client: { clientName: invoice.client.clientName } } },
       })
     }
 

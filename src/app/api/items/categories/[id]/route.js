@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // PUT /api/items/categories/[id] — Update category (Admin only)
@@ -13,6 +13,7 @@ export async function PUT(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
     const { name } = await req.json()
@@ -21,14 +22,14 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Category name is required' }, { status: 400 })
     }
 
-    const existing = await prisma.itemCategory.findUnique({ where: { id } })
+    const existing = await db.itemCategory.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Category not found' }, { status: 404 })
     }
 
     // Check uniqueness if name changed
     if (name.trim() !== existing.name) {
-      const duplicate = await prisma.itemCategory.findUnique({
+      const duplicate = await db.itemCategory.findUnique({
         where: { name: name.trim() }
       })
       if (duplicate) {
@@ -36,7 +37,7 @@ export async function PUT(req, { params }) {
       }
     }
 
-    const category = await prisma.itemCategory.update({
+    const category = await db.itemCategory.update({
       where: { id },
       data: { name: name.trim() },
       include: { _count: { select: { items: true } } },
@@ -59,15 +60,16 @@ export async function DELETE(req, { params }) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const existing = await prisma.itemCategory.findUnique({ where: { id } })
+    const existing = await db.itemCategory.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Category not found' }, { status: 404 })
     }
 
-    const itemCount = await prisma.item.count({ where: { categoryId: id } })
+    const itemCount = await db.item.count({ where: { categoryId: id } })
     if (itemCount > 0) {
       return NextResponse.json(
         { error: 'Cannot delete category with existing items. Remove items first.' },
@@ -75,7 +77,7 @@ export async function DELETE(req, { params }) {
       )
     }
 
-    await prisma.itemCategory.delete({ where: { id } })
+    await db.itemCategory.delete({ where: { id } })
 
     return NextResponse.json({ success: true, message: 'Category deleted' })
   } catch {

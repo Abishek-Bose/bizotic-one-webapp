@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { deleteFromS3 } from '@/lib/s3'
@@ -13,10 +13,11 @@ export async function DELETE(req, { params }) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const message = await prisma.chatMessage.findUnique({ where: { id } })
+    const message = await db.chatMessage.findUnique({ where: { id } })
     if (!message) {
       return NextResponse.json({ error: 'Message not found' }, { status: 404 })
     }
@@ -40,7 +41,7 @@ export async function DELETE(req, { params }) {
       try { await deleteFromS3(message.fileKey) } catch { /* ignore */ }
     }
 
-    await prisma.chatMessage.delete({ where: { id } })
+    await db.chatMessage.delete({ where: { id } })
 
     return NextResponse.json({ success: true })
   } catch {

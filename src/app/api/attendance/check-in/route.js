@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 
@@ -27,11 +27,12 @@ export async function POST() {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const today = getTodayIST()
     const nowIST = getNowIST()
 
-    const existing = await prisma.attendance.findUnique({
+    const existing = await db.attendance.findUnique({
       where: { userId_date: { userId: user.id, date: today } },
     })
 
@@ -44,7 +45,7 @@ export async function POST() {
     const isAbsent = nowIST.getHours() >= ABSENT_CUTOFF_HOUR
     const status = isAbsent ? 'ABSENT' : 'PRESENT'
 
-    const attendance = await prisma.attendance.upsert({
+    const attendance = await db.attendance.upsert({
       where: { userId_date: { userId: user.id, date: today } },
       update: { checkIn: new Date(), status, isLate },
       create: { userId: user.id, date: today, checkIn: new Date(), status, isLate },
@@ -60,6 +61,7 @@ export async function POST() {
         link: null,
       })
       notifyAdmins(
+        db,
         'MARKED_ABSENT',
         'Employee Marked Absent',
         `${user.name} checked in after the 3:00 PM cutoff and has been marked ABSENT.`
@@ -69,7 +71,7 @@ export async function POST() {
 
     // If late, check consecutive late streak and send appropriate notification
     if (isLate) {
-      const streak = await getConsecutiveLateCount(user.id, today)
+      const streak = await getConsecutiveLateCount(db, user.id, today)
 
       if (streak > WARNING_DAYS) {
         // Salary deduction notice to the employee
@@ -82,6 +84,7 @@ export async function POST() {
         })
         // Notify all admins
         notifyAdmins(
+          db,
           'LATE_DEDUCTION',
           'Salary Deduction — Late Streak',
           `${user.name} has been late ${streak} consecutive days. Salary deduction applicable.`
@@ -97,6 +100,7 @@ export async function POST() {
         })
         // Notify admins on every late
         notifyAdmins(
+          db,
           'LATE_WARNING',
           'Employee Late Check-in',
           `${user.name} checked in late. Consecutive late days: ${streak}/${WARNING_DAYS} before deduction.`
@@ -112,8 +116,8 @@ export async function POST() {
 }
 
 // Count consecutive late days ending at (and including) today
-async function getConsecutiveLateCount(userId, today) {
-  const records = await prisma.attendance.findMany({
+async function getConsecutiveLateCount(db, userId, today) {
+  const records = await db.attendance.findMany({
     where: { userId, date: { lte: today }, isLate: true },
     orderBy: { date: 'desc' },
     take: 30, // look back up to 30 days
@@ -148,9 +152,9 @@ async function getConsecutiveLateCount(userId, today) {
   return count
 }
 
-async function notifyAdmins(type, title, message) {
+async function notifyAdmins(db, type, title, message) {
   try {
-    const admins = await prisma.user.findMany({
+    const admins = await db.user.findMany({
       where: { role: { in: ['admin', 'sub-admin'] }, isDeleted: false, isActive: true },
       select: { id: true },
     })

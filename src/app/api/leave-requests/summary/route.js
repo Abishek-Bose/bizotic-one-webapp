@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/leave-requests/summary
@@ -9,6 +9,7 @@ export async function GET() {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const db = forOrg(user.organizationId)
 
     const now = new Date()
     const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -22,21 +23,21 @@ export async function GET() {
       win15Approved, win15Pending, win15Rejected, win15Total,
       win30Approved, win30Pending, win30Rejected, win30Total,
     ] = await Promise.all([
-      prisma.leaveRequest.count({ where: { status: 'APPROVED' } }),
-      prisma.leaveRequest.count({ where: { status: 'REJECTED' } }),
-      prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
-      prisma.leaveRequest.count({ where: { status: 'CANCELLED' } }),
-      prisma.leaveRequest.count(),
-      prisma.leaveRequest.count({ where: { createdAt: { gte: startOfThisMonth } } }),
-      prisma.leaveRequest.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfThisMonth } } }),
-      prisma.leaveRequest.count({ where: { status: 'APPROVED', createdAt: { gte: last15 } } }),
-      prisma.leaveRequest.count({ where: { status: 'PENDING', createdAt: { gte: last15 } } }),
-      prisma.leaveRequest.count({ where: { status: 'REJECTED', createdAt: { gte: last15 } } }),
-      prisma.leaveRequest.count({ where: { createdAt: { gte: last15 } } }),
-      prisma.leaveRequest.count({ where: { status: 'APPROVED', createdAt: { gte: last30 } } }),
-      prisma.leaveRequest.count({ where: { status: 'PENDING', createdAt: { gte: last30 } } }),
-      prisma.leaveRequest.count({ where: { status: 'REJECTED', createdAt: { gte: last30 } } }),
-      prisma.leaveRequest.count({ where: { createdAt: { gte: last30 } } }),
+      db.leaveRequest.count({ where: { status: 'APPROVED' } }),
+      db.leaveRequest.count({ where: { status: 'REJECTED' } }),
+      db.leaveRequest.count({ where: { status: 'PENDING' } }),
+      db.leaveRequest.count({ where: { status: 'CANCELLED' } }),
+      db.leaveRequest.count(),
+      db.leaveRequest.count({ where: { createdAt: { gte: startOfThisMonth } } }),
+      db.leaveRequest.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfThisMonth } } }),
+      db.leaveRequest.count({ where: { status: 'APPROVED', createdAt: { gte: last15 } } }),
+      db.leaveRequest.count({ where: { status: 'PENDING', createdAt: { gte: last15 } } }),
+      db.leaveRequest.count({ where: { status: 'REJECTED', createdAt: { gte: last15 } } }),
+      db.leaveRequest.count({ where: { createdAt: { gte: last15 } } }),
+      db.leaveRequest.count({ where: { status: 'APPROVED', createdAt: { gte: last30 } } }),
+      db.leaveRequest.count({ where: { status: 'PENDING', createdAt: { gte: last30 } } }),
+      db.leaveRequest.count({ where: { status: 'REJECTED', createdAt: { gte: last30 } } }),
+      db.leaveRequest.count({ where: { createdAt: { gte: last30 } } }),
     ])
 
     // Approval rate denominator should exclude pending (not-yet-decided) and cancelled.

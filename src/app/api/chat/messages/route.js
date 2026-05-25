@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 
@@ -28,6 +28,7 @@ export async function GET(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const withUserId = searchParams.get('with') || null
@@ -39,14 +40,14 @@ export async function GET(req) {
     const where = { AND: [baseWhere] }
 
     if (afterId) {
-      const afterMsg = await prisma.chatMessage.findUnique({ where: { id: afterId }, select: { createdAt: true } })
+      const afterMsg = await db.chatMessage.findUnique({ where: { id: afterId }, select: { createdAt: true } })
       if (afterMsg) where.AND.push({ createdAt: { gt: afterMsg.createdAt } })
     } else if (beforeId) {
-      const beforeMsg = await prisma.chatMessage.findUnique({ where: { id: beforeId }, select: { createdAt: true } })
+      const beforeMsg = await db.chatMessage.findUnique({ where: { id: beforeId }, select: { createdAt: true } })
       if (beforeMsg) where.AND.push({ createdAt: { lt: beforeMsg.createdAt } })
     }
 
-    const messages = await prisma.chatMessage.findMany({
+    const messages = await db.chatMessage.findMany({
       where,
       include: {
         sender: { select: SENDER_SELECT },
@@ -70,6 +71,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const content = body.content
@@ -86,7 +88,7 @@ export async function POST(req) {
       if (recipientId === user.id) {
         return NextResponse.json({ error: 'Cannot DM yourself' }, { status: 400 })
       }
-      const recipient = await prisma.user.findUnique({
+      const recipient = await db.user.findUnique({
         where: { id: recipientId },
         select: { id: true, isDeleted: true, isActive: true },
       })
@@ -95,7 +97,7 @@ export async function POST(req) {
       }
     }
 
-    const message = await prisma.chatMessage.create({
+    const message = await db.chatMessage.create({
       data: { senderId: user.id, recipientId, content: content.trim() },
       include: {
         sender: { select: SENDER_SELECT },
@@ -123,7 +125,8 @@ function rolePath(role) {
 
 async function notifyOtherUsers(sender, text) {
   try {
-    const users = await prisma.user.findMany({
+    const db = forOrg(sender.organizationId)
+    const users = await db.user.findMany({
       where: { id: { not: sender.id }, isDeleted: false, isActive: true },
       select: { id: true },
     })
@@ -142,7 +145,8 @@ async function notifyOtherUsers(sender, text) {
 
 async function notifyDirectRecipient(sender, recipientId, text) {
   try {
-    const recipient = await prisma.user.findUnique({
+    const db = forOrg(sender.organizationId)
+    const recipient = await db.user.findUnique({
       where: { id: recipientId },
       select: { role: true },
     })

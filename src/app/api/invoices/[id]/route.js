@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { calcInvoiceTotals } from '@/lib/gst'
@@ -16,10 +16,11 @@ export async function GET(req, { params }) {
     if (!(await userHasPermission(user, 'billing.view'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
 
-    const invoice = await prisma.invoice.findUnique({
+    const invoice = await db.invoice.findUnique({
       where: { id },
       include: {
         items: {
@@ -64,9 +65,10 @@ export async function PUT(req, { params }) {
     if (!(await userHasPermission(user, 'billing.edit'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.invoice.findUnique({ where: { id } })
+    const existing = await db.invoice.findUnique({ where: { id } })
 
     if (!existing) {
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
@@ -137,9 +139,9 @@ export async function PUT(req, { params }) {
       data.roundOff = roundOff
 
       // Delete old line items and create new ones in a transaction
-      await prisma.$transaction([
-        prisma.invoiceItem.deleteMany({ where: { invoiceId: id } }),
-        prisma.invoice.update({
+      await db.$transaction([
+        db.invoiceItem.deleteMany({ where: { invoiceId: id } }),
+        db.invoice.update({
           where: { id },
           data: {
             ...data,
@@ -166,11 +168,11 @@ export async function PUT(req, { params }) {
         }),
       ])
     } else if (Object.keys(data).length > 0) {
-      await prisma.invoice.update({ where: { id }, data })
+      await db.invoice.update({ where: { id }, data })
     }
 
     // Return updated invoice
-    const invoice = await prisma.invoice.findUnique({
+    const invoice = await db.invoice.findUnique({
       where: { id },
       include: {
         items: { orderBy: { id: 'asc' } },
@@ -196,9 +198,10 @@ export async function DELETE(req, { params }) {
     if (!(await userHasPermission(user, 'billing.delete'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await prisma.invoice.findUnique({ where: { id } })
+    const existing = await db.invoice.findUnique({ where: { id } })
 
     if (!existing) {
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
@@ -219,21 +222,21 @@ export async function DELETE(req, { params }) {
     // Restore stock movement that was applied at creation
     if (existing.documentType === 'SALE_INVOICE' || existing.documentType === 'CREDIT_NOTE') {
       const sign = existing.documentType === 'CREDIT_NOTE' ? -1 : 1
-      const lineItems = await prisma.invoiceItem.findMany({ where: { invoiceId: id, itemId: { not: null } } })
+      const lineItems = await db.invoiceItem.findMany({ where: { invoiceId: id, itemId: { not: null } } })
       for (const li of lineItems) {
-        await prisma.item.update({
+        await db.item.update({
           where: { id: li.itemId },
           data: { stockQty: { increment: sign * li.qty } },
         })
       }
     }
 
-    await prisma.invoice.update({
+    await db.invoice.update({
       where: { id },
       data: { status: 'CANCELLED' },
     })
 
-    await logBillingActivity('INVOICE_CANCELLED', `Cancelled invoice ${existing.invoiceNumber}`, user.id)
+    await logBillingActivity('INVOICE_CANCELLED', `Cancelled invoice ${existing.invoiceNumber}`, user.id, db)
 
     return NextResponse.json({ success: true, message: 'Invoice cancelled' })
   } catch {

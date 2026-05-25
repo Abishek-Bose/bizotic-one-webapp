@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/accounting-clients — List all accounting clients
@@ -9,6 +9,7 @@ export async function GET(req) {
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search')
@@ -27,17 +28,18 @@ export async function GET(req) {
     }
 
     const [clients, total] = await Promise.all([
-      prisma.accountingClient.findMany({
+      db.accountingClient.findMany({
         where,
         include: {
           gstDetail: true,
+          bdm: { select: { id: true, name: true } },
           _count: { select: { gstFilings: true } },
         },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.accountingClient.count({ where }),
+      db.accountingClient.count({ where }),
     ])
 
     return NextResponse.json({ clients, total, page, limit, totalPages: Math.ceil(total / limit) })
@@ -57,6 +59,7 @@ export async function POST(req) {
     if (!isAdmin(user)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const body = await req.json()
     const { clientName } = body
@@ -66,7 +69,7 @@ export async function POST(req) {
     }
 
     // Auto-generate serial short code: AC0001, AC0002, ...
-    const lastClient = await prisma.accountingClient.findFirst({
+    const lastClient = await db.accountingClient.findFirst({
       where: { clientShortCode: { startsWith: 'AC' } },
       orderBy: { clientShortCode: 'desc' },
       select: { clientShortCode: true },
@@ -79,7 +82,7 @@ export async function POST(req) {
     }
     const clientShortCode = `AC${String(nextNum).padStart(4, '0')}`
 
-    const client = await prisma.accountingClient.create({
+    const client = await db.accountingClient.create({
       data: {
         clientName,
         clientShortCode,
@@ -89,6 +92,7 @@ export async function POST(req) {
         ...(body.email != null && { email: body.email }),
         ...(body.phone != null && { phone: body.phone }),
         ...(body.billingAddress != null && { billingAddress: body.billingAddress }),
+        ...(body.bdmId != null && { bdmId: body.bdmId }),
       },
     })
 

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/expenses/[id] — Get single expense
@@ -10,9 +10,10 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
+    const db = forOrg(user.organizationId)
     const { id } = await params
 
-    const expense = await prisma.expense.findUnique({
+    const expense = await db.expense.findUnique({
       where: { id },
       include: {
         user: { select: { id: true, name: true } },
@@ -42,9 +43,10 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
+    const db = forOrg(user.organizationId)
     const { id } = await params
 
-    const existing = await prisma.expense.findUnique({ where: { id } })
+    const existing = await db.expense.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
     }
@@ -56,7 +58,7 @@ export async function PUT(req, { params }) {
 
     const body = await req.json()
 
-    const expense = await prisma.expense.update({
+    const expense = await db.expense.update({
       where: { id },
       data: {
         ...(body.category !== undefined && { category: body.category }),
@@ -84,9 +86,10 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
+    const db = forOrg(user.organizationId)
     const { id } = await params
 
-    const existing = await prisma.expense.findUnique({ where: { id } })
+    const existing = await db.expense.findUnique({ where: { id } })
     if (!existing) {
       return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
     }
@@ -96,7 +99,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    await prisma.expense.delete({ where: { id } })
+    await db.expense.delete({ where: { id } })
 
     return NextResponse.json({ success: true, message: 'Expense deleted' })
   } catch {

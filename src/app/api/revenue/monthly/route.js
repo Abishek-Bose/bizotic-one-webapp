@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/revenue/monthly — Monthly revenue breakdown for current FY (or for a custom from/to range)
@@ -13,6 +13,7 @@ export async function GET(req) {
     if (!isAdmin(user) && user.role !== 'bdm') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)
     const fromParam = searchParams.get('from')
@@ -45,7 +46,7 @@ export async function GET(req) {
       where.createdById = user.id
     }
 
-    const invoices = await prisma.invoice.findMany({
+    const invoices = await db.invoice.findMany({
       where,
       select: { invoiceDate: true, grandTotal: true, status: true },
     })
@@ -74,7 +75,7 @@ export async function GET(req) {
       legacyWhere.task = { assignedById: user.id }
     }
 
-    const legacyInvoices = await prisma.billing.findMany({
+    const legacyInvoices = await db.billing.findMany({
       where: legacyWhere,
       select: { amount: true, invoiceDate: true, paymentStatus: true },
     })

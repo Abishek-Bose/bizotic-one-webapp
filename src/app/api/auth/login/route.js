@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { signToken } from '@/lib/jwt'
+import { getTrialClaims } from '@/lib/plans'
 import { isAdmin } from '@/lib/roles'
 import { createNotification } from '@/lib/notifications'
 import { checkLocationGate, getClientIp } from '@/lib/location-gate'
@@ -110,20 +111,37 @@ export async function POST(req) {
       }
     } catch { /* ignore attendance errors */ }
 
+    const trialClaims = await getTrialClaims(user.organizationId)
     const token = signToken({
       id: user.id,
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      organizationId: user.organizationId,
+      orgRole: user.orgRole,
+      ...trialClaims,
     })
+
+    // New org owners must finish onboarding before using the app.
+    let onboardingRequired = false
+    if (user.organizationId) {
+      const org = await prisma.organization.findUnique({
+        where: { id: user.organizationId },
+        select: { onboardedAt: true },
+      })
+      onboardingRequired = !org?.onboardedAt
+    }
 
     const response = NextResponse.json({
       success: true,
+      onboardingRequired,
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role
+        role: user.role,
+        organizationId: user.organizationId,
+        orgRole: user.orgRole
       }
     })
 

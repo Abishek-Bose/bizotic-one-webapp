@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // GET /api/sidebar-counts — lightweight pending counts for sidebar badges.
@@ -8,6 +8,7 @@ export async function GET() {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    const db = forOrg(user.organizationId)
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -16,10 +17,10 @@ export async function GET() {
 
     if (isAdmin(user)) {
       const [pendingLeave, pendingWfh, pendingProfile, pendingTasks] = await Promise.all([
-        prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
-        prisma.wfhRequest.count({ where: { status: 'PENDING' } }),
-        prisma.profileRequest.count({ where: { status: 'PENDING' } }),
-        prisma.task.count({ where: { status: 'ASSIGNED' } }),
+        db.leaveRequest.count({ where: { status: 'PENDING' } }),
+        db.wfhRequest.count({ where: { status: 'PENDING' } }),
+        db.profileRequest.count({ where: { status: 'PENDING' } }),
+        db.task.count({ where: { status: 'ASSIGNED' } }),
       ])
       counts.leaveRequests = pendingLeave
       counts.wfhRequests = pendingWfh
@@ -29,7 +30,7 @@ export async function GET() {
       // Non-admin: my open tasks are anything I created OR was assigned, in
       // ASSIGNED/PROCESSING. Mirrors the /api/tasks GET scoping.
       const [myTasks, myPendingLeave] = await Promise.all([
-        prisma.task.count({
+        db.task.count({
           where: {
             status: { in: ['ASSIGNED', 'PROCESSING'] },
             OR: [
@@ -38,7 +39,7 @@ export async function GET() {
             ],
           },
         }),
-        prisma.leaveRequest.count({ where: { userId: user.id, status: 'PENDING' } }),
+        db.leaveRequest.count({ where: { userId: user.id, status: 'PENDING' } }),
       ])
       counts.tasks = myTasks
       counts.leaveRequests = myPendingLeave

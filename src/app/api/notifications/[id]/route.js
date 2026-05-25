@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 
 // PUT /api/notifications/[id] — Mark a notification as read
@@ -10,14 +10,16 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
+    const db = forOrg(user.organizationId)
+
     const { id } = await params
 
-    const notification = await prisma.notification.findUnique({ where: { id } })
+    const notification = await db.notification.findUnique({ where: { id } })
     if (!notification || notification.userId !== user.id) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }
 
-    const updated = await prisma.notification.update({
+    const updated = await db.notification.update({
       where: { id },
       data: { isRead: true },
     })
@@ -36,14 +38,16 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
+    const db = forOrg(user.organizationId)
+
     const { id } = await params
 
-    const notification = await prisma.notification.findUnique({ where: { id } })
+    const notification = await db.notification.findUnique({ where: { id } })
     if (!notification || notification.userId !== user.id) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }
 
-    await prisma.notification.delete({ where: { id } })
+    await db.notification.delete({ where: { id } })
 
     return NextResponse.json({ message: 'Notification deleted' })
   } catch {

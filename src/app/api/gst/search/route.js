@@ -16,7 +16,7 @@ export async function GET(req) {
   }
 
   try {
-    const data = await searchGstin(gstin)
+    const data = await searchGstin(gstin, { organizationId: user.organizationId, userId: user.id })
     if (!data) return NextResponse.json({ error: 'GSTIN not found' }, { status: 404 })
     return NextResponse.json({ gstin, data })
   } catch (err) {

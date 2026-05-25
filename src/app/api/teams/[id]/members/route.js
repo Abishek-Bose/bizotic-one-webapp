@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
+import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 // POST /api/teams/[id]/members — Add members to team (admin only)
@@ -10,6 +10,7 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    const db = forOrg(user.organizationId)
     const { id } = await params
     const { userIds } = await req.json()
 
@@ -18,13 +19,13 @@ export async function POST(req, { params }) {
     }
 
     // Verify team exists
-    const team = await prisma.team.findUnique({ where: { id } })
+    const team = await db.team.findUnique({ where: { id } })
     if (!team) {
       return NextResponse.json({ error: 'Team not found' }, { status: 404 })
     }
 
     // Validate all users exist and have valid roles
-    const users = await prisma.user.findMany({
+    const users = await db.user.findMany({
       where: { id: { in: userIds }, isDeleted: false },
       select: { id: true, name: true, role: true, teamId: true },
     })
@@ -44,7 +45,7 @@ export async function POST(req, { params }) {
     }
 
     // Add members
-    await prisma.user.updateMany({
+    await db.user.updateMany({
       where: { id: { in: userIds } },
       data: { teamId: id },
     })
@@ -63,6 +64,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    const db = forOrg(user.organizationId)
     const { id } = await params
     const { userIds } = await req.json()
 
@@ -70,7 +72,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'userIds array is required' }, { status: 400 })
     }
 
-    const team = await prisma.team.findUnique({ where: { id } })
+    const team = await db.team.findUnique({ where: { id } })
     if (!team) {
       return NextResponse.json({ error: 'Team not found' }, { status: 404 })
     }
@@ -80,7 +82,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: 'Cannot remove the team leader. Change the leader first.' }, { status: 400 })
     }
 
-    await prisma.user.updateMany({
+    await db.user.updateMany({
       where: { id: { in: userIds }, teamId: id },
       data: { teamId: null },
     })
