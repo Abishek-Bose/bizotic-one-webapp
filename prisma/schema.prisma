@@ -273,6 +273,10 @@ model User {
   verificationTokens      EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
   acceptedTermsAt         DateTime?
+  // Monotonic counter embedded in every JWT issued for this user (`tv` claim).
+  // Bumping it invalidates every outstanding token at the next /api/auth/me-style
+  // check, giving us server-side revocation on top of stateless JWTs.
+  tokenVersion            Int       @default(0)
 
   @@unique([organizationId, employeeId])
   @@index([organizationId])

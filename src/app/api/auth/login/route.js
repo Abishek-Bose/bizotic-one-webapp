@@ -153,6 +153,9 @@ export async function POST(req) {
         role: user.role,
         organizationId: user.organizationId,
         orgRole: user.orgRole,
+        // Sprint 3: bake tokenVersion into the JWT so logout / password reset
+        // can invalidate this session by bumping the row.
+        tv: user.tokenVersion,
         ...trialClaims,
       },
       { rememberMe }

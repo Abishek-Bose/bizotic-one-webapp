@@ -39,9 +39,16 @@ export async function PUT(req) {
       if (newPassword.length < 6) {
         return NextResponse.json({ error: 'New password must be at least 6 characters' }, { status: 400 })
       }
+      // Sprint 3: bump tokenVersion so every other session for this account
+      // is invalidated. The current session's cookie is also invalidated, but
+      // we let the user click logout / re-login themselves — issuing a fresh
+      // cookie here would mask the "your other sessions just died" signal.
       await db.user.update({
         where: { id: decoded.id },
-        data: { password: await bcrypt.hash(newPassword, 10) }
+        data: {
+          password: await bcrypt.hash(newPassword, 10),
+          tokenVersion: { increment: 1 },
+        },
       })
 
       // If only changing password (no profile field changes), return early

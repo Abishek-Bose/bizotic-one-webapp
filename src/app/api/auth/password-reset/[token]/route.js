@@ -54,7 +54,12 @@ export async function POST(req, { params }) {
     const hashed = await bcrypt.hash(password, 12)
 
     await prisma.$transaction([
-      prisma.user.update({ where: { id: user.id }, data: { password: hashed } }),
+      // Sprint 3: bump tokenVersion atomically with the password change so
+      // every other device this account is signed into is forced to log out.
+      prisma.user.update({
+        where: { id: user.id },
+        data: { password: hashed, tokenVersion: { increment: 1 } },
+      }),
       prisma.passwordResetToken.update({ where: { id: record.id }, data: { consumedAt: new Date() } }),
       // Burn any other live reset tokens for this user so a second link
       // sent earlier can't still be used after a successful reset.

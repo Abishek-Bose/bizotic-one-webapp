@@ -6,9 +6,12 @@ export async function POST() {
   try {
     const user = await getAuthUser()
     if (user?.id) {
+      // Sprint 3: bump tokenVersion so the cookie we're about to delete (and
+      // any twin cookies on other devices) stops being honoured by
+      // getAuthUser even before its natural JWT expiry.
       await prisma.user.update({
         where: { id: user.id },
-        data: { isOnline: false },
+        data: { isOnline: false, tokenVersion: { increment: 1 } },
       })
 
       await prisma.timeLog.create({
