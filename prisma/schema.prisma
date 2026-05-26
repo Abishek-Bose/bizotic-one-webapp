@@ -283,9 +283,31 @@ model User {
   // Bumping it invalidates every outstanding token at the next /api/auth/me-style
   // check, giving us server-side revocation on top of stateless JWTs.
   tokenVersion            Int       @default(0)
+  // Sprint 3 PR 3: when true, /api/auth/login returns a short-lived MFA
+  // challenge instead of a session cookie and forces the client through
+  // /api/auth/mfa/verify-login before the session is issued.
+  mfaEnabled              Boolean   @default(false)
+  mfaSecret               UserMfaSecret?
 
   @@unique([organizationId, employeeId])
   @@index([organizationId])
+}
+
+// Sprint 3 PR 3: per-user TOTP secret + recovery codes for 2FA. One row per
+// user (1:1 via userId unique). secretEncrypted is the AES-256-GCM-sealed
+// base32 TOTP seed; never store the plaintext. recoveryCodes are bcrypt-
+// hashed single-use 12-char strings; on use, the matching hash is removed.
+// verifiedAt is null between enroll and verify-enroll; non-null once the
+// user has proven they can read codes from their authenticator.
+model UserMfaSecret {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  secretEncrypted String
+  recoveryCodes   String[]
+  verifiedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model PasswordResetToken {

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { CheckCircle2, Eye, EyeOff, Mail } from 'lucide-react'
+import { CheckCircle2, Eye, EyeOff, Mail, ShieldCheck } from 'lucide-react'
 
 const DASHBOARD_MAP = {
   admin: '/admin/dashboard',
@@ -12,6 +12,11 @@ const DASHBOARD_MAP = {
   team_leader: '/leader/dashboard',
   team_member: '/member/dashboard',
   platform_owner: '/platform/customers',
+}
+
+function destinationFor(data) {
+  const dashboard = DASHBOARD_MAP[data.user?.role] || '/login'
+  return data.onboardingRequired ? '/onboarding' : dashboard
 }
 
 export default function LoginForm() {
@@ -29,6 +34,11 @@ export default function LoginForm() {
   const [resending, setResending] = useState(false)
   const [resent, setResent] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Sprint 3 PR 3: if /api/auth/login returns requiresMfa, we stash the
+  // challenge token and switch the form into "enter your 2FA code" mode.
+  const [mfaChallenge, setMfaChallenge] = useState('')
+  const [mfaCode, setMfaCode] = useState('')
+  const [useRecovery, setUseRecovery] = useState(false)
   // Only request browser geolocation on a real user submit, not on first
   // render. Avoids surprising the user with a permission prompt before they
   // intend to log in.
@@ -93,12 +103,48 @@ export default function LoginForm() {
         return
       }
 
-      const dashboard = DASHBOARD_MAP[data.user.role] || '/login'
-      window.location.href = data.onboardingRequired ? '/onboarding' : dashboard
+      if (data.requiresMfa) {
+        setMfaChallenge(data.mfaChallenge)
+        setLoading(false)
+        return
+      }
+
+      window.location.href = destinationFor(data)
     } catch {
       setError('Something went wrong. Please try again.')
       setLoading(false)
     }
+  }
+
+  async function handleMfaSubmit(e) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+
+    try {
+      const res = await fetch('/api/auth/mfa/verify-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mfaChallenge, code: mfaCode, rememberMe }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setError(data.error || 'Code incorrect')
+        setLoading(false)
+        return
+      }
+      window.location.href = destinationFor(data)
+    } catch {
+      setError('Something went wrong. Please try again.')
+      setLoading(false)
+    }
+  }
+
+  function backToCredentials() {
+    setMfaChallenge('')
+    setMfaCode('')
+    setUseRecovery(false)
+    setError('')
   }
 
   async function handleResend() {
@@ -125,6 +171,76 @@ export default function LoginForm() {
   const iconSlotClass =
     'flex items-center justify-center rounded-r-lg border-l border-(--card-border) bg-(--light-300) px-3 text-(--gray-500)'
 
+  // ── MFA challenge view ─────────────────────────────────────────────
+  if (mfaChallenge) {
+    return (
+      <form onSubmit={handleMfaSubmit} className="w-full space-y-4">
+        <div className="flex flex-col items-center gap-2 pb-2 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-primary">
+            <ShieldCheck size={22} />
+          </span>
+          <h3 className="text-lg font-semibold text-foreground">Two-factor authentication</h3>
+          <p className="text-sm text-(--body-color)">
+            {useRecovery
+              ? 'Enter one of your 12-character recovery codes.'
+              : 'Open your authenticator app and enter the 6-digit code.'}
+          </p>
+        </div>
+
+        {error && (
+          <div className="rounded-lg border border-(--danger) bg-(--danger-light) px-4 py-3 text-sm text-(--danger)">
+            {error}
+          </div>
+        )}
+
+        <div>
+          <label htmlFor="mfa-code" className="mb-1.5 block text-sm font-medium text-foreground">
+            {useRecovery ? 'Recovery code' : 'Authentication code'}
+          </label>
+          <input
+            id="mfa-code"
+            type="text"
+            inputMode={useRecovery ? 'text' : 'numeric'}
+            autoComplete="one-time-code"
+            autoFocus
+            required
+            value={mfaCode}
+            onChange={(e) => setMfaCode(e.target.value)}
+            placeholder={useRecovery ? 'XXXX-XXXX-XXXX' : '000000'}
+            maxLength={useRecovery ? 14 : 6}
+            className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-4 py-3 text-center text-lg tracking-widest text-foreground placeholder-(--gray-500) outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.15)]"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading || !mfaCode}
+          className="w-full cursor-pointer rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {loading ? 'Verifying…' : 'Verify and sign in'}
+        </button>
+
+        <div className="flex items-center justify-between text-xs">
+          <button
+            type="button"
+            onClick={() => { setUseRecovery((v) => !v); setMfaCode(''); setError('') }}
+            className="cursor-pointer text-primary hover:underline"
+          >
+            {useRecovery ? 'Back to authenticator code' : 'Use a recovery code instead'}
+          </button>
+          <button
+            type="button"
+            onClick={backToCredentials}
+            className="cursor-pointer text-(--gray-500) hover:underline"
+          >
+            Sign in as a different user
+          </button>
+        </div>
+      </form>
+    )
+  }
+
+  // ── Credentials view ───────────────────────────────────────────────
   return (
     <form onSubmit={handleSubmit} className="w-full space-y-4">
       {logoutSuccess && (

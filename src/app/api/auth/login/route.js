@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import jwt from 'jsonwebtoken'
 import prisma from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { signToken } from '@/lib/jwt'
@@ -7,6 +8,13 @@ import { isAdmin } from '@/lib/roles'
 import { createNotification } from '@/lib/notifications'
 import { checkLocationGate, getClientIp } from '@/lib/location-gate'
 import { checkLoginRateLimit } from '@/lib/rateLimit'
+
+// Short-lived (5min) JWT the client returns to /api/auth/mfa/verify-login
+// alongside the 6-digit code. Carries `purpose: 'mfa'` so it can never be
+// confused with a real session token by getAuthUser.
+function signMfaChallenge(userId) {
+  return jwt.sign({ id: userId, purpose: 'mfa' }, process.env.JWT_SECRET, { expiresIn: '5m' })
+}
 
 // Best-effort audit write — never blocks login on a logging error.
 async function logAttempt(data) {
@@ -102,6 +110,18 @@ export async function POST(req) {
         await logAttempt({ userId: user.id, email, ipAddress: ip, lat, lng, result: 'DENIED_LOCATION', reason: gate.reason })
         return NextResponse.json({ error: gate.reason }, { status: 403 })
       }
+    }
+
+    // Sprint 3 PR 3: if the user has 2FA enabled, don't issue a session yet.
+    // Return a 5-minute MFA challenge token and let the client redeem it at
+    // /api/auth/mfa/verify-login. The challenge can't be promoted to a
+    // session by getAuthUser because it carries purpose: 'mfa'.
+    if (user.mfaEnabled) {
+      await logAttempt({ userId: user.id, email, ipAddress: ip, lat, lng, result: 'ALLOWED', reason: 'awaiting MFA' })
+      return NextResponse.json({
+        requiresMfa: true,
+        mfaChallenge: signMfaChallenge(user.id),
+      })
     }
 
     // Mark user as online and record time log

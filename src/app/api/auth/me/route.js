@@ -18,6 +18,8 @@ export async function GET() {
       select: {
         id: true, name: true, email: true, phone: true, employeeId: true,
         role: true, designation: true, teamId: true, profilePicture: true, isActive: true, createdAt: true,
+        mfaEnabled: true,
+        tokenVersion: true,
       }
     })
 
@@ -44,8 +46,11 @@ export async function GET() {
     // render the pinned banner. The claim is on the JWT — pure pass-through.
     const supportSession = decoded.supportSession || null
 
+    // tokenVersion is internal — strip it from the response body before
+    // sending. Clients only need mfaEnabled / permissions / display fields.
+    const { tokenVersion: _tv, ...userOut } = user
     const response = NextResponse.json({
-      user: { ...user, permissions, supportSession },
+      user: { ...userOut, permissions, supportSession },
       pendingRequest: pendingRequest || null,
     })
 
@@ -69,6 +74,9 @@ export async function GET() {
         role: user.role,
         organizationId: decoded.organizationId,
         orgRole: decoded.orgRole,
+        // Carry the tokenVersion through drift refreshes so server-side
+        // revocation (Sprint 3 PR 1) keeps working after a name/email change.
+        tv: user.tokenVersion,
         ...trialClaims,
         // Preserve an active view-as session across drift-driven refreshes.
         ...(supportSession ? { supportSession } : {}),
