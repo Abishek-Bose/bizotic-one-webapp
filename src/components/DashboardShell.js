@@ -12,6 +12,7 @@ import ThemeCustomizer from './ThemeCustomizer'
 import GlobalSearch from './GlobalSearch'
 import PlanUsageBadge from './PlanUsageBadge'
 import OnboardingChecklist from './OnboardingChecklist'
+import WelcomeTour from './WelcomeTour'
 import ReminderWatcher from './calendar/ReminderWatcher'
 import PrivacyGate from './PrivacyGate'
 import SupportSessionBanner from './SupportSessionBanner'
@@ -54,6 +55,7 @@ function ShellInner({ role: explicitRole, children }) {
       <ThemeCustomizer />
       <GlobalSearch />
       <ReminderWatcher />
+      <WelcomeTour />
     </div>
   )
 }

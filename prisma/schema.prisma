@@ -197,6 +197,12 @@ model Organization {
   gstOverageCount  Int   @default(0)
   // Phase 2: dismiss flag for the first-run onboarding checklist.
   onboardingChecklistDismissedAt DateTime?
+  // Sprint 3 PR 2: dismiss flag for the first-run welcome tour modal.
+  tourDismissedAt DateTime?
+  // Sprint 3 PR 2: timestamp the sample data was seeded for this org so the
+  // UI can surface a "Clear sample data" affordance and the seed endpoint
+  // can avoid re-seeding for an existing org.
+  samplesSeededAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   subscription Subscription?
@@ -370,6 +376,9 @@ model Client {
   whatsappMessages    WhatsAppMessage[]
   documentRequests    DocumentRequest[]
   portalNotifications PortalNotification[]
+  // Sprint 3 PR 2: marks rows created by the onboarding sample-data seed so
+  // the "Clear sample data" action can find and remove them.
+  isSample            Boolean          @default(false)
 
   @@unique([organizationId, clientShortCode])
   @@index([organizationId])
@@ -447,6 +456,8 @@ model Task {
   teamLeader   User       @relation("TeamLeader", fields: [teamLeaderId], references: [id])
   assignedBy   User       @relation("AssignedBy", fields: [assignedById], references: [id])
   client       Client     @relation(fields: [clientId], references: [id])
+  // Sprint 3 PR 2: see Client.isSample comment.
+  isSample     Boolean    @default(false)
 
   @@index([organizationId])
 }
@@ -935,6 +946,8 @@ model Deal {
   owner             User          @relation("DealOwner", fields: [ownerId], references: [id])
   client            Client?       @relation(fields: [clientId], references: [id])
   activities        Activity[]
+  // Sprint 3 PR 2: see Client.isSample comment.
+  isSample          Boolean       @default(false)
 
   @@index([organizationId])
 }
@@ -961,6 +974,8 @@ model Lead {
   assignedTo          User?      @relation("LeadAssignee", fields: [assignedToId], references: [id])
   convertedToClient   Client?    @relation("LeadToClient", fields: [convertedToClientId], references: [id])
   activities          Activity[]
+  // Sprint 3 PR 2: see Client.isSample comment.
+  isSample            Boolean    @default(false)
 
   @@index([organizationId])
 }

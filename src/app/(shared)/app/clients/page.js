@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Pencil, Trash2, Search, Users, Phone, Mail, MapPin, IndianRupee, FileText, ArrowDownUp, CheckSquare, UserCog } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, Users, Phone, Mail, MapPin, IndianRupee, FileText, ArrowDownUp, CheckSquare, UserCog, Sparkles } from 'lucide-react'
 import BulkActionBar from '@/components/BulkActionBar'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
@@ -49,6 +49,12 @@ export default function AdminClientsPage() {
   const [selected, setSelected] = useState(() => new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
   const [bulkConfirmDelete, setBulkConfirmDelete] = useState(false)
+  // Sprint 3 PR 2: surface a "Clear sample data" CTA only when the org
+  // actually has seeded samples. Checked once on page mount and after a
+  // successful clear so the button hides itself.
+  const [hasSamples, setHasSamples] = useState(false)
+  const [clearingSamples, setClearingSamples] = useState(false)
+  const [confirmClearSamples, setConfirmClearSamples] = useState(false)
 
   const toast = useToast()
   const router = useRouter()
@@ -95,6 +101,30 @@ export default function AdminClientsPage() {
   useEffect(() => { fetchClients() }, [search, page])
   useEffect(() => { setPage(1) }, [search])
   useEffect(() => { fetchBdms() }, [])
+  useEffect(() => {
+    fetch('/api/onboarding/sample-data')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) setHasSamples(!!d.hasSamples) })
+      .catch(() => {})
+  }, [])
+
+  async function handleClearSamples() {
+    setClearingSamples(true)
+    try {
+      const res = await fetch('/api/onboarding/sample-data', { method: 'DELETE' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        toast(data.error || 'Could not clear sample data', 'error')
+      } else {
+        toast('Sample data cleared', 'success')
+        setHasSamples(false)
+        fetchClients()
+      }
+    } finally {
+      setClearingSamples(false)
+      setConfirmClearSamples(false)
+    }
+  }
 
   function toggleOne(id) {
     setSelected((prev) => {
@@ -259,6 +289,16 @@ export default function AdminClientsPage() {
         >
           <CheckSquare size={14} /> {bulkMode ? 'Exit bulk select' : 'Bulk select'}
         </button>
+        {hasSamples && (
+          <button
+            type="button"
+            onClick={() => setConfirmClearSamples(true)}
+            className="flex items-center gap-2 rounded-lg border border-(--warning) bg-(--warning-light) px-3 py-1.5 text-sm text-(--warning) transition-colors hover:opacity-90"
+            title="Remove the demo client, deal, task and lead created during onboarding"
+          >
+            <Sparkles size={14} /> Clear sample data
+          </button>
+        )}
         {can('clients.create') && (
           <button
             onClick={handleAddParty}
@@ -268,6 +308,16 @@ export default function AdminClientsPage() {
           </button>
         )}
       </PageHeader>
+
+      <ConfirmDialog
+        open={confirmClearSamples}
+        title="Clear sample data?"
+        message="This removes the Acme Demo client, its sample deal and task, and the Priya Sharma lead. Anything you've created yourself is untouched."
+        confirmLabel="Clear samples"
+        busy={clearingSamples}
+        onConfirm={handleClearSamples}
+        onCancel={() => setConfirmClearSamples(false)}
+      />
 
       {/* Master-Detail Layout */}
       <div className="flex flex-col lg:flex-row gap-4">
