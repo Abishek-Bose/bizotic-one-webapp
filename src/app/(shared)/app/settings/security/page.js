@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { startRegistration } from '@simplewebauthn/browser'
 import PageHeader from '@/components/PageHeader'
 import { useToast } from '@/components/Toast'
-import { ShieldCheck, ShieldOff, Copy, Check } from 'lucide-react'
+import { ShieldCheck, ShieldOff, Copy, Check, Key, Trash2 } from 'lucide-react'
 
 // /app/settings/security — currently exposes only the 2FA toggle. Passkey /
 // session management will land here in follow-up PRs.
@@ -23,6 +24,15 @@ export default function SecuritySettingsPage() {
   const [disablePassword, setDisablePassword] = useState('')
   const [showDisableModal, setShowDisableModal] = useState(false)
 
+  // Passkey management
+  const [passkeys, setPasskeys] = useState([])
+  const [passkeyDeviceName, setPasskeyDeviceName] = useState('')
+  const [showAddPasskey, setShowAddPasskey] = useState(false)
+  const [passkeyBusy, setPasskeyBusy] = useState(false)
+  const browserSupportsPasskey =
+    typeof window !== 'undefined' &&
+    typeof window.PublicKeyCredential !== 'undefined'
+
   async function loadMe() {
     setLoading(true)
     try {
@@ -33,7 +43,67 @@ export default function SecuritySettingsPage() {
       setLoading(false)
     }
   }
-  useEffect(() => { loadMe() }, [])
+  async function loadPasskeys() {
+    try {
+      const res = await fetch('/api/auth/passkey/list')
+      if (!res.ok) return
+      const data = await res.json()
+      setPasskeys(data.credentials || [])
+    } catch {}
+  }
+  useEffect(() => { loadMe(); loadPasskeys() }, [])
+
+  async function addPasskey() {
+    setPasskeyBusy(true)
+    try {
+      const optionsRes = await fetch('/api/auth/passkey/register/options', { method: 'POST' })
+      if (!optionsRes.ok) {
+        toast('Could not start passkey enrollment', 'error')
+        return
+      }
+      const options = await optionsRes.json()
+      let regResponse
+      try {
+        regResponse = await startRegistration({ optionsJSON: options })
+      } catch (e) {
+        // User cancelled / unsupported / authenticator timeout — silently
+        // unwind the UI rather than spamming an error toast for the cancel
+        // case (most common).
+        if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') {
+          toast(e?.message || 'Could not register passkey', 'error')
+        }
+        return
+      }
+      const verifyRes = await fetch('/api/auth/passkey/register/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ response: regResponse, deviceName: passkeyDeviceName.trim() || null }),
+      })
+      const verifyData = await verifyRes.json()
+      if (!verifyRes.ok) {
+        toast(verifyData.error || 'Passkey verification failed', 'error')
+        return
+      }
+      toast('Passkey added', 'success')
+      setShowAddPasskey(false)
+      setPasskeyDeviceName('')
+      loadPasskeys()
+    } finally {
+      setPasskeyBusy(false)
+    }
+  }
+
+  async function removePasskey(id) {
+    try {
+      const res = await fetch(`/api/auth/passkey/${id}`, { method: 'DELETE' })
+      if (!res.ok) {
+        toast('Could not remove passkey', 'error')
+        return
+      }
+      toast('Passkey removed', 'success')
+      loadPasskeys()
+    } catch {}
+  }
 
   async function startEnroll() {
     setEnrollBusy(true)
@@ -173,6 +243,109 @@ export default function SecuritySettingsPage() {
               )
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Passkey card */}
+      <div className="card">
+        <div className="card-body space-y-4">
+          <div className="flex items-start gap-4">
+            <span
+              className={`flex h-12 w-12 items-center justify-center rounded-xl ${
+                passkeys.length > 0 ? 'bg-(--success-light) text-(--success)' : 'bg-(--light-500) text-(--gray-500)'
+              }`}
+            >
+              <Key size={22} />
+            </span>
+            <div className="flex-1">
+              <h3 className="text-base font-semibold text-foreground">Passkeys</h3>
+              <p className="mt-1 text-sm text-(--body-color)">
+                {browserSupportsPasskey
+                  ? 'Sign in with your fingerprint, face, or a security key instead of typing a password. Each passkey is tied to one device.'
+                  : 'This browser doesn\'t support passkeys yet. Try a recent Chrome, Safari, Edge or Firefox.'}
+              </p>
+            </div>
+            {browserSupportsPasskey && !showAddPasskey && (
+              <button
+                type="button"
+                onClick={() => setShowAddPasskey(true)}
+                className="btn btn-primary"
+              >
+                Add a passkey
+              </button>
+            )}
+          </div>
+
+          {showAddPasskey && (
+            <div className="rounded-lg border border-(--card-border) bg-(--light-300) p-4 space-y-3">
+              <div>
+                <label htmlFor="passkey-name" className="mb-1 block text-sm font-medium text-foreground">
+                  Name this device <span className="text-(--gray-500)">(optional)</span>
+                </label>
+                <input
+                  id="passkey-name"
+                  type="text"
+                  maxLength={80}
+                  value={passkeyDeviceName}
+                  onChange={(e) => setPasskeyDeviceName(e.target.value)}
+                  placeholder="e.g. MacBook Pro — Touch ID"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.15)]"
+                />
+              </div>
+              <p className="text-xs text-(--gray-500)">
+                Your browser will prompt you to confirm with your fingerprint, face, security key, or device PIN.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={addPasskey}
+                  disabled={passkeyBusy}
+                  className="btn btn-primary"
+                >
+                  {passkeyBusy ? 'Waiting for device…' : 'Register passkey'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowAddPasskey(false); setPasskeyDeviceName('') }}
+                  disabled={passkeyBusy}
+                  className="btn btn-secondary"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {passkeys.length > 0 && (
+            <div className="overflow-hidden rounded-lg border border-(--card-border)">
+              <ul className="divide-y divide-(--card-border)">
+                {passkeys.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-foreground truncate">
+                        {p.deviceName || 'Unnamed passkey'}
+                      </p>
+                      <p className="text-xs text-(--gray-500)">
+                        Added {new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {p.lastUsedAt
+                          ? ` · last used ${new Date(p.lastUsedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+                          : ' · never used'}
+                        {p.transports?.length ? ` · ${p.transports.join(', ')}` : ''}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removePasskey(p.id)}
+                      className="flex items-center gap-1 text-sm text-(--danger) hover:underline"
+                    >
+                      <Trash2 size={14} />
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
 

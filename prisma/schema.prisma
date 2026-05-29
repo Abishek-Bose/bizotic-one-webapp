@@ -288,6 +288,10 @@ model User {
   // /api/auth/mfa/verify-login before the session is issued.
   mfaEnabled              Boolean   @default(false)
   mfaSecret               UserMfaSecret?
+  // Sprint 3 Passkey PR: zero or more WebAuthn credentials. Presence of any
+  // verified credential lets the user skip the password entirely via
+  // /api/auth/passkey/login/* — passkeys are inherently multi-factor.
+  webauthnCredentials     UserWebauthnCredential[]
 
   @@unique([organizationId, employeeId])
   @@index([organizationId])
@@ -308,6 +312,29 @@ model UserMfaSecret {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Sprint 3 Passkey PR: per-credential WebAuthn record. One row per security
+// key / platform authenticator the user has registered. credentialId is
+// base64url and globally unique by WebAuthn spec. publicKey is COSE-encoded
+// bytes. counter is the authenticator's signature counter (BigInt because
+// some authenticators report large values; we increment and re-store on
+// every verify to detect cloned credentials). transports comes from the
+// browser's hints (usb, ble, nfc, internal, hybrid). deviceName is a
+// user-supplied label so they can tell their keys apart when listing them.
+model UserWebauthnCredential {
+  id           String    @id @default(cuid())
+  userId       String
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      BigInt    @default(0)
+  transports   String[]
+  deviceName   String?
+  lastUsedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model PasswordResetToken {

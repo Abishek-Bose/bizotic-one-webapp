@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { CheckCircle2, Eye, EyeOff, Mail, ShieldCheck } from 'lucide-react'
+import { startAuthentication } from '@simplewebauthn/browser'
+import { CheckCircle2, Eye, EyeOff, Mail, ShieldCheck, Key } from 'lucide-react'
 
 const DASHBOARD_MAP = {
   admin: '/admin/dashboard',
@@ -39,6 +40,11 @@ export default function LoginForm() {
   const [mfaChallenge, setMfaChallenge] = useState('')
   const [mfaCode, setMfaCode] = useState('')
   const [useRecovery, setUseRecovery] = useState(false)
+  // Sprint 3 Passkey PR: only render the passkey button when the browser
+  // actually supports the WebAuthn API. Lives on `window`, so check inside
+  // useEffect to keep it SSR-safe.
+  const [passkeySupported, setPasskeySupported] = useState(false)
+  const [passkeyBusy, setPasskeyBusy] = useState(false)
   // Only request browser geolocation on a real user submit, not on first
   // render. Avoids surprising the user with a permission prompt before they
   // intend to log in.
@@ -54,6 +60,12 @@ export default function LoginForm() {
     const timer = setTimeout(() => router.replace('/login', { scroll: false }), 5000)
     return () => clearTimeout(timer)
   }, [logoutSuccess, verifiedFlash, resetFlash, verifyExpired, router])
+
+  useEffect(() => {
+    setPasskeySupported(
+      typeof window !== 'undefined' && typeof window.PublicKeyCredential !== 'undefined'
+    )
+  }, [])
 
   function tryGetCoords() {
     return new Promise((resolve) => {
@@ -145,6 +157,62 @@ export default function LoginForm() {
     setMfaCode('')
     setUseRecovery(false)
     setError('')
+  }
+
+  async function handlePasskey() {
+    setError('')
+    if (!email) {
+      setError('Enter your email first so we can find your passkey.')
+      return
+    }
+    setPasskeyBusy(true)
+    userInteracted.current = true
+    try {
+      const coords = await tryGetCoords()
+      const optionsRes = await fetch('/api/auth/passkey/login/options', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      if (!optionsRes.ok) {
+        setError('Could not start passkey sign-in.')
+        return
+      }
+      const options = await optionsRes.json()
+
+      let assertion
+      try {
+        assertion = await startAuthentication({ optionsJSON: options })
+      } catch (e) {
+        // NotAllowedError fires on user cancel and on "no matching credential
+        // available" — both look identical from JS, so use a generic message.
+        if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') {
+          setError(e?.message || 'Passkey sign-in was cancelled.')
+        }
+        return
+      }
+
+      const verifyRes = await fetch('/api/auth/passkey/login/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          response: assertion,
+          rememberMe,
+          ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
+        }),
+      })
+      const verifyData = await verifyRes.json()
+      if (!verifyRes.ok) {
+        setError(verifyData.error || 'Passkey sign-in failed.')
+        if (verifyData.code === 'EMAIL_UNVERIFIED') setUnverified(true)
+        return
+      }
+      window.location.href = destinationFor(verifyData)
+    } catch {
+      setError('Something went wrong. Please try again.')
+    } finally {
+      setPasskeyBusy(false)
+    }
   }
 
   async function handleResend() {
@@ -360,6 +428,25 @@ export default function LoginForm() {
       >
         {loading ? 'Signing in...' : 'Sign In'}
       </button>
+
+      {passkeySupported && (
+        <>
+          <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-(--gray-500)">
+            <span className="h-px flex-1 bg-(--card-border)" />
+            <span>or</span>
+            <span className="h-px flex-1 bg-(--card-border)" />
+          </div>
+          <button
+            type="button"
+            onClick={handlePasskey}
+            disabled={passkeyBusy || loading}
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-(--card-border) bg-(--card-bg) px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-(--light-300) disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Key size={16} />
+            {passkeyBusy ? 'Waiting for device…' : 'Sign in with passkey'}
+          </button>
+        </>
+      )}
 
       <p className="text-center text-xs text-(--gray-500)">
         We may ask for your location to mark attendance. You can decline.
