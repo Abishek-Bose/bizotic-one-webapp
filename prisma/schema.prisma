@@ -292,6 +292,10 @@ model User {
   // verified credential lets the user skip the password entirely via
   // /api/auth/passkey/login/* — passkeys are inherently multi-factor.
   webauthnCredentials     UserWebauthnCredential[]
+  // Sprint 4 PR 5: zero or more browser push subscriptions (one per device
+  // the user has enabled push on). Wired into createNotification so any
+  // in-app notification also fires a system push.
+  pushSubscriptions       PushSubscription[]
 
   @@unique([organizationId, employeeId])
   @@index([organizationId])
@@ -333,6 +337,25 @@ model UserWebauthnCredential {
   lastUsedAt   DateTime?
   createdAt    DateTime  @default(now())
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Sprint 4 PR 5: one row per device/browser the user has granted push
+// permission on. `endpoint` is the unique URL the push service issues for
+// this subscription; we store `p256dh` + `auth` to encrypt payloads per
+// RFC 8291. Stale endpoints (returned 410 Gone) are auto-deleted by the
+// /lib/webPush.js helper.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  lastUsedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }

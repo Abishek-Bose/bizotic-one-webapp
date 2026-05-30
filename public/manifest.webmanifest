@@ -2,7 +2,7 @@
   "name": "Bizotic One",
   "short_name": "Bizotic",
   "description": "The unified workspace for CA, CS, CMA and tax firms — GST, invoicing, CRM, tasks and team in one app.",
-  "start_url": "/",
+  "start_url": "/login",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

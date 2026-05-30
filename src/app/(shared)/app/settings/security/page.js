@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { startRegistration } from '@simplewebauthn/browser'
 import PageHeader from '@/components/PageHeader'
 import { useToast } from '@/components/Toast'
-import { ShieldCheck, ShieldOff, Copy, Check, Key, Trash2 } from 'lucide-react'
+import { ShieldCheck, ShieldOff, Copy, Check, Key, Trash2, Bell, BellOff } from 'lucide-react'
 
 // /app/settings/security — currently exposes only the 2FA toggle. Passkey /
 // session management will land here in follow-up PRs.
@@ -33,6 +33,16 @@ export default function SecuritySettingsPage() {
     typeof window !== 'undefined' &&
     typeof window.PublicKeyCredential !== 'undefined'
 
+  // Web push subscription
+  const [pushSubscribed, setPushSubscribed] = useState(false)
+  const [pushBusy, setPushBusy] = useState(false)
+  const [pushPermission, setPushPermission] = useState('default')
+  const browserSupportsPush =
+    typeof window !== 'undefined' &&
+    'serviceWorker' in navigator &&
+    'PushManager' in window &&
+    'Notification' in window
+
   async function loadMe() {
     setLoading(true)
     try {
@@ -51,7 +61,88 @@ export default function SecuritySettingsPage() {
       setPasskeys(data.credentials || [])
     } catch {}
   }
-  useEffect(() => { loadMe(); loadPasskeys() }, [])
+  async function loadPushState() {
+    if (!browserSupportsPush) return
+    try {
+      setPushPermission(Notification.permission)
+      const res = await fetch('/api/push/subscribe')
+      if (!res.ok) return
+      const data = await res.json()
+      setPushSubscribed(!!data.subscribed)
+    } catch {}
+  }
+  useEffect(() => { loadMe(); loadPasskeys(); loadPushState() }, [])
+
+  // Base64URL → Uint8Array — needed because PushManager.subscribe expects
+  // raw bytes for applicationServerKey, not the base64url string the VAPID
+  // generator hands out.
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+    const raw = atob(base64)
+    const out = new Uint8Array(raw.length)
+    for (let i = 0; i < raw.length; ++i) out[i] = raw.charCodeAt(i)
+    return out
+  }
+
+  async function enablePush() {
+    setPushBusy(true)
+    try {
+      const reg = await navigator.serviceWorker.ready
+      const perm = await Notification.requestPermission()
+      setPushPermission(perm)
+      if (perm !== 'granted') {
+        toast('Browser denied notification permission', 'error')
+        return
+      }
+      const vapidPub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+      if (!vapidPub) {
+        toast('Push not configured on this server', 'error')
+        return
+      }
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPub),
+      })
+      const res = await fetch('/api/push/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          endpoint: sub.endpoint,
+          keys: sub.toJSON().keys,
+          userAgent: navigator.userAgent,
+        }),
+      })
+      if (!res.ok) {
+        toast('Could not register push subscription', 'error')
+        return
+      }
+      toast('Browser notifications enabled', 'success')
+      setPushSubscribed(true)
+    } catch (e) {
+      toast(e?.message || 'Could not enable push notifications', 'error')
+    } finally {
+      setPushBusy(false)
+    }
+  }
+
+  async function disablePush() {
+    setPushBusy(true)
+    try {
+      const reg = await navigator.serviceWorker.ready
+      const sub = await reg.pushManager.getSubscription()
+      if (sub) {
+        await fetch(`/api/push/subscribe?endpoint=${encodeURIComponent(sub.endpoint)}`, { method: 'DELETE' })
+        await sub.unsubscribe()
+      }
+      toast('Browser notifications disabled', 'success')
+      setPushSubscribed(false)
+    } catch (e) {
+      toast(e?.message || 'Could not disable', 'error')
+    } finally {
+      setPushBusy(false)
+    }
+  }
 
   async function addPasskey() {
     setPasskeyBusy(true)
@@ -346,6 +437,54 @@ export default function SecuritySettingsPage() {
               </ul>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Browser push card */}
+      <div className="card">
+        <div className="card-body">
+          <div className="flex items-start gap-4">
+            <span
+              className={`flex h-12 w-12 items-center justify-center rounded-xl ${
+                pushSubscribed ? 'bg-(--success-light) text-(--success)' : 'bg-(--light-500) text-(--gray-500)'
+              }`}
+            >
+              {pushSubscribed ? <Bell size={22} /> : <BellOff size={22} />}
+            </span>
+            <div className="flex-1">
+              <h3 className="text-base font-semibold text-foreground">Browser notifications</h3>
+              <p className="mt-1 text-sm text-(--body-color)">
+                {!browserSupportsPush
+                  ? 'This browser doesn\'t support push notifications. Try a recent Chrome, Edge, Firefox or Safari.'
+                  : pushPermission === 'denied'
+                    ? 'Notifications are blocked for this site. Re-enable them in your browser settings to receive push alerts.'
+                    : pushSubscribed
+                      ? 'On. You\'ll get a system notification on this device whenever something needs your attention — even when the tab is closed.'
+                      : 'Get instant alerts about new tasks, overdue invoices, leave decisions and more, even when Bizotic is closed.'}
+              </p>
+            </div>
+            {browserSupportsPush && pushPermission !== 'denied' && (
+              pushSubscribed ? (
+                <button
+                  type="button"
+                  onClick={disablePush}
+                  disabled={pushBusy}
+                  className="btn btn-outline-danger"
+                >
+                  {pushBusy ? 'Working…' : 'Disable'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={enablePush}
+                  disabled={pushBusy}
+                  className="btn btn-primary"
+                >
+                  {pushBusy ? 'Waiting for browser…' : 'Enable notifications'}
+                </button>
+              )
+            )}
+          </div>
         </div>
       </div>
 

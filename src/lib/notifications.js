@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma'
 import { triggerPusher } from '@/lib/pusher'
 import { userNotificationChannel, EVENT_NEW_NOTIFICATION } from '@/lib/pusherChannels'
+import { pushToUser } from '@/lib/webPush'
 
 /**
  * Create a notification for a user
@@ -29,6 +30,17 @@ export async function createNotification({ userId, type, title, message, link })
     await triggerPusher(userNotificationChannel(userId), EVENT_NEW_NOTIFICATION, {
       id: notif.id,
     })
+
+    // Sprint 4 PR 5: fan out to any registered web push subscriptions so
+    // the user gets a system notification even when the tab is closed.
+    // pushToUser is non-throwing and self-prunes dead endpoints — failures
+    // here never affect the in-app row that's already been written.
+    pushToUser(userId, {
+      title: title || 'Bizotic',
+      body: message || '',
+      link: link || '/',
+      type: type || null,
+    }).catch((err) => console.error('Failed to fan push:', err))
   } catch (err) {
     console.error('Failed to create notification:', err)
   }
