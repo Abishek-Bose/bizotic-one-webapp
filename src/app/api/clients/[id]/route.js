@@ -51,7 +51,7 @@ export async function GET(req, { params }) {
             paidAt: true,
           }
         },
-        _count: { select: { tasks: true, invoices: true, newInvoices: true, payments: true } }
+        _count: { select: { tasks: true, invoices: true, newInvoices: true, payments: true, gstNotices: true } }
       }
     })
 

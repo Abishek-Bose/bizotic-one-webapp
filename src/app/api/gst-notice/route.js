@@ -15,12 +15,19 @@ export async function GET(req) {
     const action = searchParams.get('action')
     const year = searchParams.get('year')
     const search = searchParams.get('search')
+    // Sprint 4 PR 2: per-client filter so the client detail panel can render
+    // a "see X notices for this client" link. Accepts both CRM Client id
+    // and AccountingClient id — whichever the entry was linked against.
+    const clientId = searchParams.get('clientId')
+    const accountingClientId = searchParams.get('accountingClientId')
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '50', 10)
 
     const where = {}
     if (action) where.action = action
     if (year) where.year = parseInt(year, 10)
+    if (clientId) where.clientId = clientId
+    if (accountingClientId) where.accountingClientId = accountingClientId
     if (search) {
       where.OR = [
         { clientName: { contains: search, mode: 'insensitive' } },

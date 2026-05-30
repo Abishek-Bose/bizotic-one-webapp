@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Plus, Pencil, Trash2, Search, Users, Phone, Mail, MapPin, IndianRupee, FileText, ArrowDownUp, CheckSquare, UserCog, Sparkles } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, Users, Phone, Mail, MapPin, IndianRupee, FileText, ArrowDownUp, CheckSquare, UserCog, Sparkles, Bell } from 'lucide-react'
 import BulkActionBar from '@/components/BulkActionBar'
 import { SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
@@ -500,7 +501,7 @@ export default function AdminClientsPage() {
               </div>
 
               {/* Summary Cards */}
-              <div className="p-5 border-b border-[var(--card-border)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="p-5 border-b border-[var(--card-border)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div className="rounded-lg bg-[var(--background)] p-3">
                   <p className="text-xs text-[var(--gray-500)]">Revenue</p>
                   <p className="text-sm font-bold text-[var(--foreground)] mt-1">₹{(clientDetail.totalRevenue || 0).toLocaleString()}</p>
@@ -517,6 +518,31 @@ export default function AdminClientsPage() {
                   <p className="text-xs text-[var(--gray-500)]">Credit Limit</p>
                   <p className="text-sm font-bold text-[var(--foreground)] mt-1">₹{(clientDetail.creditLimit || 0).toLocaleString()}</p>
                 </div>
+                {/* Sprint 4 PR 2: GST notice count card. When the client has any
+                    notices the whole card becomes a click-through to the notice
+                    tracker pre-filtered by this client. */}
+                {(() => {
+                  const noticeCount = clientDetail._count?.gstNotices || 0
+                  const cardInner = (
+                    <>
+                      <p className="text-xs text-(--gray-500) flex items-center gap-1">
+                        <Bell size={12} /> GST Notices
+                      </p>
+                      <p className="text-sm font-bold text-foreground mt-1">{noticeCount}</p>
+                    </>
+                  )
+                  if (noticeCount > 0) {
+                    return (
+                      <Link
+                        href={`/app/gst-notice?clientId=${clientDetail.id}`}
+                        className="rounded-lg bg-background p-3 transition-colors hover:bg-primary-light"
+                      >
+                        {cardInner}
+                      </Link>
+                    )
+                  }
+                  return <div className="rounded-lg bg-background p-3">{cardInner}</div>
+                })()}
               </div>
 
               {/* Client portal access + documents (staff) */}

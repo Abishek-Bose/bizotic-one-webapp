@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Plus, Search, Pencil, Trash2, Sparkles } from 'lucide-react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Plus, Search, Pencil, Trash2, Sparkles, X } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import GstNoticeFormModal from './GstNoticeFormModal'
@@ -37,6 +38,15 @@ function formatDate(d) {
 }
 
 export default function GstNoticeTable({ title = 'GST Notice', readOnly = false }) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  // Sprint 4 PR 2: read ?clientId from the URL so the client detail panel's
+  // "GST Notices" card can deep-link into a pre-filtered view. Mirror the
+  // filter into the API request and surface a dismissible pill explaining
+  // what's filtered. Clearing the pill removes the param via router.replace.
+  const clientIdFilter = searchParams.get('clientId') || ''
+  const [filteredClientName, setFilteredClientName] = useState('')
+
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -67,17 +77,35 @@ export default function GstNoticeTable({ title = 'GST Notice', readOnly = false 
       if (search) params.set('search', search)
       if (actionFilter) params.set('action', actionFilter)
       if (yearFilter) params.set('year', yearFilter)
+      if (clientIdFilter) params.set('clientId', clientIdFilter)
       const res = await fetch(`/api/gst-notice?${params}`)
       const data = await res.json()
-      setEntries(data.entries || [])
+      const list = data.entries || []
+      setEntries(list)
       setTotalPages(data.totalPages || 1)
+      // Surface a readable client name in the filter pill. The list rows
+      // already carry { client: { clientName } } for any matching entry.
+      if (clientIdFilter && list.length > 0) {
+        setFilteredClientName(list[0].client?.clientName || list[0].clientName || '')
+      } else if (!clientIdFilter) {
+        setFilteredClientName('')
+      }
     } finally {
       setLoading(false)
     }
-  }, [page, search, actionFilter, yearFilter])
+  }, [page, search, actionFilter, yearFilter, clientIdFilter])
 
   useEffect(() => { fetchEntries() }, [fetchEntries])
-  useEffect(() => { setPage(1) }, [search, actionFilter, yearFilter])
+  useEffect(() => { setPage(1) }, [search, actionFilter, yearFilter, clientIdFilter])
+
+  function clearClientFilter() {
+    // Strip ?clientId from the URL; everything else (search, year, action)
+    // is local state and stays put.
+    const sp = new URLSearchParams(searchParams.toString())
+    sp.delete('clientId')
+    const qs = sp.toString()
+    router.replace(qs ? `?${qs}` : '?', { scroll: false })
+  }
 
   function handleDelete(id) { setConfirmDeleteId(id) }
   async function confirmDeleteNotice() {
@@ -116,6 +144,21 @@ export default function GstNoticeTable({ title = 'GST Notice', readOnly = false 
           </button>
         )}
       </PageHeader>
+
+      {clientIdFilter && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-(--card-border) bg-primary-light px-4 py-2 text-sm">
+          <span className="text-foreground">
+            Showing notices for <strong>{filteredClientName || 'this client'}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={clearClientFilter}
+            className="flex cursor-pointer items-center gap-1 text-(--gray-500) hover:text-foreground"
+          >
+            <X size={14} /> Clear filter
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
