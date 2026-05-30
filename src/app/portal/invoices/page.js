@@ -38,11 +38,12 @@ export default function PortalInvoicesPage() {
   return (
     <>
       <PortalNav />
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
         <h1 className="mb-6 text-2xl font-bold">Your invoices</h1>
         {msg && <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-700">{msg}</p>}
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-140 text-sm">
             <thead><tr className="border-b border-slate-200 text-left text-slate-500">
               <th className="px-4 py-2 font-medium">Invoice #</th><th className="px-4 py-2 font-medium">Date</th>
               <th className="px-4 py-2 font-medium">Amount</th><th className="px-4 py-2 font-medium">Status</th>
@@ -79,6 +80,7 @@ export default function PortalInvoicesPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       </main>
     </>

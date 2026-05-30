@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import PortalNav from '@/components/portal/PortalNav'
+import DropZone from '@/components/portal/DropZone'
 
 const STATUS_BADGE = {
   OPEN: 'bg-amber-100 text-amber-700',
@@ -16,11 +17,8 @@ function fmt(d) {
 export default function PortalRequestsPage() {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
-  const [uploadingId, setUploadingId] = useState('')
-  const [msg, setMsg] = useState('')
-  const fileRefs = useRef({})
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true)
     try {
       const res = await fetch('/api/portal/document-requests')
@@ -29,29 +27,30 @@ export default function PortalRequestsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, [load])
 
-  async function upload(requestId) {
-    const input = fileRefs.current[requestId]
-    const file = input?.files?.[0]
-    if (!file) { setMsg('Choose a file first.'); return }
-    setMsg('')
-    setUploadingId(requestId)
-    try {
+  // The DropZone calls this per file. For a request fulfilment we only attach
+  // the FIRST successful upload to the request (one file fulfils the request);
+  // any additional files dropped on the same zone go up as standalone
+  // documents (same POST sans requestId).
+  const makeUploader = useCallback((requestId) => {
+    let firstAttached = false
+    return async (file) => {
       const fd = new FormData()
-      fd.append('requestId', requestId)
       fd.append('file', file)
+      if (!firstAttached) {
+        fd.append('requestId', requestId)
+        firstAttached = true
+      }
       const res = await fetch('/api/portal/document-requests', { method: 'POST', body: fd })
-      if (res.ok) { await load() }
-      else { const d = await res.json().catch(() => ({})); setMsg(d.error || 'Upload failed.') }
-    } catch {
-      setMsg('Network error.')
-    } finally {
-      setUploadingId('')
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        throw new Error(d.error || 'Upload failed')
+      }
     }
-  }
+  }, [])
 
   const open = requests.filter((r) => r.status === 'OPEN')
   const history = requests.filter((r) => r.status !== 'OPEN')
@@ -59,41 +58,35 @@ export default function PortalRequestsPage() {
   return (
     <>
       <PortalNav />
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
         <h1 className="mb-6 text-2xl font-bold">Document requests</h1>
-        {msg && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600">{msg}</p>}
 
         {loading ? (
           <p className="text-slate-500">Loading…</p>
         ) : (
           <div className="space-y-8">
             <section>
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Pending ({open.length})</h2>
+              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                Pending ({open.length})
+              </h2>
               {open.length === 0 ? (
-                <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-400">Nothing requested right now.</div>
+                <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-400">
+                  Nothing requested right now.
+                </div>
               ) : (
                 <div className="space-y-3">
                   {open.map((r) => (
                     <div key={r.id} className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                      <div className="mb-2">
+                      <div className="mb-3">
                         <p className="font-medium text-slate-900">{r.title}</p>
                         {r.note && <p className="text-sm text-slate-600">{r.note}</p>}
                         {r.dueDate && <p className="mt-1 text-xs text-slate-500">Needed by {fmt(r.dueDate)}</p>}
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <input
-                          type="file"
-                          ref={(el) => { fileRefs.current[r.id] = el }}
-                          className="text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-white"
-                        />
-                        <button
-                          onClick={() => upload(r.id)}
-                          disabled={uploadingId === r.id}
-                          className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-                        >
-                          {uploadingId === r.id ? 'Uploading…' : 'Upload'}
-                        </button>
-                      </div>
+                      <DropZone
+                        uploadFile={makeUploader(r.id)}
+                        onComplete={load}
+                        hint="Drop the file here to fulfil this request"
+                      />
                     </div>
                   ))}
                 </div>
@@ -104,18 +97,20 @@ export default function PortalRequestsPage() {
               <section>
                 <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">History</h2>
                 <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                  <table className="w-full text-sm">
-                    <tbody>
-                      {history.map((r) => (
-                        <tr key={r.id} className="border-b border-slate-100 last:border-0">
-                          <td className="px-4 py-3 font-medium text-slate-800">{r.title}</td>
-                          <td className="px-4 py-3 text-right">
-                            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[r.status]}`}>{r.status}</span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-100 text-sm">
+                      <tbody>
+                        {history.map((r) => (
+                          <tr key={r.id} className="border-b border-slate-100 last:border-0">
+                            <td className="px-4 py-3 font-medium text-slate-800">{r.title}</td>
+                            <td className="px-4 py-3 text-right">
+                              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[r.status]}`}>{r.status}</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </section>
             )}
