@@ -125,7 +125,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Email already exists' }, { status: 409 })
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10)
+    // Sprint 5 hardening: bcrypt cost 12 across all password-write paths.
+    const hashedPassword = await bcrypt.hash(password, 12)
 
     // Auto-generate serial employee ID (EMP001, EMP002, ...), per organization.
     const lastUser = await prisma.user.findFirst({

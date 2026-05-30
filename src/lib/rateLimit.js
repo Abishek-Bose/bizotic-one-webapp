@@ -8,6 +8,14 @@ const PASSWORD_RESET_MAX_REQUESTS = 3
 
 const VERIFY_RESEND_WINDOW_MS = 5 * 60 * 1000
 
+// Sprint 5 hardening — MFA rate limit. Tighter than the login limit
+// because the threat model is "attacker already has the password and is
+// brute-forcing the 6-digit code inside the 5-minute mfaChallenge window."
+// 5 attempts per user per 15-min window is generous for a real user
+// retyping a code and crushing for an attacker burning the 1M space.
+const MFA_WINDOW_MS = 15 * 60 * 1000
+const MFA_MAX_ATTEMPTS = 5
+
 // Count recent failures keyed on the email AND the IP. Tripping either
 // threshold blocks the next attempt for the rest of the window.
 export async function checkLoginRateLimit({ email, ip }) {
@@ -44,6 +52,22 @@ export async function checkPasswordResetRateLimit({ userId }) {
     where: { userId, createdAt: { gte: since } },
   })
   return { blocked: recent >= PASSWORD_RESET_MAX_REQUESTS }
+}
+
+// Counts MFA_FAILED attempts for one user across the rate-limit window.
+// Tripping the threshold blocks /api/auth/mfa/verify-login until the
+// window slides past.
+export async function checkMfaRateLimit({ userId }) {
+  if (!userId) return { blocked: false, attempts: 0, retryAfterSeconds: MFA_WINDOW_MS / 1000 }
+  const since = new Date(Date.now() - MFA_WINDOW_MS)
+  const attempts = await prisma.loginAttempt.count({
+    where: { userId, result: 'MFA_FAILED', createdAt: { gte: since } },
+  })
+  return {
+    blocked: attempts >= MFA_MAX_ATTEMPTS,
+    attempts,
+    retryAfterSeconds: MFA_WINDOW_MS / 1000,
+  }
 }
 
 // Throttle resend-verification-email to 1 send per user per 5min using the

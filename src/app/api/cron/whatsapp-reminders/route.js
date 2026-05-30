@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { sendClientWhatsApp, alreadyMessaged } from '@/lib/clientComms'
 import { DEFAULT_TEMPLATES, fillTemplate } from '@/lib/whatsappTemplates'
+import { isWhatsAppConfigured } from '@/lib/whatsapp'
 
 // GET /api/cron/whatsapp-reminders?key=<JWT_SECRET>
 // Daily key-gated job. For each org with the relevant automation enabled, sends
@@ -18,6 +19,19 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url)
     if (searchParams.get('key') !== process.env.JWT_SECRET) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Sprint 5 hardening: no provider, no work. Pre-Sprint-5 the cron
+    // would still iterate every org, write a 'failed' WhatsAppMessage row
+    // per filing per day, and repeat tomorrow — daily forever. Now we
+    // skip cleanly and surface the reason in the response so Vercel cron
+    // logs explain why nothing happened.
+    if (!isWhatsAppConfigured()) {
+      return NextResponse.json({
+        ok: true,
+        skipped: 'provider_unconfigured',
+        orgs: 0, remindersSent: 0, nudgesSent: 0,
+      })
     }
 
     const now = new Date()

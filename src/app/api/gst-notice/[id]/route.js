@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { forOrg } from '@/lib/tenantPrisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { logGstActivitySafe } from '@/lib/gstActivity'
-const ALLOWED_ACTIONS = ['SUBMITTED', 'REPLY', 'IS_DEPARTMENT', 'NOTICE', 'HEARING', 'DROP', 'OTHER']
+import { ALLOWED_NOTICE_ACTIONS } from '@/lib/gstNoticeActions'
 
 function diffSummary(prev, next, fields) {
   const changes = []
@@ -38,6 +38,7 @@ export async function PUT(req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     const db = forOrg(user.organizationId)
 
     const { id } = await params
@@ -45,7 +46,7 @@ export async function PUT(req, { params }) {
     const existing = await db.gstNoticeEntry.findUnique({ where: { id } })
     if (!existing) return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
 
-    if (body.action && !ALLOWED_ACTIONS.includes(body.action)) {
+    if (body.action && !ALLOWED_NOTICE_ACTIONS.includes(body.action)) {
       return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
     }
 
@@ -94,6 +95,7 @@ export async function DELETE(_req, { params }) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     const db = forOrg(user.organizationId)
 
     const { id } = await params

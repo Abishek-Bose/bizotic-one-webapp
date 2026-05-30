@@ -155,6 +155,10 @@ enum LoginAttemptResult {
   INACTIVE
   UNVERIFIED
   RATE_LIMITED
+  // Sprint 5 hardening: failed 2FA / recovery-code submissions, used by the
+  // MFA rate limiter so an attacker who already has the password can't
+  // brute-force the 6-digit window inside the 5-minute mfaChallenge TTL.
+  MFA_FAILED
 }
 
 enum HolidayType {

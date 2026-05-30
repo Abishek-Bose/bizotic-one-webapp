@@ -106,10 +106,10 @@ export async function PUT(req, { params }) {
       }
     }
 
-    // Hash password if changing
+    // Hash password if changing — bcrypt cost 12 to match all other paths.
     let hashedPassword
     if (body.password) {
-      hashedPassword = await bcrypt.hash(body.password, 10)
+      hashedPassword = await bcrypt.hash(body.password, 12)
     }
 
     const updated = await db.user.update({

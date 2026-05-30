@@ -60,7 +60,11 @@ export async function POST(req) {
       return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 })
     }
 
-    const hashed = await bcrypt.hash(password, 10)
+    // Sprint 5 hardening: bcrypt cost 12 across all password-write paths
+    // (was 10 on signup, 12 on reset, 10 on profile change). Normalized so
+    // a single user's password hashing strength doesn't depend on which
+    // surface they last touched.
+    const hashed = await bcrypt.hash(password, 12)
     const rawToken = crypto.randomBytes(32).toString('hex')
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex')
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000)

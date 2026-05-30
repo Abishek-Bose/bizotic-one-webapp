@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { forOrg } from '@/lib/tenantPrisma'
-import { getAuthUser } from '@/lib/auth'
+import { getAuthUser, isAdmin } from '@/lib/auth'
 import { logGstActivitySafe } from '@/lib/gstActivity'
-const ALLOWED_ACTIONS = ['SUBMITTED', 'REPLY', 'IS_DEPARTMENT', 'NOTICE', 'HEARING', 'DROP', 'OTHER']
+import { ALLOWED_NOTICE_ACTIONS } from '@/lib/gstNoticeActions'
 
 export async function GET(req) {
   try {
@@ -60,6 +60,10 @@ export async function POST(req) {
   try {
     const user = await getAuthUser()
     if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    // Sprint 5 hardening: enforce the admin-only contract the file comment
+    // claimed. Pre-Sprint-5 every authenticated user could create / edit /
+    // delete notices, including BDM and member roles.
+    if (!isAdmin(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     const db = forOrg(user.organizationId)
 
     const body = await req.json()
@@ -71,7 +75,7 @@ export async function POST(req) {
     if (!clientName || !year) {
       return NextResponse.json({ error: 'clientName and year are required' }, { status: 400 })
     }
-    if (action && !ALLOWED_ACTIONS.includes(action)) {
+    if (action && !ALLOWED_NOTICE_ACTIONS.includes(action)) {
       return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
     }
 

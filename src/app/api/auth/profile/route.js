@@ -46,7 +46,8 @@ export async function PUT(req) {
       await db.user.update({
         where: { id: decoded.id },
         data: {
-          password: await bcrypt.hash(newPassword, 10),
+          // Sprint 5 hardening: bumped from 10 → 12 to match signup + reset.
+          password: await bcrypt.hash(newPassword, 12),
           tokenVersion: { increment: 1 },
         },
       })
