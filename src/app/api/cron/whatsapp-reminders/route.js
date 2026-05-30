@@ -58,8 +58,13 @@ export async function GET(req) {
           const body = fillTemplate(templates.gst_deadline || DEFAULT_TEMPLATES.gst_deadline, {
             name: f.client.clientName, form: f.filingType, period: ym(f.month), due: ymd(f.dueDate), firm,
           })
+          // Sprint 4 PR 3: fall back to the filing row's own mobileNo when the
+          // linked client record doesn't carry a phone yet. Common case for
+          // imported / partially-onboarded clients. clientId stays real so the
+          // consent + audit pipeline (clientComms.js) is unchanged.
+          const clientForSend = { ...f.client, phone: f.client.phone || f.mobileNo || '' }
           const res = await sendClientWhatsApp({
-            organizationId: orgId, client: f.client, template: 'gst_deadline', body, periodKey,
+            organizationId: orgId, client: clientForSend, template: 'gst_deadline', body, periodKey,
             emailSubject: 'GST filing deadline reminder',
           })
           if (res.sent) summary.remindersSent++

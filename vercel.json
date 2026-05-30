@@ -22,6 +22,10 @@
     {
       "path": "/api/cron/dsc-expiry-alerts?key=$JWT_SECRET",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/whatsapp-reminders?key=$JWT_SECRET",
+      "schedule": "0 4 * * *"
     }
   ]
 }

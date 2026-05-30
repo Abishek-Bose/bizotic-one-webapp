@@ -1,11 +1,29 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { MessageSquare, Save, Megaphone } from 'lucide-react'
+import { MessageSquare, Save, Megaphone, FileText } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import Pagination from '@/components/Pagination'
 import { useToast } from '@/components/Toast'
 import BroadcastPanel from '@/components/whatsapp/BroadcastPanel'
+
+// Sprint 4 PR 3: surface the existing /api/whatsapp/templates endpoint as
+// an editable tab. Tokens are listed inline so users know which {name},
+// {form}, {amount} etc. each template can substitute.
+const TEMPLATE_FIELDS = [
+  {
+    key: 'gst_deadline',
+    label: 'GST deadline reminder',
+    description: 'Sent to a client a few days before their GST filing dueDate. Triggered by the daily WhatsApp cron when "GST deadline reminders" is on.',
+    tokens: ['{name}', '{form}', '{period}', '{due}', '{firm}'],
+  },
+  {
+    key: 'payment_due',
+    label: 'Invoice payment nudge',
+    description: 'Sent to a client when their invoice is overdue. Re-sent at most once per calendar month while the invoice stays unpaid. Triggered when "Payment / invoice nudges" is on.',
+    tokens: ['{name}', '{invoice}', '{amount}', '{firm}'],
+  },
+]
 
 const STATUS_BADGE = {
   sent: 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300',
@@ -40,11 +58,44 @@ export default function WhatsAppPage() {
   const [messages, setMessages] = useState([])
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  // Templates state — populated on-demand when the Templates tab opens.
+  const [templates, setTemplates] = useState(null)
+  const [templatesSaving, setTemplatesSaving] = useState(false)
   const toast = useToast()
 
   useEffect(() => {
     fetch('/api/whatsapp/settings').then(r => r.json()).then(d => setSetting(d.setting)).catch(() => {})
   }, [])
+
+  const loadTemplates = useCallback(async () => {
+    const res = await fetch('/api/whatsapp/templates')
+    const data = await res.json().catch(() => ({}))
+    setTemplates(data.templates || {})
+  }, [])
+
+  useEffect(() => { if (tab === 'templates' && !templates) loadTemplates() }, [tab, templates, loadTemplates])
+
+  async function saveTemplates() {
+    setTemplatesSaving(true)
+    try {
+      const res = await fetch('/api/whatsapp/templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templates }),
+      })
+      if (res.ok) toast.success('Templates saved')
+      else if (res.status === 403) toast.error('Only an admin can edit templates')
+      else toast.error('Failed to save')
+    } finally {
+      setTemplatesSaving(false)
+    }
+  }
+
+  function resetTemplate(key) {
+    // Surface a UI-side default by clearing the field — the server falls back
+    // to DEFAULT_TEMPLATES when a key is empty / missing.
+    setTemplates((t) => ({ ...(t || {}), [key]: '' }))
+  }
 
   const loadMessages = useCallback(async () => {
     const res = await fetch(`/api/whatsapp/messages?page=${page}&limit=50`)
@@ -75,7 +126,7 @@ export default function WhatsAppPage() {
     <div className="space-y-6">
       <PageHeader breadcrumb={['Home', 'Communications', 'WhatsApp']} title="WhatsApp">
         <div className="flex gap-1 rounded-lg bg-[var(--background)] p-1">
-          {[['settings', 'Settings', MessageSquare], ['broadcast', 'Broadcast', Megaphone], ['audit', 'Audit log', null]].map(([k, label, Icon]) => (
+          {[['settings', 'Settings', MessageSquare], ['templates', 'Templates', FileText], ['broadcast', 'Broadcast', Megaphone], ['audit', 'Audit log', null]].map(([k, label, Icon]) => (
             <button
               key={k}
               onClick={() => setTab(k)}
@@ -125,6 +176,69 @@ export default function WhatsAppPage() {
           <button onClick={saveSettings} disabled={saving} className="btn btn-primary mt-5 flex items-center gap-2">
             <Save size={15} /> {saving ? 'Saving…' : 'Save settings'}
           </button>
+        </div>
+      )}
+
+      {tab === 'templates' && (
+        <div className="card max-w-3xl p-5 space-y-5">
+          <p className="text-sm text-(--gray-500)">
+            Customise the wording for each automated message. Use the tokens listed under
+            each template — they're substituted at send time with the matching client and
+            firm data. Leaving a template blank falls back to the built-in default.
+          </p>
+
+          {!templates ? (
+            <p className="text-sm text-(--gray-500)">Loading…</p>
+          ) : (
+            <>
+              {TEMPLATE_FIELDS.map((f) => (
+                <div key={f.key} className="space-y-2">
+                  <div>
+                    <div className="flex items-baseline justify-between">
+                      <label htmlFor={`tpl-${f.key}`} className="block text-sm font-medium text-foreground">
+                        {f.label}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => resetTemplate(f.key)}
+                        className="text-xs text-(--gray-500) hover:underline"
+                      >
+                        Reset to default
+                      </button>
+                    </div>
+                    <p className="mt-0.5 text-xs text-(--gray-500)">{f.description}</p>
+                  </div>
+                  <textarea
+                    id={`tpl-${f.key}`}
+                    rows={4}
+                    value={templates[f.key] ?? ''}
+                    onChange={(e) => setTemplates((t) => ({ ...(t || {}), [f.key]: e.target.value }))}
+                    placeholder="Leave blank to use the default copy"
+                    className="form-input w-full font-mono text-sm"
+                  />
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    <span className="text-(--gray-500)">Available tokens:</span>
+                    {f.tokens.map((t) => (
+                      <code
+                        key={t}
+                        className="rounded bg-background px-1.5 py-0.5 font-mono text-foreground"
+                      >
+                        {t}
+                      </code>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <button
+                onClick={saveTemplates}
+                disabled={templatesSaving}
+                className="btn btn-primary flex items-center gap-2"
+              >
+                <Save size={15} /> {templatesSaving ? 'Saving…' : 'Save templates'}
+              </button>
+            </>
+          )}
         </div>
       )}
 
