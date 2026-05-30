@@ -20,6 +20,7 @@ import {
   sendProfileRequestEmail,
   sendPortalDocumentShared,
   sendPortalDocumentRequested,
+  sendDscExpiryEmail,
 } from '@/lib/email'
 
 // ─── STAFF EVENTS ──────────────────────────────────────────
@@ -69,6 +70,27 @@ const STAFF = {
         recipientEmail: recipient.email,
         recipientName: recipient.name,
         task: context.task,
+        daysLeft: context.daysLeft,
+      }),
+  },
+  DSC_EXPIRY_ALERT: {
+    label: 'DSC expiring soon / expired',
+    module: 'Tasks',
+    audience: 'staff',
+    defaultChannels: { inApp: true, email: true, whatsapp: false },
+    buildInApp: ({ entry, daysLeft }) => {
+      const client = entry?.client?.clientName || 'a client'
+      const title = daysLeft <= 0 ? 'DSC expired' : `DSC expiring in ${daysLeft}d`
+      const message = daysLeft <= 0
+        ? `${client}'s DSC expired on ${entry?.validity ? new Date(entry.validity).toLocaleDateString('en-GB') : '—'}.`
+        : `${client}'s DSC expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'}.`
+      return { type: 'DSC_EXPIRY', title, message, link: '/app/dsc' }
+    },
+    sendEmail: ({ recipient, context }) =>
+      sendDscExpiryEmail({
+        recipientEmail: recipient.email,
+        recipientName: recipient.name,
+        entries: context.entries || [context.entry],
         daysLeft: context.daysLeft,
       }),
   },

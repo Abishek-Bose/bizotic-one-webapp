@@ -109,6 +109,50 @@ export async function sendStatusChangeEmail({ recipientEmail, recipientName, tas
   await sendMail({ to: recipientEmail, subject, html })
 }
 
+export async function sendDscExpiryEmail({ recipientEmail, recipientName, entries, daysLeft }) {
+  const urgency =
+    daysLeft <= 0 ? 'EXPIRED' :
+    daysLeft === 1 ? 'Expires tomorrow' :
+    `Expires in ${daysLeft} days`
+  const urgencyColor = daysLeft <= 0 ? '#dc2626' : daysLeft <= 7 ? '#ea580c' : '#a16207'
+
+  const rows = (Array.isArray(entries) ? entries : [entries]).map(e => `
+    <tr>
+      <td style="padding: 8px 12px 8px 0; color: #18181b; font-size: 14px; font-weight: 500;">
+        ${escapeHtml(e.clientName || '—')}
+      </td>
+      <td style="padding: 8px 0; color: #52525b; font-size: 13px;">
+        ${escapeHtml(e.dscClass || e.type || '—')}
+      </td>
+      <td style="padding: 8px 0 8px 12px; color: #18181b; font-size: 13px; white-space: nowrap;">
+        ${e.validity ? new Date(e.validity).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+      </td>
+    </tr>
+  `).join('')
+
+  const subject = `${daysLeft <= 0 ? '⚠ DSC EXPIRED' : '⏰ DSC expiring soon'} — ${(Array.isArray(entries) ? entries[0]?.clientName : entries?.clientName) || ''}`
+  const html = emailLayout('DSC expiry reminder', `
+    <p style="color: #52525b; font-size: 14px; margin: 0 0 16px;">
+      Hi ${escapeHtml(recipientName || 'there')}, the following Digital Signature Certificate(s) need attention.
+    </p>
+    <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;">
+      <span style="color: ${urgencyColor}; font-size: 14px; font-weight: 600;">${urgency}</span>
+    </div>
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+      <thead>
+        <tr style="border-bottom: 1px solid #e4e4e7;">
+          <th style="padding: 6px 12px 6px 0; text-align: left; color: #71717a; font-size: 12px; font-weight: 500; text-transform: uppercase;">Client</th>
+          <th style="padding: 6px 0; text-align: left; color: #71717a; font-size: 12px; font-weight: 500; text-transform: uppercase;">Class / Type</th>
+          <th style="padding: 6px 0 6px 12px; text-align: left; color: #71717a; font-size: 12px; font-weight: 500; text-transform: uppercase;">Validity</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    ${actionButton('Open DSC tracker', `${appUrl}/app/dsc`)}
+  `)
+  await sendMail({ to: recipientEmail, subject, html })
+}
+
 export async function sendDeadlineReminderEmail({ recipientEmail, recipientName, task, daysLeft }) {
   const urgency = daysLeft <= 0 ? 'OVERDUE' : daysLeft === 1 ? 'Due Tomorrow' : `Due in ${daysLeft} days`
   const urgencyColor = daysLeft <= 0 ? '#dc2626' : daysLeft <= 2 ? '#ea580c' : '#a16207'

@@ -32,6 +32,63 @@ function formatDate(d) {
   return new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })
 }
 
+// Days from "today, midnight IST" until the validity date. Negative = expired.
+// null when validity isn't set.
+function daysUntil(validity) {
+  if (!validity) return null
+  const now = new Date()
+  const todayIST = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
+  todayIST.setHours(0, 0, 0, 0)
+  const target = new Date(validity)
+  target.setHours(0, 0, 0, 0)
+  return Math.round((target - todayIST) / 86400000)
+}
+
+// Returns null (no badge) for entries that are more than 90 days from expiry,
+// or { label, className } describing the urgency. Used in the table cell.
+function expiryBadge(days) {
+  if (days === null) return null
+  if (days < 0) {
+    return {
+      label: `Expired ${-days}d ago`,
+      className: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300',
+    }
+  }
+  if (days === 0) {
+    return { label: 'Expires today', className: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300' }
+  }
+  if (days <= 7) {
+    return { label: `${days}d left`, className: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300' }
+  }
+  if (days <= 30) {
+    return { label: `${days}d left`, className: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' }
+  }
+  if (days <= 90) {
+    return {
+      label: `${days}d left`,
+      className: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300',
+    }
+  }
+  return null
+}
+
+const EXPIRY_FILTERS = [
+  { value: 'all', label: 'All DSCs' },
+  { value: 'expired', label: 'Expired' },
+  { value: '30', label: 'Expiring in 30 days' },
+  { value: '60', label: 'Expiring in 60 days' },
+  { value: '90', label: 'Expiring in 90 days' },
+]
+
+function matchesExpiryFilter(entry, filter) {
+  if (filter === 'all') return true
+  const d = daysUntil(entry.validity)
+  if (d === null) return filter === 'all'
+  if (filter === 'expired') return d < 0
+  const limit = parseInt(filter, 10)
+  return d >= 0 && d <= limit
+}
+
 // Convert ISO datetime to YYYY-MM-DD for <input type="date"> default value.
 function toDateInputValue(d) {
   if (!d) return ''
@@ -56,6 +113,10 @@ export default function DscManagementClient() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
+  // Sprint 4 DSC PR: client-side expiry filter. The /api/dsc endpoint
+  // doesn't (yet) support a validity range query, so we filter the loaded
+  // page in JS. Fine for the typical few-dozen entries per org.
+  const [expiryFilter, setExpiryFilter] = useState('all')
 
   const fetchEntries = async () => {
     setLoading(true)
@@ -98,9 +159,21 @@ export default function DscManagementClient() {
     }
   }
 
+  const visibleEntries = entries.filter((e) => matchesExpiryFilter(e, expiryFilter))
+
   return (
     <div className="space-y-6">
-      <PageHeader breadcrumb={['Home', 'CRM', 'Tasks']} title="DSC Management" count={entries.length}>
+      <PageHeader breadcrumb={['Home', 'CRM', 'Tasks']} title="DSC Management" count={visibleEntries.length}>
+        <Select
+          aria-label="Filter by expiry"
+          value={expiryFilter}
+          onChange={(e) => setExpiryFilter(e.target.value)}
+          className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
+        >
+          {EXPIRY_FILTERS.map((f) => (
+            <option key={f.value} value={f.value}>{f.label}</option>
+          ))}
+        </Select>
         {canCreate && (
           <button
             type="button"
@@ -117,7 +190,7 @@ export default function DscManagementClient() {
           <div className="flex items-center justify-center py-16 text-[var(--gray-500)]">
             <Loader2 className="animate-spin" size={20} />
           </div>
-        ) : entries.length === 0 ? (
+        ) : visibleEntries.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
             <div
               className="flex size-12 items-center justify-center rounded-full"
@@ -126,16 +199,17 @@ export default function DscManagementClient() {
               <FileSignature size={20} />
             </div>
             <h2 className="text-base font-semibold text-[var(--foreground)]">
-              No DSC records yet
+              {entries.length === 0 ? 'No DSC records yet' : 'No DSCs match this filter'}
             </h2>
             <p className="max-w-md text-sm text-[var(--gray-500)]">
-              Click <span className="font-medium">DSC</span> to add a digital signature
-              certificate for a client.
+              {entries.length === 0
+                ? <>Click <span className="font-medium">DSC</span> to add a digital signature certificate for a client.</>
+                : 'Try a different expiry filter or clear it to see all DSC records.'}
             </p>
           </div>
         ) : (
           <DscTable
-            entries={entries}
+            entries={visibleEntries}
             onEdit={canEdit ? handleEdit : null}
             onDelete={canDelete ? handleDelete : null}
             deletingId={deletingId}
@@ -193,7 +267,22 @@ function DscTable({ entries, onEdit, onDelete, deletingId }) {
               <td className="px-4 py-3 text-[var(--gray-500)]">{e.type || '—'}</td>
               <td className="px-4 py-3 text-[var(--gray-500)]">{e.dscClass || '—'}</td>
               <td className="px-4 py-3 text-[var(--gray-500)]">{formatDate(e.startingDate)}</td>
-              <td className="px-4 py-3 text-[var(--gray-500)]">{formatDate(e.validity)}</td>
+              <td className="px-4 py-3">
+                {(() => {
+                  const days = daysUntil(e.validity)
+                  const badge = expiryBadge(days)
+                  return (
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[var(--gray-500)]">{formatDate(e.validity)}</span>
+                      {badge && (
+                        <span className={`inline-block self-start rounded-full px-2 py-0.5 text-[11px] font-medium ${badge.className}`}>
+                          {badge.label}
+                        </span>
+                      )}
+                    </div>
+                  )
+                })()}
+              </td>
               <td className="px-4 py-3">
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusPillClass(e.status)}`}>
                   {statusLabel(e.status)}
@@ -237,6 +326,10 @@ function DscTable({ entries, onEdit, onDelete, deletingId }) {
 function DscFormSheet({ open, onClose, onSaved, editing }) {
   const toast = useToast()
   const editingId = editing?.id || null
+  // Sprint 4 DSC PR: local useId so the labels inside the sheet have unique
+  // ids without leaking the parent's id. Pre-Sprint-4 this referenced an
+  // undefined `fieldId` and threw at SSR.
+  const fieldId = useId()
 
   const [client, setClient] = useState(null)
   const [clientSearch, setClientSearch] = useState('')

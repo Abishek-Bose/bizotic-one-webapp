@@ -28,7 +28,14 @@ export async function notify({ scope, recipientId, organizationId, event, contex
     console.warn('[notify] unknown event', event)
     return
   }
-  if (def.audience !== scope) {
+  // The catalog uses `audience: 'staff' | 'client'` for the settings-matrix
+  // grouping, while callers pass `scope: 'user' | 'client'` because that's
+  // also what loadRecipient() and the in-app branch downstream key off.
+  // Map the two vocabularies so a staff-audience event called with
+  // scope:'user' isn't silently dropped (pre-Sprint-4 this check rejected
+  // every staff notify call — caught by the DSC PR smoke test).
+  const SCOPE_BY_AUDIENCE = { staff: 'user', client: 'client' }
+  if (SCOPE_BY_AUDIENCE[def.audience] !== scope) {
     console.warn('[notify] event/scope mismatch', { event, scope, audience: def.audience })
     return
   }

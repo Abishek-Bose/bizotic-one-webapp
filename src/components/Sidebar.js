@@ -10,6 +10,7 @@ import {
   Briefcase, UserPlus, CalendarOff, MapPin, Home, Plus, Minus,
   Calculator, Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
   FileSpreadsheet, LifeBuoy, FileCheck, BookOpen, Sparkles, Search, History, Star,
+  FileSignature,
 } from 'lucide-react'
 import { useState, useEffect, useMemo, Suspense } from 'react'
 import { useSidebar } from './SidebarContext'
@@ -177,6 +178,7 @@ export const adminSections = [
         { href: '/admin/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
         { href: '/admin/tasks?category=CA+Other', label: 'Other' },
       ]},
+      { href: '/app/dsc', label: 'DSC', icon: FileSignature, permission: 'dsc.view' },
       { href: '/admin/mca', label: 'MCA', icon: BriefcaseBusiness, children: [
         { href: '/admin/mca', label: 'Overview' },
         { href: '/admin/mca/search', label: 'Search' },
@@ -302,6 +304,7 @@ export const bdmSections = [
         { href: '/bdm/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
         { href: '/bdm/tasks?category=CA+Other', label: 'Other' },
       ]},
+      { href: '/app/dsc', label: 'DSC', icon: FileSignature, permission: 'dsc.view' },
       { href: '/bdm/tasks?category=MCA', label: 'MCA', icon: BriefcaseBusiness },
       { href: '/bdm/tasks?category=Notice', label: 'Notice', icon: Bell },
       { href: '/bdm/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
@@ -403,6 +406,7 @@ export const leaderSections = [
         { href: '/leader/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
         { href: '/leader/tasks?category=CA+Other', label: 'Other' },
       ]},
+      { href: '/app/dsc', label: 'DSC', icon: FileSignature, permission: 'dsc.view' },
       { href: '/leader/tasks?category=MCA', label: 'MCA', icon: BriefcaseBusiness },
       { href: '/leader/tasks?category=Notice', label: 'Notice', icon: Bell },
       { href: '/leader/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
@@ -502,6 +506,7 @@ export const memberSections = [
         { href: '/member/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
         { href: '/member/tasks?category=CA+Other', label: 'Other' },
       ]},
+      { href: '/app/dsc', label: 'DSC', icon: FileSignature, permission: 'dsc.view' },
       { href: '/member/tasks?category=MCA', label: 'MCA', icon: BriefcaseBusiness },
       { href: '/member/tasks?category=Notice', label: 'Notice', icon: Bell },
       { href: '/member/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
