@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { getAuthUser } from '@/lib/auth'
 import { Icon, CheckList, SectionEyebrow, GradientCTA } from '@/components/marketing/ui'
 import { BookDemoButton } from '@/components/marketing/BookDemoModal'
+import { MacbookFrame, PhoneFrame } from '@/components/marketing/DeviceFrames'
 
 const DASHBOARD_MAP = {
   admin: '/admin/dashboard',
@@ -120,8 +121,28 @@ export default async function LandingPage() {
             </div>
 
             <div className="relative lg:pt-10">
+              {/* Ambient glow behind the MacBook to keep the hero feeling
+                  alive — same red/orange palette as the gradient text. */}
               <div className="absolute -inset-4 rounded-[2.5rem] bg-linear-to-tr from-red-500/10 to-orange-500/10 blur-2xl lg:-inset-8" />
-              <DashboardMock />
+              <div className="relative mx-auto max-w-[600px] lg:mx-0">
+                <MacbookFrame
+                  src="/marketing-dashboard.png"
+                  alt="The Bizotic admin dashboard showing the onboarding checklist and KPI tiles"
+                />
+                {/* Floating trust badge — ported over from the old DashboardMock
+                    so we don't lose the "Filing accuracy 99.9%" social proof. */}
+                <div className="absolute -bottom-2 -left-4 z-20 hidden animate-bounce-subtle rounded-2xl border border-slate-100 bg-white/95 p-4 shadow-xl backdrop-blur-md sm:block lg:-bottom-6 lg:-left-6 lg:p-5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-500">
+                      <Icon name="chart" small />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-medium text-slate-400">Filing accuracy</p>
+                      <p className={`${display} text-lg font-bold text-slate-800`}>99.9%</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -167,6 +188,45 @@ export default async function LandingPage() {
                 </Link>
               </div>
             ))}
+          </div>
+
+          {/* Product showcase — real CRM screens framed in MacBook + iPhone
+              mockups. Sits between the pillar cards (what we sell) and the
+              feature grid (the detail) so the user has a concrete picture
+              of the product before reading the feature list. */}
+          <div className="mt-32 lg:mt-40">
+            <div className="mb-16 text-center">
+              <SectionEyebrow>See it in action</SectionEyebrow>
+              <h3 className={`${display} mt-4 text-3xl font-bold tracking-tight lg:text-4xl`}>
+                Designed for desktop. Built for the phone in your pocket.
+              </h3>
+              <p className="mx-auto mt-6 max-w-2xl text-base text-slate-500 lg:text-lg">
+                The same dashboard your team uses to file GST and chase invoices reformats
+                gracefully for a quick check-in from anywhere.
+              </p>
+            </div>
+
+            <div className="relative mx-auto max-w-5xl">
+              {/* Soft red-orange wash behind the showcase to lift it off the
+                  white section background. */}
+              <div className="pointer-events-none absolute -inset-4 -z-10 rounded-[3rem] bg-linear-to-tr from-red-500/5 via-transparent to-orange-500/5 blur-2xl lg:-inset-12" />
+
+              <div className="relative">
+                <MacbookFrame
+                  src="/marketing-dashboard.png"
+                  alt="Bizotic admin dashboard on a laptop"
+                />
+                {/* Phone overlaid on the bottom-left of the laptop. Hidden
+                    on small screens (it would clip), shown md+ where the
+                    laptop is wide enough to host it. */}
+                <div className="absolute -bottom-8 left-2 z-10 hidden w-[22%] max-w-[210px] md:block lg:-bottom-12 lg:left-6">
+                  <PhoneFrame
+                    src="/marketing-mobile-dashboard.png"
+                    alt="Bizotic admin dashboard on a phone"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Feature grid */}
@@ -283,83 +343,7 @@ export default async function LandingPage() {
   )
 }
 
-function DashboardMock() {
-  return (
-    <div className="relative mx-auto max-w-[600px] perspective-1000 lg:mx-0">
-      {/* Floating Glows */}
-      <div className="absolute -left-20 -top-20 -z-10 h-64 w-64 rounded-full bg-red-500/10 blur-3xl animate-pulse" />
-      <div className="absolute -bottom-20 -right-20 -z-10 h-64 w-64 rounded-full bg-orange-500/10 blur-3xl animate-pulse delay-700" />
-      
-      <div className="relative z-10 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_32px_64px_-16px_rgba(0,0,0,0.12)] transition-transform duration-700 hover:rotate-y-[-2deg] hover:rotate-x-[1deg]">
-        <div className="flex items-center gap-1.5 border-b border-slate-100 bg-slate-50/80 px-4 py-3 backdrop-blur-sm">
-          <div className="flex gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-red-400/80" />
-            <span className="h-3 w-3 rounded-full bg-yellow-400/80" />
-            <span className="h-3 w-3 rounded-full bg-green-400/80" />
-          </div>
-          <div className="ml-4 flex-1">
-            <div className="mx-auto max-w-[200px] rounded-md bg-white/50 py-1 text-center text-[10px] text-slate-400 border border-slate-200/50">
-              app.bizotic.one/dashboard
-            </div>
-          </div>
-        </div>
-        
-        <div className="space-y-6 p-6">
-          <div className="grid grid-cols-3 gap-4">
-            {[
-              { k: 'Filings due', v: '12', c: 'text-red-600' },
-              { k: 'Invoices', v: '₹4.2L', c: 'text-orange-600' },
-              { k: 'Open deals', v: '38', c: 'text-red-600' },
-            ].map((c) => (
-              <div key={c.k} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition-all hover:bg-white hover:shadow-md hover:border-red-100">
-                <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">{c.k}</p>
-                <p className={`${display} mt-1 text-xl font-bold ${c.c}`}>{c.v}</p>
-              </div>
-            ))}
-          </div>
-          
-          <div className="rounded-xl border border-slate-100 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-bold text-slate-800">GST filing status</p>
-                <p className="text-[9px] text-slate-400">Quarterly performance</p>
-              </div>
-              <span className="rounded-full bg-red-50 px-2.5 py-1 text-[9px] font-bold text-red-600">
-                +14.2%
-              </span>
-            </div>
-            <div className="flex h-32 items-end gap-3 px-2">
-              {[40, 65, 50, 80, 60, 95, 72].map((h, i) => (
-                <div 
-                  key={i} 
-                  className="group relative flex-1"
-                >
-                  <div 
-                    className="w-full rounded-t-lg bg-linear-to-t from-red-500 via-red-400 to-orange-400 transition-all duration-500 group-hover:from-red-600 group-hover:to-orange-500" 
-                    style={{ height: `${h}%` }} 
-                  />
-                  <div className="absolute -top-6 left-1/2 -translate-x-1/2 rounded bg-slate-800 px-1.5 py-0.5 text-[8px] font-bold text-white opacity-0 transition-opacity group-hover:opacity-100">
-                    {h}%
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      {/* Decorative Badge */}
-      <div className="absolute -bottom-6 -left-6 z-20 animate-bounce-subtle rounded-2xl border border-slate-100 bg-white/90 p-5 shadow-xl backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-500">
-            <Icon name="chart" small />
-          </div>
-          <div>
-            <p className="text-[10px] font-medium text-slate-400">Filing accuracy</p>
-            <p className={`${display} text-lg font-bold text-slate-800`}>99.9%</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
+// DashboardMock (the hand-coded fake JSX dashboard) was replaced by
+// MacbookFrame + the real /marketing-dashboard.png screenshot in the
+// hero. The "Filing accuracy 99.9%" badge it carried lives on as a
+// floating overlay next to the MacBook in the hero JSX above.
