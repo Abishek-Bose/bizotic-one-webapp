@@ -240,7 +240,8 @@ model User {
   roleRefId       String?
   roleRef         Role?            @relation(fields: [roleRefId], references: [id], onDelete: SetNull)
   filesUploaded   File[]
-  notifications   Notification[]
+  notifications   Notification[]   @relation("NotificationRecipient")
+  notificationsTriggered Notification[] @relation("NotificationActor")
   profileRequests ProfileRequest[]
   tasksLed        Task[]           @relation("TeamLeader")
   tasksAssigned   Task[]           @relation("AssignedBy")
@@ -468,15 +469,19 @@ model Notification {
   id        String   @id @default(cuid())
   organizationId String?
   userId    String
+  actorId   String?
   type      String
   title     String
   message   String
   link      String?
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation("NotificationRecipient", fields: [userId], references: [id])
+  actor     User?    @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
+  @@index([userId, createdAt])
+  @@index([actorId])
 }
 
 model Team {

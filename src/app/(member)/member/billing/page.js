@@ -23,7 +23,8 @@ const EXPORT_COLUMNS = [
   { label: 'Party Name', accessor: i => i.client?.clientName || '' },
   { label: 'Type', accessor: i => DOC_TYPE_LABELS[i.documentType] || i.documentType },
   { label: 'Status', accessor: i => i.status },
-  { label: 'Amount', accessor: i => i.grandTotal },
+  { label: 'Total Amount', accessor: i => i.grandTotal },
+  { label: 'Paid Amount', accessor: i => (i.grandTotal || 0) - (i.dueAmount ?? i.grandTotal ?? 0) },
   { label: 'Due Amount', accessor: i => i.dueAmount ?? i.grandTotal },
 ]
 
@@ -133,13 +134,21 @@ export default function MemberBillingPage() {
           },
           { key: 'status', label: 'Status', cell: inv => <StatusBadge status={inv.status} /> },
           {
-            key: 'amount', label: 'Amount', align: 'right',
+            key: 'amount', label: 'Total Amount', align: 'right',
             cell: inv => <span className="font-medium text-[var(--foreground)]">₹{(inv.grandTotal || 0).toLocaleString()}</span>,
+          },
+          {
+            key: 'paidAmount', label: 'Paid Amount', align: 'right',
+            cell: inv => (
+              <span className="font-medium text-green-600 dark:text-green-400">
+                ₹{((inv.grandTotal || 0) - (inv.dueAmount ?? inv.grandTotal ?? 0)).toLocaleString()}
+              </span>
+            ),
           },
           {
             key: 'dueAmount', label: 'Due Amount', align: 'right',
             cell: inv => (
-              <span className={`font-medium ${(inv.dueAmount ?? inv.grandTotal) > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
+              <span className="font-medium text-red-600 dark:text-red-400">
                 ₹{(inv.dueAmount ?? inv.grandTotal ?? 0).toLocaleString()}
               </span>
             ),

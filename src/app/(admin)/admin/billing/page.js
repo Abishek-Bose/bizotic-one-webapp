@@ -6,7 +6,6 @@ import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
-import SaleSubMenu from '@/components/billing/SaleSubMenu'
 import StatusBadge from '@/components/billing/StatusBadge'
 import InvoiceSummaryCard from '@/components/billing/InvoiceSummaryCard'
 import DateInput from '@/components/DateInput'
@@ -29,7 +28,8 @@ const EXPORT_COLUMNS = [
   { label: 'Type', accessor: i => DOC_TYPE_LABELS[i.documentType] || i.documentType },
   { label: 'Payment Mode', accessor: i => i.paymentMode },
   { label: 'Status', accessor: i => i.status },
-  { label: 'Amount', accessor: i => i.grandTotal },
+  { label: 'Total Amount', accessor: i => i.grandTotal },
+  { label: 'Paid Amount', accessor: i => (i.grandTotal || 0) - (i.dueAmount ?? i.grandTotal ?? 0) },
   { label: 'Due Amount', accessor: i => i.dueAmount ?? i.grandTotal },
 ]
 
@@ -103,6 +103,7 @@ export default function AdminBillingPage() {
       paymentMode: inv.paymentMode || '—',
       amount: inv.grandTotal || 0,
       dueAmount: inv.dueAmount ?? inv.grandTotal ?? 0,
+      paidAmount: (inv.grandTotal || 0) - (inv.dueAmount ?? inv.grandTotal ?? 0),
       status: inv.status,
       isNew: true,
     })),
@@ -116,6 +117,7 @@ export default function AdminBillingPage() {
       paymentMode: '—',
       amount: inv.amount || 0,
       dueAmount: inv.paymentStatus === 'PAID' ? 0 : (inv.amount || 0),
+      paidAmount: inv.paymentStatus === 'PAID' ? (inv.amount || 0) : 0,
       status: inv.paymentStatus === 'PAID' ? 'PAID' : 'SENT',
       isNew: false,
     })) : []),
@@ -170,7 +172,6 @@ export default function AdminBillingPage() {
 
       <div className="flex flex-col lg:flex-row gap-4">
         {/* Sale Sub Menu */}
-        <SaleSubMenu basePrefix="/admin" />
 
         {/* Main Content */}
         <div className="flex-1 space-y-4">
@@ -259,13 +260,21 @@ export default function AdminBillingPage() {
                 cell: inv => <StatusBadge status={inv.status} />,
               },
               {
-                key: 'amount', label: 'Amount', align: 'right',
+                key: 'amount', label: 'Total Amount', align: 'right',
                 cell: inv => <span className="font-medium text-[var(--foreground)]">₹{inv.amount.toLocaleString()}</span>,
+              },
+              {
+                key: 'paidAmount', label: 'Paid Amount', align: 'right',
+                cell: inv => (
+                  <span className="font-medium text-green-600 dark:text-green-400">
+                    ₹{(inv.paidAmount || 0).toLocaleString()}
+                  </span>
+                ),
               },
               {
                 key: 'dueAmount', label: 'Due Amount', align: 'right',
                 cell: inv => (
-                  <span className={`font-medium ${inv.dueAmount > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
+                  <span className="font-medium text-red-600 dark:text-red-400">
                     ₹{inv.dueAmount.toLocaleString()}
                   </span>
                 ),

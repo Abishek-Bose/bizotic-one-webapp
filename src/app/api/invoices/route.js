@@ -6,6 +6,7 @@ import { generateInvoiceNumber } from '@/lib/invoiceNumber'
 import { calcInvoiceTotals } from '@/lib/gst'
 import { logBillingActivity } from '@/lib/billingActivity'
 import { notify } from '@/lib/notify'
+import { notifyAdmins } from '@/lib/notifications'
 import { isAdmin } from '@/lib/roles'
 
 // GET /api/invoices — List invoices (new Invoice model)
@@ -253,24 +254,25 @@ export async function POST(req) {
       db
     )
 
-    // Notify admin users about new invoice when a non-admin creates it.
-    // After cross-role billing access lands, leader/member could also create
-    // invoices; admins are still the recipient for visibility.
-    if (!['admin', 'sub-admin'].includes(user.role)) {
-      const admins = await db.user.findMany({
-        where: { role: { in: ['admin', 'sub-admin'] }, isActive: true, isDeleted: false },
-        select: { id: true },
-      })
-      for (const admin of admins) {
-        notify({
-          scope: 'user',
-          recipientId: admin.id,
-          organizationId: user.organizationId,
-          event: 'INVOICE_CREATED',
-          context: { invoice: { id: invoice.id, invoiceNumber, grandTotal, client: { clientName: client.clientName } } },
-        })
-      }
+    // Notify admins. Title and type vary per documentType so the bell reads
+    // as "Created an estimate" / "Created a proforma invoice" etc.
+    const docMeta = {
+      SALE_INVOICE:      { type: 'INVOICE_CREATED',          title: 'Created a sale invoice' },
+      ESTIMATE:          { type: 'ESTIMATE_CREATED',         title: 'Created an estimate' },
+      PROFORMA:          { type: 'PROFORMA_CREATED',         title: 'Created a proforma invoice' },
+      SALE_ORDER:        { type: 'SALE_ORDER_CREATED',       title: 'Created a sale order' },
+      DELIVERY_CHALLAN:  { type: 'DELIVERY_CHALLAN_CREATED', title: 'Created a delivery challan' },
+      CREDIT_NOTE:       { type: 'CREDIT_NOTE_CREATED',      title: 'Created a credit note' },
+      PAYMENT_IN:        { type: 'PAYMENT_IN_CREATED',       title: 'Recorded a payment received' },
     }
+    const meta = docMeta[documentType] || { type: 'INVOICE_CREATED', title: 'Created a billing document' }
+    await notifyAdmins({
+      actorId: user.id,
+      type: meta.type,
+      title: meta.title,
+      message: `${invoiceNumber} for ${client.clientName} — ₹${grandTotal.toFixed(2)}`,
+      link: '/admin/billing',
+    })
 
     return NextResponse.json({ invoice }, { status: 201 })
   } catch {

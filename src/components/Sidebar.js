@@ -10,6 +10,10 @@ import {
   Briefcase, UserPlus, CalendarOff, MapPin, Home, Plus, Minus,
   Calculator, Landmark, BarChart3, Award, BriefcaseBusiness, MoreHorizontal,
   FileSpreadsheet, LifeBuoy, FileCheck, BookOpen, Sparkles, Search, History, Star,
+  FileClock, ArrowDownToLine, ShoppingCart, Truck, RotateCcw,
+  CalendarClock, FilePlus2, FileX, FileBarChart2,
+  ShieldCheck, Eye, Handshake, TrendingUp, FolderKanban, PauseCircle,
+  IndianRupee,
 } from 'lucide-react'
 import { useState, useEffect, useMemo, Suspense } from 'react'
 import { useSidebar } from './SidebarContext'
@@ -77,15 +81,15 @@ export const adminSections = [
     label: 'MAIN MENU',
     links: [
       { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, children: [
-        { href: '/admin/dashboard', label: 'Dashboard' },
-        { href: '/admin/dashboard/sales-overview', label: 'Sales Overview' },
-        { href: '/admin/dashboard/executive', label: 'Executive Dashboard' },
-        { href: '/admin/dashboard/deals', label: 'Deals Dashboard', permission: 'deals.view' },
-        { href: '/admin/dashboard/leads', label: 'Leads Dashboard', permission: 'leads.view' },
-        { href: '/admin/dashboard/project', label: 'Project Dashboard' },
-        { href: '/admin/dashboard/revenue-summary', label: 'Revenue Summary' },
-        { href: '/admin/dashboard/growth', label: 'Growth Dashboard' },
-        { href: '/admin/dashboard/practice-ops', label: 'Practice Ops', permission: 'analytics.view_team' },
+        { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { href: '/admin/dashboard/sales-overview', label: 'Sales Overview', icon: BarChart3 },
+        { href: '/admin/dashboard/executive', label: 'Executive Dashboard', icon: Briefcase },
+        { href: '/admin/dashboard/deals', label: 'Deals Dashboard', icon: Handshake, permission: 'deals.view' },
+        { href: '/admin/dashboard/leads', label: 'Leads Dashboard', icon: UserPlus, permission: 'leads.view' },
+        { href: '/admin/dashboard/project', label: 'Project Dashboard', icon: FolderKanban },
+        { href: '/admin/dashboard/revenue-summary', label: 'Revenue Summary', icon: IndianRupee },
+        { href: '/admin/dashboard/growth', label: 'Growth Dashboard', icon: TrendingUp },
+        { href: '/admin/dashboard/practice-ops', label: 'Practice Ops', icon: BarChart3, permission: 'analytics.view_team' },
       ]},
     ],
   },
@@ -111,85 +115,85 @@ export const adminSections = [
     links: [
       { href: '/app/whatsapp', label: 'WhatsApp', icon: MessageCircle },
       { href: '/app/gst', label: 'GST', icon: Calculator, children: [
-        { href: '/app/gst', label: 'Overview' },
-        { href: '/app/gst-taxpayer', label: 'Search Taxpayer' },
-        { href: '/app/gst-log', label: 'GST Log' },
-        { href: '/app/ai', label: 'AI Assist' },
-        { href: '/admin/tasks?category=GST+Registration', label: 'GST Registration' },
-        { href: '/admin/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling' },
-        { href: '/admin/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)' },
-        { href: '/admin/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling' },
-        { href: '/admin/tasks?category=GSTR3B(QRMP)', label: 'GSTR3B (QRMP)' },
-        { href: '/admin/tasks?category=GST+Composition+Filling', label: 'GST Composition Filling' },
-        { href: '/admin/tasks?category=GST+Suspend', label: 'GST Suspend' },
-        { href: '/admin/tasks?category=GST+Cancel', label: 'GST Cancel' },
-        { href: '/admin/tasks?category=Form+10', label: 'Form 10' },
-        { href: '/admin/tasks?category=GSTR+9', label: 'GSTR 9' },
-        { href: '/admin/tasks?category=GSTR+9C', label: 'GSTR 9C' },
-        { href: '/admin/tasks?category=TDS-GST', label: 'TDS-GST' },
-        { href: '/admin/tasks?category=GST+Notice', label: 'GST Notice' },
+        { href: '/app/gst', label: 'Overview', icon: Eye },
+        { href: '/app/gst-taxpayer', label: 'Search Taxpayer', icon: Search },
+        { href: '/app/gst-log', label: 'GST Log', icon: ScrollText },
+        { href: '/app/ai', label: 'AI Assist', icon: Sparkles },
+        { href: '/admin/tasks?category=GST+Registration', label: 'GST Registration', icon: FilePlus2 },
+        { href: '/admin/tasks?category=GSTR1+Filling', label: 'GSTR1 Filling', icon: FileText },
+        { href: '/admin/tasks?category=GSTR1(QRMP)', label: 'GSTR1 (QRMP)', icon: FileSpreadsheet },
+        { href: '/admin/tasks?category=GSTR3B+Filling', label: 'GSTR3B Filling', icon: FileText },
+        { href: '/admin/tasks?category=GSTR3B(QRMP)', label: 'GSTR3B (QRMP)', icon: FileSpreadsheet },
+        { href: '/admin/tasks?category=GST+Composition+Filling', label: 'GST Composition Filling', icon: FileSpreadsheet },
+        { href: '/admin/tasks?category=GST+Suspend', label: 'GST Suspend', icon: PauseCircle },
+        { href: '/admin/tasks?category=GST+Cancel', label: 'GST Cancel', icon: FileX },
+        { href: '/admin/tasks?category=Form+10', label: 'Form 10', icon: FileText },
+        { href: '/admin/tasks?category=GSTR+9', label: 'GSTR 9', icon: FileBarChart2 },
+        { href: '/admin/tasks?category=GSTR+9C', label: 'GSTR 9C', icon: FileBarChart2 },
+        { href: '/admin/tasks?category=TDS-GST', label: 'TDS-GST', icon: Receipt },
+        { href: '/admin/tasks?category=GST+Notice', label: 'GST Notice', icon: Bell },
       ]},
       { href: '/admin/income-tax', label: 'Income Tax', icon: Landmark, children: [
-        { href: '/admin/income-tax', label: 'Overview' },
-        { href: '/admin/income-tax/search', label: 'Search' },
-        { href: '/admin/income-tax/deadlines', label: 'Form Deadlines' },
-        { href: '/admin/tasks?category=ITR1', label: 'ITR1' },
-        { href: '/admin/tasks?category=ITR2', label: 'ITR2' },
-        { href: '/admin/tasks?category=ITR3', label: 'ITR3' },
-        { href: '/admin/tasks?category=ITR4', label: 'ITR4' },
-        { href: '/admin/tasks?category=ITR5', label: 'ITR5' },
-        { href: '/admin/tasks?category=ITR6', label: 'ITR6' },
-        { href: '/admin/tasks?category=ITR7', label: 'ITR7' },
-        { href: '/admin/tasks?category=TDS+Filling', label: 'TDS Filling' },
-        { href: '/admin/tasks?category=IT+Notice', label: 'Notice' },
-        { href: '/admin/tasks?category=IT+Other', label: 'Other' },
+        { href: '/admin/income-tax', label: 'Overview', icon: Eye },
+        { href: '/admin/income-tax/search', label: 'Search', icon: Search },
+        { href: '/admin/income-tax/deadlines', label: 'Form Deadlines', icon: CalendarClock },
+        { href: '/admin/tasks?category=ITR1', label: 'ITR1', icon: FileText },
+        { href: '/admin/tasks?category=ITR2', label: 'ITR2', icon: FileText },
+        { href: '/admin/tasks?category=ITR3', label: 'ITR3', icon: FileText },
+        { href: '/admin/tasks?category=ITR4', label: 'ITR4', icon: FileText },
+        { href: '/admin/tasks?category=ITR5', label: 'ITR5', icon: FileText },
+        { href: '/admin/tasks?category=ITR6', label: 'ITR6', icon: FileText },
+        { href: '/admin/tasks?category=ITR7', label: 'ITR7', icon: FileText },
+        { href: '/admin/tasks?category=TDS+Filling', label: 'TDS Filling', icon: Receipt },
+        { href: '/admin/tasks?category=IT+Notice', label: 'Notice', icon: Bell },
+        { href: '/admin/tasks?category=IT+Other', label: 'Other', icon: MoreHorizontal },
       ]},
       { href: '/admin/audit', label: 'Audit', icon: FileCheck, children: [
-        { href: '/admin/audit', label: 'Overview' },
-        { href: '/admin/audit/search', label: 'Search' },
-        { href: '/admin/audit/deadlines', label: 'Form Deadlines' },
-        { href: '/admin/tasks?category=Statutory+Audit', label: 'Statutory Audit' },
-        { href: '/admin/tasks?category=Tax+Audit', label: 'Tax Audit' },
-        { href: '/admin/tasks?category=Internal+Audit', label: 'Internal Audit' },
-        { href: '/admin/tasks?category=Stock+Audit', label: 'Stock Audit' },
-        { href: '/admin/tasks?category=GST+Audit', label: 'GST Audit' },
-        { href: '/admin/tasks?category=Concurrent+Audit', label: 'Concurrent Audit' },
-        { href: '/admin/tasks?category=Bank+Audit', label: 'Bank Audit' },
-        { href: '/admin/tasks?category=Audit+Other', label: 'Other' },
+        { href: '/admin/audit', label: 'Overview', icon: Eye },
+        { href: '/admin/audit/search', label: 'Search', icon: Search },
+        { href: '/admin/audit/deadlines', label: 'Form Deadlines', icon: CalendarClock },
+        { href: '/admin/tasks?category=Statutory+Audit', label: 'Statutory Audit', icon: ShieldCheck },
+        { href: '/admin/tasks?category=Tax+Audit', label: 'Tax Audit', icon: ShieldCheck },
+        { href: '/admin/tasks?category=Internal+Audit', label: 'Internal Audit', icon: ShieldCheck },
+        { href: '/admin/tasks?category=Stock+Audit', label: 'Stock Audit', icon: Package },
+        { href: '/admin/tasks?category=GST+Audit', label: 'GST Audit', icon: ShieldCheck },
+        { href: '/admin/tasks?category=Concurrent+Audit', label: 'Concurrent Audit', icon: ShieldCheck },
+        { href: '/admin/tasks?category=Bank+Audit', label: 'Bank Audit', icon: Landmark },
+        { href: '/admin/tasks?category=Audit+Other', label: 'Other', icon: MoreHorizontal },
       ]},
       { href: '/admin/balance-sheet', label: 'Balance Sheet', icon: BarChart3, children: [
-        { href: '/admin/balance-sheet', label: 'Overview' },
-        { href: '/admin/balance-sheet/search', label: 'Search' },
-        { href: '/admin/balance-sheet/deadlines', label: 'Form Deadlines' },
-        { href: '/admin/tasks?category=1+Year+Balance', label: 'Balance Sheet' },
-        { href: '/admin/tasks?category=2+Year+Balance', label: 'Balance Sheet Estimated & Projected' },
-        { href: '/admin/tasks?category=3+Year+Balance', label: 'CMA Report' },
-        { href: '/admin/tasks?category=4+Year+Balance', label: 'Project Report' },
-        { href: '/admin/tasks?category=BS+Other', label: 'Other' },
+        { href: '/admin/balance-sheet', label: 'Overview', icon: Eye },
+        { href: '/admin/balance-sheet/search', label: 'Search', icon: Search },
+        { href: '/admin/balance-sheet/deadlines', label: 'Form Deadlines', icon: CalendarClock },
+        { href: '/admin/tasks?category=1+Year+Balance', label: 'Balance Sheet', icon: BarChart3 },
+        { href: '/admin/tasks?category=2+Year+Balance', label: 'Balance Sheet Estimated & Projected', icon: TrendingUp },
+        { href: '/admin/tasks?category=3+Year+Balance', label: 'CMA Report', icon: FileBarChart2 },
+        { href: '/admin/tasks?category=4+Year+Balance', label: 'Project Report', icon: FileBarChart2 },
+        { href: '/admin/tasks?category=BS+Other', label: 'Other', icon: MoreHorizontal },
       ]},
       { href: '/admin/ca-certificate', label: 'CA Certificate', icon: Award, children: [
-        { href: '/admin/ca-certificate', label: 'Overview' },
-        { href: '/admin/ca-certificate/search', label: 'Search' },
-        { href: '/admin/ca-certificate/deadlines', label: 'Form Deadlines' },
-        { href: '/admin/tasks?category=NetWorth', label: 'NetWorth' },
-        { href: '/admin/tasks?category=UDIN', label: 'UDIN' },
-        { href: '/admin/tasks?category=Liquidity+Certificate', label: 'Liquidity Certificate' },
-        { href: '/admin/tasks?category=Valuation+Certificate', label: 'Valuation Certificate' },
-        { href: '/admin/tasks?category=CA+Other', label: 'Other' },
+        { href: '/admin/ca-certificate', label: 'Overview', icon: Eye },
+        { href: '/admin/ca-certificate/search', label: 'Search', icon: Search },
+        { href: '/admin/ca-certificate/deadlines', label: 'Form Deadlines', icon: CalendarClock },
+        { href: '/admin/tasks?category=NetWorth', label: 'NetWorth', icon: Wallet },
+        { href: '/admin/tasks?category=UDIN', label: 'UDIN', icon: FileCheck },
+        { href: '/admin/tasks?category=Liquidity+Certificate', label: 'Liquidity Certificate', icon: Wallet },
+        { href: '/admin/tasks?category=Valuation+Certificate', label: 'Valuation Certificate', icon: Award },
+        { href: '/admin/tasks?category=CA+Other', label: 'Other', icon: MoreHorizontal },
       ]},
       { href: '/admin/mca', label: 'MCA', icon: BriefcaseBusiness, children: [
-        { href: '/admin/mca', label: 'Overview' },
-        { href: '/admin/mca/search', label: 'Search' },
-        { href: '/admin/mca/deadlines', label: 'Form Deadlines' },
-        { href: '/admin/mca-log', label: 'MCA Log' },
-        { href: '/admin/tasks?category=Company+Incorporation+Forms', label: 'Company Incorporation Forms' },
-        { href: '/admin/tasks?category=Director+%26+KYC+Forms', label: 'Director & KYC Forms' },
-        { href: '/admin/tasks?category=Annual+Filing+Forms', label: 'Annual Filing Forms' },
-        { href: '/admin/tasks?category=Charge+%26+Loan+Related', label: 'Charge & Loan Related' },
-        { href: '/admin/tasks?category=Share+%26+Capital+Related', label: 'Share & Capital Related' },
-        { href: '/admin/tasks?category=LLP+Forms', label: 'LLP Forms' },
-        { href: '/admin/tasks?category=Closure+%2F+Strike+Off', label: 'Closure / Strike Off' },
-        { href: '/admin/tasks?category=Event+Based+Forms', label: 'Event Based Forms' },
+        { href: '/admin/mca', label: 'Overview', icon: Eye },
+        { href: '/admin/mca/search', label: 'Search', icon: Search },
+        { href: '/admin/mca/deadlines', label: 'Form Deadlines', icon: CalendarClock },
+        { href: '/admin/mca-log', label: 'MCA Log', icon: ScrollText },
+        { href: '/admin/tasks?category=Company+Incorporation+Forms', label: 'Company Incorporation Forms', icon: FilePlus2 },
+        { href: '/admin/tasks?category=Director+%26+KYC+Forms', label: 'Director & KYC Forms', icon: Users },
+        { href: '/admin/tasks?category=Annual+Filing+Forms', label: 'Annual Filing Forms', icon: FileText },
+        { href: '/admin/tasks?category=Charge+%26+Loan+Related', label: 'Charge & Loan Related', icon: FileText },
+        { href: '/admin/tasks?category=Share+%26+Capital+Related', label: 'Share & Capital Related', icon: FileText },
+        { href: '/admin/tasks?category=LLP+Forms', label: 'LLP Forms', icon: FileText },
+        { href: '/admin/tasks?category=Closure+%2F+Strike+Off', label: 'Closure / Strike Off', icon: FileX },
+        { href: '/admin/tasks?category=Event+Based+Forms', label: 'Event Based Forms', icon: CalendarClock },
       ]},
       { href: '/admin/tasks?category=Notice', label: 'Notice', icon: Bell },
       { href: '/admin/tasks?category=Other', label: 'Other', icon: MoreHorizontal },
@@ -198,7 +202,15 @@ export const adminSections = [
   {
     label: 'FINANCE',
     links: [
-      { href: '/admin/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' },
+      { href: '/admin/billing', label: 'Billing', icon: Receipt, permission: 'billing.view', children: [
+        { href: '/admin/billing', label: 'Sale Invoices', icon: FileText },
+        { href: '/admin/billing/estimates', label: 'Estimate/Quotation', icon: FileCheck },
+        { href: '/admin/billing/proforma', label: 'Proforma Invoice', icon: FileClock },
+        { href: '/admin/billing/payment-in', label: 'Payment-In', icon: ArrowDownToLine },
+        { href: '/admin/billing/sale-order', label: 'Sale Order', icon: ShoppingCart },
+        { href: '/admin/billing/delivery-challan', label: 'Delivery Challan', icon: Truck },
+        { href: '/admin/billing/credit-note', label: 'Sale Return/Credit Note', icon: RotateCcw },
+      ]},
       { href: '/admin/net-price-quotes', label: 'Net Price Quote', icon: FileSpreadsheet, permission: 'netPriceQuotes.view' },
       { href: '/admin/items', label: 'Items', icon: Package },
       { href: '/admin/expenses', label: 'Expenses', icon: Wallet },
@@ -310,7 +322,15 @@ export const bdmSections = [
   {
     label: 'FINANCE',
     links: [
-      { href: '/bdm/billing', label: 'Billing', icon: Receipt, permission: 'billing.view' },
+      { href: '/bdm/billing', label: 'Billing', icon: Receipt, permission: 'billing.view', children: [
+        { href: '/bdm/billing', label: 'Sale Invoices', icon: FileText },
+        { href: '/bdm/billing/estimates', label: 'Estimate/Quotation', icon: FileCheck },
+        { href: '/bdm/billing/proforma', label: 'Proforma Invoice', icon: FileClock },
+        { href: '/bdm/billing/payment-in', label: 'Payment-In', icon: ArrowDownToLine },
+        { href: '/bdm/billing/sale-order', label: 'Sale Order', icon: ShoppingCart },
+        { href: '/bdm/billing/delivery-challan', label: 'Delivery Challan', icon: Truck },
+        { href: '/bdm/billing/credit-note', label: 'Sale Return/Credit Note', icon: RotateCcw },
+      ]},
       { href: '/bdm/net-price-quotes', label: 'Net Price Quote', icon: FileSpreadsheet, permission: 'netPriceQuotes.view' },
       { href: '/bdm/items', label: 'Items', icon: Package },
       { href: '/bdm/expenses', label: 'Expenses', icon: Wallet },
@@ -654,23 +674,31 @@ function SubSectionLink({ child, pathname, currentSearch, cActive, subChildActiv
           borderRadius: 5,
           fontSize: 13,
           fontWeight: 500,
-          color: (cActive || subChildActive) ? 'var(--primary)' : 'var(--menu-text)',
+          color: (cActive || subChildActive) ? 'var(--primary)' : 'var(--sidebar-text-dim, var(--menu-text))',
         }}
         onMouseEnter={e => { if (!cActive && !subChildActive) e.currentTarget.style.color = 'var(--primary)' }}
-        onMouseLeave={e => { if (!cActive && !subChildActive) e.currentTarget.style.color = 'var(--menu-text)' }}
+        onMouseLeave={e => { if (!cActive && !subChildActive) e.currentTarget.style.color = 'var(--sidebar-text-dim, var(--menu-text))' }}
       >
-        <span
-          className="shrink-0 rounded-full"
-          style={{
-            width: 6, height: 6,
-            background: (cActive || subChildActive) ? 'var(--primary)' : 'var(--gray-400)',
-          }}
-        />
+        {child.icon ? (
+          <child.icon
+            size={15}
+            className="shrink-0"
+            style={{ color: (cActive || subChildActive) ? 'var(--primary)' : 'var(--sidebar-text-dim, var(--gray-400))' }}
+          />
+        ) : (
+          <span
+            className="shrink-0 rounded-full"
+            style={{
+              width: 6, height: 6,
+              background: (cActive || subChildActive) ? 'var(--primary)' : 'var(--sidebar-text-dim, var(--gray-400))',
+            }}
+          />
+        )}
         <span className="flex-1 text-left">{child.label}</span>
         <ChevronDown
           size={12}
           style={{
-            color: 'var(--gray-400)',
+            color: 'var(--sidebar-text-dim, var(--gray-400))',
             transition: 'transform 0.2s',
             transform: subExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
           }}
@@ -691,18 +719,26 @@ function SubSectionLink({ child, pathname, currentSearch, cActive, subChildActiv
                   borderRadius: 5,
                   fontSize: 12.5,
                   fontWeight: 500,
-                  color: scActive ? 'var(--primary)' : 'var(--menu-text)',
+                  color: scActive ? 'var(--primary)' : 'var(--sidebar-text-dim, var(--menu-text))',
                 }}
                 onMouseEnter={e => { if (!scActive) e.currentTarget.style.color = 'var(--primary)' }}
-                onMouseLeave={e => { if (!scActive) e.currentTarget.style.color = 'var(--menu-text)' }}
+                onMouseLeave={e => { if (!scActive) e.currentTarget.style.color = 'var(--sidebar-text-dim, var(--menu-text))' }}
               >
-                <span
-                  className="shrink-0 rounded-full"
-                  style={{
-                    width: 5, height: 5,
-                    background: scActive ? 'var(--primary)' : 'var(--gray-400)',
-                  }}
-                />
+                {sc.icon ? (
+                  <sc.icon
+                    size={15}
+                    className="shrink-0"
+                    style={{ color: scActive ? 'var(--primary)' : 'var(--sidebar-text-dim, var(--gray-400))' }}
+                  />
+                ) : (
+                  <span
+                    className="shrink-0 rounded-full"
+                    style={{
+                      width: 5, height: 5,
+                      background: scActive ? 'var(--primary)' : 'var(--sidebar-text-dim, var(--gray-400))',
+                    }}
+                  />
+                )}
                 {sc.label}
               </Link>
             )
@@ -727,7 +763,7 @@ function SidebarLink({ link, pathname, currentSearch, badgeCount = 0 }) {
     borderRadius: 6,
     fontSize: 15,
     fontWeight: 500,
-    color: (active || childActive) ? 'var(--primary)' : 'var(--gray-900)',
+    color: (active || childActive) ? 'var(--primary)' : 'var(--sidebar-text, var(--gray-900))',
     background: (active && !hasChildren) ? 'var(--menu-active-bg)' : undefined,
   }
 
@@ -750,7 +786,7 @@ function SidebarLink({ link, pathname, currentSearch, badgeCount = 0 }) {
           onMouseLeave={e => {
             if (!active && !childActive) {
               e.currentTarget.style.background = ''
-              e.currentTarget.style.color = 'var(--gray-900)'
+              e.currentTarget.style.color = 'var(--sidebar-text, var(--gray-900))'
               const box = e.currentTarget.querySelector('[data-icon-box]')
               if (box) { box.style.background = 'var(--background)'; box.style.color = 'var(--gray-500)' }
             }
@@ -772,14 +808,14 @@ function SidebarLink({ link, pathname, currentSearch, badgeCount = 0 }) {
           <ChevronDown
             size={14}
             style={{
-              color: 'var(--gray-400)',
+              color: 'var(--sidebar-text-dim, var(--gray-400))',
               transition: 'transform 0.2s',
               transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
             }}
           />
         </button>
 
-        {/* Children — bullet list with vertical line */}
+        {/* Children — bullet/icon list with vertical line */}
         {expanded && (
           <div className="relative" style={{ marginLeft: 29, paddingLeft: 18, borderLeft: '1px solid var(--border-color)' }}>
             {link.children.map(child => {
@@ -802,18 +838,26 @@ function SidebarLink({ link, pathname, currentSearch, badgeCount = 0 }) {
                     borderRadius: 5,
                     fontSize: 13,
                     fontWeight: 500,
-                    color: cActive ? 'var(--primary)' : 'var(--menu-text)',
+                    color: cActive ? 'var(--primary)' : 'var(--sidebar-text-dim, var(--menu-text))',
                   }}
                   onMouseEnter={e => { if (!cActive) e.currentTarget.style.color = 'var(--primary)' }}
-                  onMouseLeave={e => { if (!cActive) e.currentTarget.style.color = 'var(--menu-text)' }}
+                  onMouseLeave={e => { if (!cActive) e.currentTarget.style.color = 'var(--sidebar-text-dim, var(--menu-text))' }}
                 >
-                  <span
-                    className="shrink-0 rounded-full"
-                    style={{
-                      width: 6, height: 6,
-                      background: cActive ? 'var(--primary)' : 'var(--gray-400)',
-                    }}
-                  />
+                  {child.icon ? (
+                    <child.icon
+                      size={15}
+                      className="shrink-0"
+                      style={{ color: cActive ? 'var(--primary)' : 'var(--sidebar-text-dim, var(--gray-400))' }}
+                    />
+                  ) : (
+                    <span
+                      className="shrink-0 rounded-full"
+                      style={{
+                        width: 6, height: 6,
+                        background: cActive ? 'var(--primary)' : 'var(--sidebar-text-dim, var(--gray-400))',
+                      }}
+                    />
+                  )}
                   {child.label}
                 </Link>
               )
@@ -841,7 +885,7 @@ function SidebarLink({ link, pathname, currentSearch, badgeCount = 0 }) {
       onMouseLeave={e => {
         if (!active) {
           e.currentTarget.style.background = ''
-          e.currentTarget.style.color = 'var(--gray-900)'
+          e.currentTarget.style.color = 'var(--sidebar-text, var(--gray-900))'
           const box = e.currentTarget.querySelector('[data-icon-box]')
           if (box) { box.style.background = 'var(--background)'; box.style.color = 'var(--gray-500)' }
         }
@@ -946,7 +990,7 @@ function SidebarSection({ section, isCollapsed, pathname, currentSearch, badgeCo
             fontSize: 13,
             fontWeight: 500,
             textTransform: 'uppercase',
-            color: 'var(--menu-text)',
+            color: 'var(--sidebar-text-dim, var(--menu-text))',
             letterSpacing: '0.02em',
           }}
         >
@@ -959,7 +1003,7 @@ function SidebarSection({ section, isCollapsed, pathname, currentSearch, badgeCo
             width: 16,
             height: 16,
             borderRadius: 3,
-            color: 'var(--menu-text)',
+            color: 'var(--sidebar-text-dim, var(--menu-text))',
             transition: 'all 0.15s ease',
           }}
         >

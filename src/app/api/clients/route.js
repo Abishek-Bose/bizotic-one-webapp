@@ -3,6 +3,7 @@ import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { userHasPermission } from '@/lib/rbac'
 import { validatePhone, validateGstin, normalisePhone, normaliseGstin } from '@/lib/validation'
+import { notifyAdmins } from '@/lib/notifications'
 // GET /api/clients — List with role-aware scoping. Admin/sub-admin see every
 // client; everyone else (BDM, team_leader, team_member) sees only the
 // clients where they are the bdmId owner.
@@ -161,6 +162,14 @@ export async function POST(req) {
       include: {
         bdm: { select: { id: true, name: true, email: true } }
       }
+    })
+
+    await notifyAdmins({
+      actorId: user.id,
+      type: 'CLIENT_CREATED',
+      title: 'Created a new client',
+      message: `Added "${client.clientName}" to the CRM`,
+      link: `/app/clients/${client.id}`,
     })
 
     return NextResponse.json({ client }, { status: 201 })

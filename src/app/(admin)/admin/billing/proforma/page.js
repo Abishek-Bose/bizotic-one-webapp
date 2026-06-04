@@ -5,7 +5,6 @@ import { Plus, FileClock, ArrowUpRight } from 'lucide-react'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
-import SaleSubMenu from '@/components/billing/SaleSubMenu'
 import StatusBadge from '@/components/billing/StatusBadge'
 import InvoiceSummaryCard from '@/components/billing/InvoiceSummaryCard'
 import DateInput from '@/components/DateInput'
@@ -84,7 +83,6 @@ export default function AdminProformaPage() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-4">
-        <SaleSubMenu basePrefix="/admin" />
 
         <div className="flex-1 space-y-4">
           <InvoiceSummaryCard total={totalAmount} received={convertedAmount} balance={openAmount} label="Proforma Invoices" />

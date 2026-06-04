@@ -25,6 +25,11 @@ export async function GET(req) {
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
+        include: {
+          actor: {
+            select: { id: true, name: true, profilePicture: true, role: true },
+          },
+        },
       }),
       db.notification.count({ where }),
       db.notification.count({

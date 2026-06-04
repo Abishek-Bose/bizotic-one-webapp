@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { Plus, RotateCcw } from 'lucide-react'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import Pagination from '@/components/Pagination'
-import SaleSubMenu from '@/components/billing/SaleSubMenu'
 import StatusBadge from '@/components/billing/StatusBadge'
 import InvoiceSummaryCard from '@/components/billing/InvoiceSummaryCard'
 import DateInput from '@/components/DateInput'
@@ -62,7 +61,6 @@ export default function AdminCreditNotePage() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-4">
-        <SaleSubMenu basePrefix="/admin" />
 
         <div className="flex-1 space-y-4">
           <InvoiceSummaryCard total={totalAmount} received={settledAmount} balance={totalAmount - settledAmount} label="Credit Notes" />

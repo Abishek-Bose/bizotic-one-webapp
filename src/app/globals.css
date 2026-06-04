@@ -589,13 +589,18 @@ h1, h2, h3, h4, h5, h6 {
   border-bottom: 1px solid var(--table-border);
 }
 
+/* Default alignment at zero specificity so explicit `text-right`/`text-center`
+   utilities on a header cell (e.g. the Actions column) still win. */
+:where(.table-header th, .table-header td) {
+  text-align: left;
+}
+
 .table-header th,
 .table-header td {
   padding: 12px 16px;
   font-size: 14px;
   font-weight: 600;
   color: var(--foreground);
-  text-align: left;
   text-transform: none;
   letter-spacing: 0;
   white-space: nowrap;

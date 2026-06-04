@@ -3,6 +3,7 @@ import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
+import { notifyAdmins } from '@/lib/notifications'
 const ALLOWED_STATUSES = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'CONVERTED', 'LOST']
 
 // GET /api/leads — list with filters
@@ -114,6 +115,14 @@ export async function POST(req) {
         action: 'LEAD_CREATED',
         details: `Lead '${lead.name}'${lead.company ? ` (${lead.company})` : ''} created`,
       },
+    })
+
+    await notifyAdmins({
+      actorId: user.id,
+      type: 'LEAD_CREATED',
+      title: 'Captured a new lead',
+      message: `New lead: "${lead.name}"`,
+      link: `/app/leads/${lead.id}`,
     })
 
     return NextResponse.json({ lead }, { status: 201 })

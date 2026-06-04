@@ -232,38 +232,66 @@ export default function NotificationBell() {
                   onMouseLeave={e => e.currentTarget.style.background = ''}
                   onClick={() => handleNotificationClick(n)}
                 >
-                  {/* Avatar */}
+                  {/* Avatar — actor profile picture, fallback to initials */}
                   <div className="flex-shrink-0">
-                    <div
-                      className="flex items-center justify-center rounded-full text-white text-xs font-semibold"
-                      style={{
-                        width: 40,
-                        height: 40,
-                        background: !n.isRead ? 'var(--primary)' : 'var(--gray-100)',
-                        color: !n.isRead ? '#fff' : 'var(--gray-500)',
-                      }}
-                    >
-                      {n.title?.charAt(0)?.toUpperCase() || 'N'}
-                    </div>
+                    {n.actor?.profilePicture ? (
+                      <img
+                        src={n.actor.profilePicture}
+                        alt={n.actor.name || 'User'}
+                        className="rounded-full object-cover"
+                        style={{ width: 40, height: 40 }}
+                      />
+                    ) : (
+                      <div
+                        className="flex items-center justify-center rounded-full text-xs font-semibold"
+                        style={{
+                          width: 40,
+                          height: 40,
+                          background: !n.isRead ? 'var(--primary)' : 'var(--gray-100)',
+                          color: !n.isRead ? '#fff' : 'var(--gray-500)',
+                        }}
+                      >
+                        {(n.actor?.name || n.title)?.charAt(0)?.toUpperCase() || 'N'}
+                      </div>
+                    )}
                   </div>
 
                   {/* Content */}
                   <div className="flex-1 min-w-0">
-                    <p
-                      className="text-[13px] leading-snug"
-                      style={{
-                        color: 'var(--heading-color)',
-                        fontWeight: !n.isRead ? 600 : 400,
-                      }}
-                    >
-                      {n.title}
-                    </p>
-                    <p
-                      className="text-[13px] mt-0.5 line-clamp-2 leading-snug"
-                      style={{ color: 'var(--body-color)' }}
-                    >
-                      {n.message}
-                    </p>
+                    {n.actor?.name ? (
+                      <>
+                        <p
+                          className="text-[13px] leading-snug"
+                          style={{ color: 'var(--heading-color)', fontWeight: 600 }}
+                        >
+                          {n.actor.name}
+                        </p>
+                        <p
+                          className="text-[13px] mt-0.5 line-clamp-2 leading-snug"
+                          style={{ color: 'var(--body-color)' }}
+                        >
+                          {n.message}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p
+                          className="text-[13px] leading-snug"
+                          style={{
+                            color: 'var(--heading-color)',
+                            fontWeight: !n.isRead ? 600 : 400,
+                          }}
+                        >
+                          {n.title}
+                        </p>
+                        <p
+                          className="text-[13px] mt-0.5 line-clamp-2 leading-snug"
+                          style={{ color: 'var(--body-color)' }}
+                        >
+                          {n.message}
+                        </p>
+                      </>
+                    )}
                     <div className="flex items-center gap-1 mt-1.5">
                       <Clock size={12} style={{ color: 'var(--gray-300)' }} />
                       <span className="text-xs" style={{ color: 'var(--gray-300)' }}>

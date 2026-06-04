@@ -5,7 +5,6 @@ import { Plus, FileCheck, ArrowUpRight } from 'lucide-react'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
-import SaleSubMenu from '@/components/billing/SaleSubMenu'
 import StatusBadge from '@/components/billing/StatusBadge'
 import DateInput from '@/components/DateInput'
 import Link from 'next/link'
@@ -95,7 +94,6 @@ export default function AdminEstimatesPage() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-4">
-        <SaleSubMenu basePrefix="/admin" />
 
         <div className="flex-1 space-y-4">
           {/* Summary Cards */}

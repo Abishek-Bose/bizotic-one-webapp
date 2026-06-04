@@ -9,6 +9,12 @@ const typeColors = {
   STATUS_CHANGED: 'bg-amber-500',
   FILE_UPLOADED: 'bg-green-500',
   INVOICE_CREATED: 'bg-purple-500',
+  ESTIMATE_CREATED: 'bg-purple-500',
+  PROFORMA_CREATED: 'bg-purple-500',
+  SALE_ORDER_CREATED: 'bg-purple-500',
+  DELIVERY_CHALLAN_CREATED: 'bg-purple-500',
+  CREDIT_NOTE_CREATED: 'bg-purple-500',
+  PAYMENT_IN_CREATED: 'bg-emerald-500',
   PAYMENT_UPDATED: 'bg-emerald-500',
   PAYMENT_RECEIVED: 'bg-emerald-500',
   PROFILE_REQUEST: 'bg-orange-500',
@@ -20,6 +26,17 @@ const typeColors = {
   LATE_DEDUCTION: 'bg-red-600',
   INVOICE_OVERDUE: 'bg-red-500',
   INVOICE_SENT: 'bg-indigo-500',
+  CLIENT_CREATED: 'bg-sky-500',
+  DEAL_CREATED: 'bg-violet-500',
+  DEAL_STAGE_CHANGED: 'bg-violet-500',
+  DEAL_WON: 'bg-green-500',
+  DEAL_LOST: 'bg-red-500',
+  LEAD_CREATED: 'bg-fuchsia-500',
+  LEAD_CONVERTED: 'bg-green-500',
+  ITEM_CREATED: 'bg-amber-500',
+  EXPENSE_CREATED: 'bg-rose-500',
+  QUOTE_CREATED: 'bg-cyan-500',
+  SUPPORT_TICKET: 'bg-orange-500',
 }
 
 const typeIcons = {
@@ -27,6 +44,12 @@ const typeIcons = {
   STATUS_CHANGED: '🔄',
   FILE_UPLOADED: '📎',
   INVOICE_CREATED: '🧾',
+  ESTIMATE_CREATED: '📄',
+  PROFORMA_CREATED: '🧾',
+  SALE_ORDER_CREATED: '🛒',
+  DELIVERY_CHALLAN_CREATED: '🚚',
+  CREDIT_NOTE_CREATED: '↩️',
+  PAYMENT_IN_CREATED: '💰',
   PAYMENT_UPDATED: '💰',
   PAYMENT_RECEIVED: '💰',
   PROFILE_REQUEST: '👤',
@@ -38,6 +61,17 @@ const typeIcons = {
   LATE_DEDUCTION: '🚨',
   INVOICE_OVERDUE: '📅',
   INVOICE_SENT: '📨',
+  CLIENT_CREATED: '🏢',
+  DEAL_CREATED: '🤝',
+  DEAL_STAGE_CHANGED: '🔀',
+  DEAL_WON: '🏆',
+  DEAL_LOST: '💔',
+  LEAD_CREATED: '✨',
+  LEAD_CONVERTED: '🎯',
+  ITEM_CREATED: '📦',
+  EXPENSE_CREATED: '💸',
+  QUOTE_CREATED: '📝',
+  SUPPORT_TICKET: '🎫',
 }
 
 const typeLabels = {
@@ -45,6 +79,12 @@ const typeLabels = {
   STATUS_CHANGED: 'Status Changed',
   FILE_UPLOADED: 'File Uploaded',
   INVOICE_CREATED: 'Invoice Created',
+  ESTIMATE_CREATED: 'Estimate',
+  PROFORMA_CREATED: 'Proforma',
+  SALE_ORDER_CREATED: 'Sale Order',
+  DELIVERY_CHALLAN_CREATED: 'Delivery Challan',
+  CREDIT_NOTE_CREATED: 'Credit Note',
+  PAYMENT_IN_CREATED: 'Payment In',
   PAYMENT_UPDATED: 'Payment Updated',
   PAYMENT_RECEIVED: 'Payment Received',
   PROFILE_REQUEST: 'Profile Request',
@@ -56,6 +96,17 @@ const typeLabels = {
   LATE_DEDUCTION: 'Late Deduction',
   INVOICE_OVERDUE: 'Invoice Overdue',
   INVOICE_SENT: 'Invoice Sent',
+  CLIENT_CREATED: 'Client Created',
+  DEAL_CREATED: 'Deal Created',
+  DEAL_STAGE_CHANGED: 'Deal Stage Changed',
+  DEAL_WON: 'Deal Won',
+  DEAL_LOST: 'Deal Lost',
+  LEAD_CREATED: 'Lead Created',
+  LEAD_CONVERTED: 'Lead Converted',
+  ITEM_CREATED: 'Item Created',
+  EXPENSE_CREATED: 'Expense Submitted',
+  QUOTE_CREATED: 'Quote Created',
+  SUPPORT_TICKET: 'Support Ticket',
 }
 
 export default function NotificationsPage() {
@@ -243,17 +294,39 @@ export default function NotificationsPage() {
                 }`}
                 onClick={() => handleNotificationClick(n)}
               >
-                {/* Icon */}
-                <div className="flex-shrink-0">
-                  <div className={`size-10 rounded-full ${typeColors[n.type] || 'bg-zinc-400'} flex items-center justify-center text-lg`}>
-                    {typeIcons[n.type] || '🔔'}
-                  </div>
+                {/* Avatar — actor profile picture, fallback to typed icon */}
+                <div className="flex-shrink-0 relative">
+                  {n.actor?.profilePicture ? (
+                    <img
+                      src={n.actor.profilePicture}
+                      alt={n.actor.name || 'User'}
+                      className="w-10 h-10 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className={`size-10 rounded-full ${typeColors[n.type] || 'bg-zinc-400'} flex items-center justify-center text-lg`}>
+                      {typeIcons[n.type] || '🔔'}
+                    </div>
+                  )}
+                  {/* Small badge with the type icon when avatar is shown */}
+                  {n.actor?.profilePicture && typeIcons[n.type] && (
+                    <span
+                      className="absolute -bottom-1 -right-1 flex items-center justify-center rounded-full bg-white dark:bg-[var(--card-bg)] border border-[var(--card-border)]"
+                      style={{ width: 18, height: 18, fontSize: 10 }}
+                    >
+                      {typeIcons[n.type]}
+                    </span>
+                  )}
                 </div>
 
                 {/* Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
+                      {n.actor?.name ? (
+                        <p className="text-sm leading-tight font-semibold text-[var(--foreground)]">
+                          {n.actor.name}
+                        </p>
+                      ) : (
                       <p className={`text-sm leading-tight ${
                         !n.isRead
                           ? 'font-semibold text-[var(--foreground)]'
@@ -261,6 +334,7 @@ export default function NotificationsPage() {
                       }`}>
                         {n.title}
                       </p>
+                      )}
                       <p className="text-sm text-[var(--gray-500)] mt-1 line-clamp-2">
                         {n.message}
                       </p>

@@ -6,7 +6,6 @@ import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
 import ExportButton from '@/components/ExportButton'
-import SaleSubMenu from '@/components/billing/SaleSubMenu'
 import StatusBadge from '@/components/billing/StatusBadge'
 import InvoiceSummaryCard from '@/components/billing/InvoiceSummaryCard'
 import DateInput from '@/components/DateInput'
@@ -24,7 +23,8 @@ const EXPORT_COLUMNS = [
   { label: 'Party Name', accessor: i => i.client?.clientName || '' },
   { label: 'Type', accessor: i => DOC_TYPE_LABELS[i.documentType] || i.documentType },
   { label: 'Status', accessor: i => i.status },
-  { label: 'Amount', accessor: i => i.grandTotal },
+  { label: 'Total Amount', accessor: i => i.grandTotal },
+  { label: 'Paid Amount', accessor: i => (i.grandTotal || 0) - (i.dueAmount ?? i.grandTotal ?? 0) },
   { label: 'Due Amount', accessor: i => i.dueAmount ?? i.grandTotal },
 ]
 
@@ -94,7 +94,6 @@ export default function BdmBillingPage() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-4">
-        <SaleSubMenu basePrefix="/bdm" />
 
         <div className="flex-1 space-y-4">
           <InvoiceSummaryCard total={totalAmount} received={receivedAmount} balance={balanceAmount} overdue={overdueAmount} />
@@ -142,13 +141,21 @@ export default function BdmBillingPage() {
                 cell: inv => <StatusBadge status={inv.status} />,
               },
               {
-                key: 'amount', label: 'Amount', align: 'right',
+                key: 'amount', label: 'Total Amount', align: 'right',
                 cell: inv => <span className="font-medium text-[var(--foreground)]">₹{(inv.grandTotal || 0).toLocaleString()}</span>,
+              },
+              {
+                key: 'paidAmount', label: 'Paid Amount', align: 'right',
+                cell: inv => (
+                  <span className="font-medium text-green-600 dark:text-green-400">
+                    ₹{((inv.grandTotal || 0) - (inv.dueAmount ?? inv.grandTotal ?? 0)).toLocaleString()}
+                  </span>
+                ),
               },
               {
                 key: 'dueAmount', label: 'Due Amount', align: 'right',
                 cell: inv => (
-                  <span className={`font-medium ${(inv.dueAmount ?? inv.grandTotal) > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
+                  <span className="font-medium text-red-600 dark:text-red-400">
                     ₹{(inv.dueAmount ?? inv.grandTotal ?? 0).toLocaleString()}
                   </span>
                 ),

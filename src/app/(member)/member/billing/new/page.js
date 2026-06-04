@@ -280,7 +280,7 @@ function MemberNewInvoiceForm() {
           {/* Received */}
           <div className="flex items-center justify-between border-t border-[var(--card-border)] pt-2">
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.received !== ''} onChange={e => setForm(prev => ({ ...prev, received: e.target.checked ? '0' : '' }))} className="rounded border-[var(--card-border)]" />
+              <input type="checkbox" checked={form.received !== ''} onChange={e => setForm(prev => ({ ...prev, received: e.target.checked ? String(totals.grandTotal || 0) : '' }))} className="rounded border-[var(--card-border)]" />
               <span className="text-sm text-[var(--gray-500)]">Received</span>
             </label>
             {form.received !== '' && (

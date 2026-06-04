@@ -5,7 +5,6 @@ import { Plus, FileClock, ArrowUpRight } from 'lucide-react'
 import { SkeletonCard, SkeletonTable } from '@/components/Skeleton'
 import { useToast } from '@/components/Toast'
 import Pagination from '@/components/Pagination'
-import SaleSubMenu from '@/components/billing/SaleSubMenu'
 import StatusBadge from '@/components/billing/StatusBadge'
 import Link from 'next/link'
 
@@ -41,7 +40,6 @@ export default function BdmProformaPage() {
         <Link href="/bdm/billing/new?type=PROFORMA" className="flex items-center gap-2 rounded-lg bg-[var(--foreground)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 dark:bg-[var(--background)] dark:text-[var(--foreground)]"><Plus size={16} /> New Proforma</Link>
       </div>
       <div className="flex flex-col lg:flex-row gap-4">
-        <SaleSubMenu basePrefix="/bdm" />
         <div className="flex-1 space-y-4">
           <div className="overflow-x-auto card">
             <table className="w-full text-sm">

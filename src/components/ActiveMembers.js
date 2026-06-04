@@ -107,8 +107,9 @@ export default function ActiveMembers() {
           <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMobileOpen(false)} />
         )}
         <aside
+          data-sidebar
           className={`fixed right-0 top-0 z-50 h-screen transition-transform duration-200 w-56 lg:z-30 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'} hidden lg:block`}
-          style={{ background: 'var(--card-bg)', borderLeft: '1px solid var(--sidebar-border)' }}
+          style={{ background: 'var(--sidebar-bg)', borderLeft: '1px solid var(--sidebar-border)' }}
         >
           <div className="flex h-14 items-center justify-between px-3" style={{ borderBottom: '1px solid var(--sidebar-border)' }}>
             <div className="h-4 w-20 rounded animate-pulse" style={{ background: 'var(--gray-100)' }} />
@@ -132,8 +133,9 @@ export default function ActiveMembers() {
         <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMobileOpen(false)} />
       )}
       <aside
+        data-sidebar
         className={`fixed right-0 top-0 z-50 h-screen transition-all duration-200 lg:z-30 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'} ${collapsed ? 'w-12' : 'w-56'}`}
-        style={{ background: 'var(--card-bg)', borderLeft: '1px solid var(--sidebar-border)' }}
+        style={{ background: 'var(--sidebar-bg)', borderLeft: '1px solid var(--sidebar-border)' }}
       >
         {/* Header */}
         <div
@@ -145,8 +147,8 @@ export default function ActiveMembers() {
         >
           {!collapsed && (
             <div className="flex items-center gap-2">
-              <Users size={16} style={{ color: 'var(--menu-text)' }} />
-              <span className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Team</span>
+              <Users size={16} style={{ color: 'var(--sidebar-text, var(--menu-text))' }} />
+              <span className="text-sm font-semibold" style={{ color: 'var(--sidebar-text, var(--foreground))' }}>Team</span>
               <span className="badge badge-success text-[10px] font-bold">{totalOnline}</span>
             </div>
           )}
@@ -158,12 +160,12 @@ export default function ActiveMembers() {
             style={{
               width: 28,
               height: 28,
-              color: 'var(--gray-500)',
+              color: 'var(--sidebar-text-dim, var(--gray-500))',
               background: 'transparent',
               marginLeft: collapsed ? 0 : 'auto',
             }}
             onMouseEnter={e => { e.currentTarget.style.background = 'var(--primary-light)'; e.currentTarget.style.color = 'var(--primary)' }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--gray-500)' }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--sidebar-text-dim, var(--gray-500))' }}
             title={collapsed ? 'Expand' : 'Collapse'}
           >
             {collapsed ? <ArrowLeftToLine size={16} /> : <ArrowRightToLine size={16} />}
@@ -173,7 +175,7 @@ export default function ActiveMembers() {
           <button
             onClick={() => setMobileOpen(false)}
             className="rounded p-1 lg:hidden ml-auto"
-            style={{ color: 'var(--menu-text)' }}
+            style={{ color: 'var(--sidebar-text, var(--menu-text))' }}
           >
             <ChevronRight size={18} />
           </button>
@@ -189,7 +191,7 @@ export default function ActiveMembers() {
                 ) : (
                   <div
                     className="flex size-7 items-center justify-center rounded-full text-xs font-bold"
-                    style={{ background: 'var(--gray-100)', color: 'var(--gray-500)' }}
+                    style={{ background: 'var(--gray-100)', color: 'var(--sidebar-text-dim, var(--gray-500))' }}
                   >
                     {u.name?.charAt(0)?.toUpperCase()}
                   </div>
@@ -204,7 +206,7 @@ export default function ActiveMembers() {
                 ) : (
                   <div
                     className="flex size-7 items-center justify-center rounded-full text-xs font-bold"
-                    style={{ background: 'var(--gray-100)', color: 'var(--gray-500)' }}
+                    style={{ background: 'var(--gray-100)', color: 'var(--sidebar-text-dim, var(--gray-500))' }}
                   >
                     {u.name?.charAt(0)?.toUpperCase()}
                   </div>
@@ -224,9 +226,9 @@ export default function ActiveMembers() {
                   <hr className="mx-3 my-2" style={{ borderColor: 'var(--sidebar-border)' }} />
                 )}
                 <div className="px-3 pb-1">
-                  <p className="section-label" style={{ padding: '4px 0 6px' }}>
+                  <p className="section-label" style={{ padding: '4px 0 6px', color: 'var(--sidebar-text-dim, var(--gray-500))' }}>
                     {group.label}
-                    <span style={{ color: 'var(--gray-300)', marginLeft: 4 }}>
+                    <span style={{ color: 'var(--sidebar-text-dim, var(--gray-300))', marginLeft: 4 }}>
                       ({group.online.length}/{group.online.length + group.offline.length})
                     </span>
                   </p>
@@ -243,7 +245,7 @@ export default function ActiveMembers() {
             ))}
 
             {users.length === 0 && (
-              <div className="px-3 py-6 text-center text-xs" style={{ color: 'var(--gray-500)' }}>
+              <div className="px-3 py-6 text-center text-xs" style={{ color: 'var(--sidebar-text-dim, var(--gray-500))' }}>
                 No team members
               </div>
             )}
@@ -269,7 +271,7 @@ function UserRow({ user, isOnline }) {
         ) : (
           <div
             className="flex size-8 items-center justify-center rounded-full text-xs font-bold"
-            style={{ background: 'var(--gray-100)', color: 'var(--gray-500)' }}
+            style={{ background: 'var(--gray-100)', color: 'var(--sidebar-text-dim, var(--gray-500))' }}
           >
             {user.name?.charAt(0)?.toUpperCase()}
           </div>
@@ -280,9 +282,9 @@ function UserRow({ user, isOnline }) {
         />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium" style={{ color: 'var(--foreground)' }}>{user.name}</p>
+        <p className="truncate text-sm font-medium" style={{ color: 'var(--sidebar-text, var(--foreground))' }}>{user.name}</p>
         {!isOnline && lastSeenText && (
-          <p className="text-xs" style={{ color: 'var(--gray-500)' }}>{lastSeenText}</p>
+          <p className="text-xs" style={{ color: 'var(--sidebar-text-dim, var(--gray-500))' }}>{lastSeenText}</p>
         )}
       </div>
     </div>

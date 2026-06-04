@@ -3,6 +3,7 @@ import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
+import { notifyAdmins } from '@/lib/notifications'
 const ALLOWED_STATUSES = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'CONVERTED', 'LOST']
 
 export async function GET(_req, { params }) {
@@ -95,6 +96,18 @@ export async function PUT(req, { params }) {
           : `Lead '${lead.name}' updated`,
       },
     })
+
+    if (statusChanged && data.status === 'CONVERTED') {
+      await notifyAdmins({
+        actorId: user.id,
+        type: 'LEAD_CONVERTED',
+        title: 'Converted a lead',
+        message: `Converted "${lead.name}" into a client`,
+        link: lead.convertedToClient?.id
+          ? `/app/clients/${lead.convertedToClient.id}`
+          : `/app/leads/${lead.id}`,
+      })
+    }
 
     return NextResponse.json({ lead })
   } catch (err) {
