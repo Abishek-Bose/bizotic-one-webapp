@@ -68,14 +68,17 @@ export async function PUT(req, { params }) {
     const db = forOrg(user.organizationId)
 
     const { id } = await params
-    const existing = await db.invoice.findUnique({ where: { id } })
+    const existing = await db.invoice.findUnique({
+      where: { id },
+      include: { payments: { select: { amount: true } } },
+    })
 
     if (!existing) {
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
     }
 
-    if (existing.status !== 'DRAFT') {
-      return NextResponse.json({ error: 'Cannot edit a non-draft invoice' }, { status: 400 })
+    if (existing.status === 'CANCELLED') {
+      return NextResponse.json({ error: 'Cannot edit a cancelled invoice' }, { status: 400 })
     }
 
     if (user.role === 'bdm' && existing.createdById !== user.id) {
@@ -119,6 +122,21 @@ export async function PUT(req, { params }) {
 
     // If line items provided, replace them and recalculate totals
     if (items && items.length > 0) {
+      // Same rate/qty guards as the create path — an edit that zeroes a
+      // line would otherwise be the same way an invoice ends up with
+      // grandTotal = 0 against existing payments.
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i]
+        const rate = parseFloat(it.rate)
+        const qty = parseFloat(it.qty)
+        if (!isFinite(rate) || rate <= 0) {
+          return NextResponse.json({ error: `Line ${i + 1}: rate must be greater than 0` }, { status: 400 })
+        }
+        if (!isFinite(qty) || qty <= 0) {
+          return NextResponse.json({ error: `Line ${i + 1}: qty must be greater than 0` }, { status: 400 })
+        }
+      }
+
       const effectiveGstType = gstType || existing.gstType
       const shouldRoundOff = applyRoundOff !== undefined ? applyRoundOff : existing.roundOff !== 0
 
@@ -133,10 +151,32 @@ export async function PUT(req, { params }) {
         shouldRoundOff
       )
 
+      if (!isFinite(grandTotal) || grandTotal <= 0) {
+        return NextResponse.json({ error: 'Invoice total must be greater than 0' }, { status: 400 })
+      }
+
+      // If existing payments already exceed the new grandTotal, refuse —
+      // editing should not retroactively create a negative-due state.
+      const existingPaid = (existing.payments || []).reduce((s, p) => s + p.amount, 0)
+      if (existingPaid > grandTotal + 0.01) {
+        return NextResponse.json(
+          { error: `Cannot reduce invoice total below already-received payments (₹${existingPaid.toFixed(2)})` },
+          { status: 400 },
+        )
+      }
+
       data.subtotal = subtotal
       data.totalGst = totalGst
       data.grandTotal = grandTotal
       data.roundOff = roundOff
+
+      // Editing a paid/partially-paid invoice can shift the total relative to
+      // what's already been received, so re-derive the paid status from the
+      // existing payments (same thresholds the payment endpoints use). Drafts
+      // and unpaid invoices keep their current status.
+      if (existing.status !== 'DRAFT' && existingPaid > 0) {
+        data.status = existingPaid >= grandTotal - 0.01 ? 'PAID' : 'PARTIALLY_PAID'
+      }
 
       // Delete old line items and create new ones in a transaction
       await db.$transaction([
@@ -208,7 +248,7 @@ export async function DELETE(req, { params }) {
     }
 
     if (existing.status === 'PAID') {
-      return NextResponse.json({ error: 'Cannot cancel a fully paid invoice' }, { status: 400 })
+      return NextResponse.json({ error: 'Cannot delete a fully paid invoice' }, { status: 400 })
     }
 
     if (existing.status === 'CANCELLED') {
@@ -231,6 +271,19 @@ export async function DELETE(req, { params }) {
       }
     }
 
+    // Drafts are not real business documents — wipe them. Non-drafts get the
+    // accounting-correct soft cancel (status → CANCELLED) so they remain in
+    // the audit trail with a sequenced invoice number.
+    if (existing.status === 'DRAFT') {
+      await db.$transaction([
+        db.payment.deleteMany({ where: { invoiceId: id } }),
+        db.invoiceItem.deleteMany({ where: { invoiceId: id } }),
+        db.invoice.delete({ where: { id } }),
+      ])
+      await logBillingActivity('INVOICE_DELETED', `Deleted draft ${existing.invoiceNumber}`, user.id, db)
+      return NextResponse.json({ success: true, deleted: true, message: 'Draft deleted' })
+    }
+
     await db.invoice.update({
       where: { id },
       data: { status: 'CANCELLED' },
@@ -238,7 +291,7 @@ export async function DELETE(req, { params }) {
 
     await logBillingActivity('INVOICE_CANCELLED', `Cancelled invoice ${existing.invoiceNumber}`, user.id, db)
 
-    return NextResponse.json({ success: true, message: 'Invoice cancelled' })
+    return NextResponse.json({ success: true, deleted: false, message: 'Invoice cancelled' })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }

@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Download, Send, CreditCard, XCircle, Edit, FileText, Link as LinkIcon, Copy } from 'lucide-react'
+import { ArrowLeft, Download, Send, CreditCard, XCircle, Trash2, Edit, FileText, Link as LinkIcon, Copy } from 'lucide-react'
 import { useToast } from '@/components/Toast'
+import { useHasPermission } from '@/components/UserContext'
 import StatusBadge from '@/components/billing/StatusBadge'
 import PaymentModal from '@/components/billing/PaymentModal'
 
@@ -21,6 +22,12 @@ export default function InvoiceDetailPage() {
   const { id } = useParams()
   const router = useRouter()
   const toast = useToast()
+  const can = useHasPermission()
+
+  // Permissions resolve client-side after mount — gate on `mounted` to avoid a
+  // hydration mismatch on the permission-dependent action buttons.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
 
   const [invoice, setInvoice] = useState(null)
   const [totalPaid, setTotalPaid] = useState(0)
@@ -50,18 +57,30 @@ export default function InvoiceDetailPage() {
 
   useEffect(() => { fetchInvoice() }, [id])
 
+  // Drafts hard-delete on the server, others soft-cancel. The button label
+  // and confirm text differ between the two so the user knows which it is.
   const handleCancel = async () => {
-    if (!confirm('Are you sure you want to cancel this invoice?')) return
+    const isDraftDelete = invoice?.status === 'DRAFT'
+    const prompt = isDraftDelete
+      ? 'Delete this draft permanently? This cannot be undone.'
+      : 'Cancel this invoice? It will stay in records as CANCELLED.'
+    if (!confirm(prompt)) return
     setCancelling(true)
     try {
       const res = await fetch(`/api/invoices/${id}`, { method: 'DELETE' })
       const data = await res.json()
       if (!res.ok) {
-        toast.error(data.error || 'Failed to cancel')
+        toast.error(data.error || (isDraftDelete ? 'Failed to delete' : 'Failed to cancel'))
         return
       }
-      toast.success('Invoice cancelled')
-      fetchInvoice()
+      toast.success(data.deleted ? 'Draft deleted' : 'Invoice cancelled')
+      // After a hard delete the row is gone — back to the list. After a
+      // cancel the invoice still exists with CANCELLED status, so refetch.
+      if (data.deleted) {
+        router.push('/admin/billing')
+      } else {
+        fetchInvoice()
+      }
     } catch {
       toast.error('Network error')
     } finally {
@@ -142,7 +161,7 @@ export default function InvoiceDetailPage() {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2">
-          {isDraft && (
+          {!isCancelled && mounted && can('billing.edit') && (
             <Link
               href={`/admin/billing/new?type=${invoice.documentType}&edit=${id}`}
               className="flex items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 py-2 text-sm text-[var(--gray-500)] hover:bg-[var(--primary-light)]"
@@ -181,13 +200,15 @@ export default function InvoiceDetailPage() {
               </button>
             </>
           )}
-          {isDraft && (
+          {!isPaid && !isCancelled && mounted && can('billing.delete') && (
             <button
               onClick={handleCancel}
               disabled={cancelling}
-              className="flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950"
+              className="flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-800 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-50"
+              title={isDraft ? 'Delete this draft permanently' : 'Cancel this invoice (keeps a CANCELLED record)'}
             >
-              <XCircle size={14} /> Cancel
+              {isDraft ? <Trash2 size={14} /> : <XCircle size={14} />}
+              {cancelling ? (isDraft ? 'Deleting…' : 'Cancelling…') : (isDraft ? 'Delete' : 'Cancel')}
             </button>
           )}
         </div>

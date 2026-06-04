@@ -45,6 +45,8 @@ function NewInvoiceForm() {
   const searchParams = useSearchParams()
   const toast = useToast()
 
+  const editId = searchParams.get('edit')
+  const isEdit = !!editId
   const documentType = searchParams.get('type') || 'SALE_INVOICE'
   const config = DOC_TYPE_CONFIG[documentType] || DOC_TYPE_CONFIG.SALE_INVOICE
 
@@ -80,10 +82,15 @@ function NewInvoiceForm() {
   })
 
   const [invoiceNumber, setInvoiceNumber] = useState('Loading...')
-
-  const fieldId = useId()
   const [lineItems, setLineItems] = useState([])
   const [calculatedItems, setCalculatedItems] = useState([])
+  // In edit mode we have to load the existing invoice BEFORE mounting the
+  // LineItemsEditor — the editor only reads its `items` prop on mount, so
+  // mounting it with an empty array and updating later would leave the
+  // editor with nothing in it.
+  const [loadingEdit, setLoadingEdit] = useState(isEdit)
+
+  const fieldId = useId()
   const [clients, setClients] = useState([])
   const [showClients, setShowClients] = useState(false)
   const [selectedClient, setSelectedClient] = useState(null)
@@ -98,10 +105,16 @@ function NewInvoiceForm() {
 
   // Fetch invoice number, units, and company settings on mount
   useEffect(() => {
-    fetch(`/api/invoices/next-number?type=${documentType}`)
-      .then(r => r.json())
-      .then(d => setInvoiceNumber(d.number || 'N/A'))
-      .catch(() => setInvoiceNumber('N/A'))
+    if (isEdit) {
+      // In edit mode the invoice's existing number is the one to show
+      // (not a freshly-allocated one), so skip the next-number fetch.
+      setInvoiceNumber('Loading...')
+    } else {
+      fetch(`/api/invoices/next-number?type=${documentType}`)
+        .then(r => r.json())
+        .then(d => setInvoiceNumber(d.number || 'N/A'))
+        .catch(() => setInvoiceNumber('N/A'))
+    }
 
     fetch('/api/items/units')
       .then(r => r.json())
@@ -113,20 +126,94 @@ function NewInvoiceForm() {
       .then(d => setRecentClients(d.clients || []))
       .catch(() => {})
 
-    // Load company profiles and auto-select default
+    // Skip applying the default company profile in edit mode — the invoice
+    // already has its own company snapshot, which we'll populate below.
     fetch('/api/company-settings')
       .then(r => r.json())
       .then(data => {
         const profs = data.profiles || []
         setCompanyProfiles(profs)
-        const def = profs.find(p => p.isDefault) || profs[0]
-        if (def) {
-          setSelectedProfileId(def.id)
-          applyProfile(def)
+        if (!isEdit) {
+          const def = profs.find(p => p.isDefault) || profs[0]
+          if (def) {
+            setSelectedProfileId(def.id)
+            applyProfile(def)
+          }
         }
       })
       .catch(() => {})
-  }, [documentType])
+  }, [documentType, isEdit])
+
+  // Edit-mode: fetch the existing invoice and populate the form.
+  useEffect(() => {
+    if (!isEdit) return
+    let cancelled = false
+    fetch(`/api/invoices/${editId}`)
+      .then(r => {
+        if (!r.ok) throw new Error('not ok')
+        return r.json()
+      })
+      .then(({ invoice }) => {
+        if (cancelled || !invoice) return
+        setInvoiceNumber(invoice.invoiceNumber || 'N/A')
+        setSelectedClient(invoice.client || null)
+        const isoDate = (d) => d ? new Date(d).toISOString().split('T')[0] : ''
+        setForm(prev => ({
+          ...prev,
+          paymentMode: invoice.paymentMode || 'credit',
+          clientId: invoice.clientId || '',
+          clientSearch: invoice.client?.clientName || '',
+          gstType: invoice.gstType || 'CGST_SGST',
+          template: invoice.template || 'modern',
+          language: invoice.language || 'en',
+          stateOfSupply: invoice.stateOfSupply || '',
+          invoiceDate: isoDate(invoice.invoiceDate),
+          dueDate: isoDate(invoice.dueDate),
+          notes: invoice.notes || '',
+          imageUrl: invoice.imageUrl || '',
+          logoUrl: invoice.logoUrl || '',
+          signatureUrl: invoice.signatureUrl || '',
+          upiQrUrl: invoice.upiQrUrl || '',
+          companyName: invoice.companyName || '',
+          companyAddress: invoice.companyAddress || '',
+          companyGstin: invoice.companyGstin || '',
+          companyEmail: invoice.companyEmail || '',
+          companyPhone: invoice.companyPhone || '',
+          companyState: invoice.companyState || '',
+          companyPan: invoice.companyPan || '',
+          bankName: invoice.bankName || '',
+          bankAccountNo: invoice.bankAccountNo || '',
+          bankIfsc: invoice.bankIfsc || '',
+          bankBranch: invoice.bankBranch || '',
+          termsAndConditions: invoice.termsAndConditions || '',
+          roundOff: !!invoice.roundOff,
+          received: '',
+        }))
+        // Shape items for LineItemsEditor — it spreads onto an empty row
+        // template so missing fields fall back to sensible defaults.
+        const rows = (invoice.items || []).map(it => ({
+          itemId: it.itemId || null,
+          description: it.description || it.item?.name || '',
+          hsnCode: it.hsnCode || it.item?.hsnCode || '',
+          qty: it.qty,
+          unit: it.unit || '',
+          rate: it.rate,
+          priceWithTax: !!it.priceWithTax,
+          discountPercent: it.discountPercent || 0,
+          discountAmount: it.discountAmount || 0,
+          taxPercent: it.taxPercent || 0,
+        }))
+        setLineItems(rows)
+        setLoadingEdit(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        toast.error('Could not load invoice for editing')
+        setLoadingEdit(false)
+      })
+    return () => { cancelled = true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editId, isEdit])
 
   const applyProfile = (cs) => {
     setForm(prev => ({
@@ -287,19 +374,25 @@ function NewInvoiceForm() {
         })),
       }
 
-      const res = await fetch('/api/invoices', {
-        method: 'POST',
+      // In edit mode use PUT against the existing invoice. We strip
+      // receivedAmount — payments are managed via the detail page's
+      // Record Payment flow, not by editing the invoice itself.
+      const url = isEdit ? `/api/invoices/${editId}` : '/api/invoices'
+      const method = isEdit ? 'PUT' : 'POST'
+      const payload = isEdit ? (() => { const { receivedAmount, ...rest } = body; return rest })() : body
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
       })
 
       const data = await res.json()
       if (!res.ok) {
-        toast.error(data.error || 'Failed to create invoice')
+        toast.error(data.error || (isEdit ? 'Failed to update invoice' : 'Failed to create invoice'))
         return
       }
 
-      toast.success(`${config.label} created`)
+      toast.success(`${config.label} ${isEdit ? 'updated' : 'created'}`)
       router.push(`/admin/billing/${data.invoice.id}`)
     } catch {
       toast.error('Network error')
@@ -320,7 +413,7 @@ function NewInvoiceForm() {
             <ArrowLeft size={18} />
           </Link>
           <h1 className="text-lg font-semibold text-[var(--foreground)]">
-            Create {config.label}
+            {isEdit ? 'Edit' : 'Create'} {config.label}
           </h1>
         </div>
       </div>
@@ -580,12 +673,18 @@ function NewInvoiceForm() {
       <div className="card p-5">
         <h2 className="text-sm font-semibold text-[var(--foreground)] mb-4">Line Items</h2>
         {errors.items && <p className="text-xs text-red-500 mb-3">{errors.items}</p>}
-        <LineItemsEditor
-          items={lineItems}
-          onChange={setCalculatedItems}
-          gstType={form.gstType}
-          units={units}
-        />
+        {loadingEdit ? (
+          <div className="flex items-center justify-center py-10 text-sm text-[var(--gray-500)]">
+            Loading invoice…
+          </div>
+        ) : (
+          <LineItemsEditor
+            items={lineItems}
+            onChange={setCalculatedItems}
+            gstType={form.gstType}
+            units={units}
+          />
+        )}
       </div>
 
       {/* Totals & Options */}

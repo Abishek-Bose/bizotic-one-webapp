@@ -265,17 +265,27 @@ export default function AdminBillingPage() {
               },
               {
                 key: 'paidAmount', label: 'Paid Amount', align: 'right',
-                cell: inv => (
-                  <span className="font-medium text-green-600 dark:text-green-400">
-                    ₹{(inv.paidAmount || 0).toLocaleString()}
-                  </span>
-                ),
+                cell: inv => {
+                  const overpaid = (inv.paidAmount || 0) > inv.amount
+                  return (
+                    <div className="flex flex-col items-end">
+                      <span className="font-medium text-green-600 dark:text-green-400">
+                        ₹{(inv.paidAmount || 0).toLocaleString()}
+                      </span>
+                      {overpaid && (
+                        <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                          Overpaid by ₹{((inv.paidAmount || 0) - inv.amount).toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                  )
+                },
               },
               {
                 key: 'dueAmount', label: 'Due Amount', align: 'right',
                 cell: inv => (
                   <span className="font-medium text-red-600 dark:text-red-400">
-                    ₹{inv.dueAmount.toLocaleString()}
+                    ₹{Math.max(0, inv.dueAmount).toLocaleString()}
                   </span>
                 ),
               },

@@ -93,11 +93,35 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
-    // If linked to invoice, verify it exists
+    // If linked to an invoice, load it with prior payments so we can both
+    // reject overpayment AND auto-transition Invoice.status. The legacy
+    // `/api/billing/[id]/payment` endpoint already does this for the Billing
+    // model; mirroring it here keeps the new Invoice surface from leaving
+    // fully-paid invoices stuck on DRAFT.
+    let invoice = null
     if (invoiceId) {
-      const invoice = await db.invoice.findUnique({ where: { id: invoiceId } })
+      invoice = await db.invoice.findUnique({
+        where: { id: invoiceId },
+        include: { payments: true },
+      })
       if (!invoice) {
         return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
+      }
+      if (direction === 'PAYMENT_IN' && invoice.status === 'CANCELLED') {
+        return NextResponse.json(
+          { error: 'Cannot record payment on a cancelled invoice' },
+          { status: 400 },
+        )
+      }
+      if (direction === 'PAYMENT_IN') {
+        const alreadyPaid = invoice.payments.reduce((s, p) => s + p.amount, 0)
+        const remaining = invoice.grandTotal - alreadyPaid
+        if (amount > remaining + 0.01) {
+          return NextResponse.json(
+            { error: `Payment exceeds outstanding balance. Remaining: ₹${remaining.toFixed(2)}` },
+            { status: 400 },
+          )
+        }
       }
     }
 
@@ -106,24 +130,48 @@ export async function POST(req) {
     const prefix = direction === 'PAYMENT_IN' ? 'RCP' : 'PAY'
     const receiptNo = `${prefix}/${String(paymentCount + 1).padStart(4, '0')}`
 
-    const payment = await db.payment.create({
-      data: {
-        clientId,
-        amount,
-        mode,
-        direction,
-        invoiceId: invoiceId || null,
-        receiptNo,
-        reference: reference || null,
-        description: description || null,
-      },
-      include: {
-        client: { select: { id: true, clientName: true } },
-        invoice: { select: { id: true, invoiceNumber: true } },
-      },
-    })
+    // Auto-transition Invoice.status for PAYMENT_IN against a non-cancelled
+    // invoice: PAID when cumulative paid covers grandTotal (within 0.01),
+    // PARTIALLY_PAID otherwise.
+    let newInvoiceStatus = null
+    if (invoice && direction === 'PAYMENT_IN' && invoice.status !== 'CANCELLED') {
+      const alreadyPaid = invoice.payments.reduce((s, p) => s + p.amount, 0)
+      const totalAfterPayment = alreadyPaid + amount
+      newInvoiceStatus =
+        totalAfterPayment >= invoice.grandTotal - 0.01 ? 'PAID' : 'PARTIALLY_PAID'
+    }
 
-    return NextResponse.json({ payment }, { status: 201 })
+    const ops = [
+      db.payment.create({
+        data: {
+          clientId,
+          amount,
+          mode,
+          direction,
+          invoiceId: invoiceId || null,
+          receiptNo,
+          reference: reference || null,
+          description: description || null,
+        },
+        include: {
+          client: { select: { id: true, clientName: true } },
+          invoice: { select: { id: true, invoiceNumber: true } },
+        },
+      }),
+    ]
+    if (invoice && newInvoiceStatus && newInvoiceStatus !== invoice.status) {
+      ops.push(db.invoice.update({
+        where: { id: invoiceId },
+        data: { status: newInvoiceStatus },
+      }))
+    }
+
+    const [payment] = await db.$transaction(ops)
+
+    return NextResponse.json(
+      { payment, invoiceStatus: newInvoiceStatus ?? invoice?.status ?? null },
+      { status: 201 },
+    )
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }

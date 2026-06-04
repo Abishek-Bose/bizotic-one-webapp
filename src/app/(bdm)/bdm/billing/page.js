@@ -146,17 +146,28 @@ export default function BdmBillingPage() {
               },
               {
                 key: 'paidAmount', label: 'Paid Amount', align: 'right',
-                cell: inv => (
-                  <span className="font-medium text-green-600 dark:text-green-400">
-                    ₹{((inv.grandTotal || 0) - (inv.dueAmount ?? inv.grandTotal ?? 0)).toLocaleString()}
-                  </span>
-                ),
+                cell: inv => {
+                  const paid = (inv.grandTotal || 0) - (inv.dueAmount ?? inv.grandTotal ?? 0)
+                  const overpaid = paid > (inv.grandTotal || 0)
+                  return (
+                    <div className="flex flex-col items-end">
+                      <span className="font-medium text-green-600 dark:text-green-400">
+                        ₹{paid.toLocaleString()}
+                      </span>
+                      {overpaid && (
+                        <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                          Overpaid by ₹{(paid - (inv.grandTotal || 0)).toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                  )
+                },
               },
               {
                 key: 'dueAmount', label: 'Due Amount', align: 'right',
                 cell: inv => (
                   <span className="font-medium text-red-600 dark:text-red-400">
-                    ₹{(inv.dueAmount ?? inv.grandTotal ?? 0).toLocaleString()}
+                    ₹{Math.max(0, inv.dueAmount ?? inv.grandTotal ?? 0).toLocaleString()}
                   </span>
                 ),
               },

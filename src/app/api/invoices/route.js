@@ -116,6 +116,22 @@ export async function POST(req) {
       return NextResponse.json({ error: 'At least one line item is required' }, { status: 400 })
     }
 
+    // Reject items with non-positive rate or qty. Without this, an invoice
+    // can be saved with grandTotal = 0, payments can still be recorded
+    // against it, and the bill list ends up showing total ₹0 / paid ₹X /
+    // due −₹X, which is the exact bug this guards against.
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i]
+      const rate = parseFloat(it.rate)
+      const qty = parseFloat(it.qty)
+      if (!isFinite(rate) || rate <= 0) {
+        return NextResponse.json({ error: `Line ${i + 1}: rate must be greater than 0` }, { status: 400 })
+      }
+      if (!isFinite(qty) || qty <= 0) {
+        return NextResponse.json({ error: `Line ${i + 1}: qty must be greater than 0` }, { status: 400 })
+      }
+    }
+
     // Verify client exists
     const client = await db.client.findUnique({ where: { id: clientId } })
     if (!client) {
@@ -135,6 +151,14 @@ export async function POST(req) {
       gstType,
       applyRoundOff
     )
+
+    // Final guard: refuse to save a zero/negative invoice even if the
+    // per-line check let something through (NaN propagation, full-line
+    // discount, etc.). Combined with the per-item rate/qty check above,
+    // this is what stops the "Total ₹0 / Paid ₹X / Due −₹X" data state.
+    if (!isFinite(grandTotal) || grandTotal <= 0) {
+      return NextResponse.json({ error: 'Invoice total must be greater than 0' }, { status: 400 })
+    }
 
     // Generate invoice number
     const invoiceNumber = await generateInvoiceNumber(documentType, db)
@@ -224,13 +248,18 @@ export async function POST(req) {
       }
     }
 
-    // Create initial payment if received amount is provided
+    // Create initial payment if received amount is provided. Cap at the
+    // invoice total so a user typing 5000 into the "received" box on a
+    // 1000-rupee invoice doesn't leave a negative-due row behind. The
+    // /api/payments endpoint already rejects this; mirror it here so the
+    // create form is consistent.
     if (receivedAmount && receivedAmount > 0) {
+      const cappedReceived = Math.min(parseFloat(receivedAmount), grandTotal)
       await db.payment.create({
         data: {
           invoiceId: invoice.id,
           clientId,
-          amount: receivedAmount,
+          amount: cappedReceived,
           mode: paymentMode,
           direction: 'PAYMENT_IN',
           description: 'Initial payment on invoice creation',
@@ -239,7 +268,7 @@ export async function POST(req) {
       })
 
       // Update invoice status based on payment
-      const newStatus = receivedAmount >= grandTotal ? 'PAID' : 'PARTIALLY_PAID'
+      const newStatus = cappedReceived >= grandTotal ? 'PAID' : 'PARTIALLY_PAID'
       await db.invoice.update({
         where: { id: invoice.id },
         data: { status: newStatus },
