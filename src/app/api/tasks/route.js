@@ -106,7 +106,7 @@ export async function POST(req) {
     const db = forOrg(user.organizationId)
 
     const {
-      clientId, category, description, deadline, teamLeaderId, bdmId, assignedAt,
+      clientId, category, service, billingFrequency, description, deadline, teamLeaderId, bdmId, assignedAt,
       // Optional MCA-form fields (only populated when category is an MCA sub-category)
       mcaForm, companyName, cin, mcaStatus, mcaSrn,
     } = await req.json()
@@ -160,6 +160,8 @@ export async function POST(req) {
       data: {
         clientId,
         category,
+        service: service || null,
+        billingFrequency: billingFrequency || null,
         description,
         deadline: new Date(deadline),
         assignedById,

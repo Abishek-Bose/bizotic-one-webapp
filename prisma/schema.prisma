@@ -402,6 +402,14 @@ model Task {
   organizationId String?
   clientId     String
   category     String
+  // Specific service (an Item of type "service") chosen under `category`.
+  // Sourced from the Item catalog on the task-create form. Nullable so
+  // existing tasks and service-less categories stay valid.
+  service      String?
+  // Recurring cadence chosen for this task's auto-bill service (one of the
+  // service item's enabled `autoBillFrequencies`). Drives the RecurringInvoice
+  // schedule created when the task is completed. Null = no recurring schedule.
+  billingFrequency String?
   description  String
   deadline     DateTime
   assignedById String
@@ -631,6 +639,15 @@ model Item {
   reorderPoint         Float?
   minStockQty          Float?
   taskCategory         String?
+  // Auto-billing config. When enabled, completing a task whose chosen service
+  // is this item generates the invoice and starts a recurring schedule at the
+  // cadence the task creator picks from `autoBillFrequencies` (a subset of the
+  // canonical values in src/lib/billingFrequency.js).
+  autoBillEnabled      Boolean       @default(false)
+  autoBillFrequencies  String[]      @default([])
+  // Day of month (1-28) the recurring bill fires on, e.g. 1 = the 1st of every
+  // month / quarter-month / year-month. Null = fire on the task-completion day.
+  autoBillDay          Int?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
   unit                 ItemUnit?     @relation(fields: [unitId], references: [id])

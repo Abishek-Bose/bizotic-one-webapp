@@ -14,6 +14,7 @@ import ExportButton from '@/components/ExportButton'
 import EmptyState from '@/components/EmptyState'
 import PageHeader from '@/components/PageHeader'
 import DateInput from '@/components/DateInput'
+import CategoryServiceSelect from '@/components/tasks/CategoryServiceSelect'
 import GstCategoryView, { isGstCategory } from '@/components/gst-category-router'
 
 const ALLOWED_TRANSITIONS = {
@@ -28,6 +29,7 @@ const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
   { label: 'Code', accessor: t => t.client?.clientShortCode || '' },
   { label: 'Category', accessor: t => t.category },
+  { label: 'Service', accessor: t => t.service || '' },
   { label: 'Team Leader', accessor: t => t.teamLeader?.name || '' },
   { label: 'Assigned Date', accessor: t => t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '' },
   { label: 'Deadline', accessor: t => new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) },
@@ -64,7 +66,7 @@ function BdmTasksPageBody({ categoryParam }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [form, setForm] = useState({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
+  const [form, setForm] = useState({ clientId: '', category: '', service: '', billingFrequency: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [error, setError] = useState('')
   const [attachments, setAttachments] = useState([])
   const [updating, setUpdating] = useState(null)
@@ -121,7 +123,7 @@ function BdmTasksPageBody({ categoryParam }) {
   useEffect(() => { setPage(1) }, [filter, search, categoryParam])
 
   function resetForm() {
-    setForm({ clientId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
+    setForm({ clientId: '', category: '', service: '', billingFrequency: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
     setEditingTask(null)
     setShowForm(false)
     setError('')
@@ -132,6 +134,8 @@ function BdmTasksPageBody({ categoryParam }) {
     setForm({
       clientId: task.client?.id || '',
       category: task.category,
+      service: task.service || '',
+      billingFrequency: task.billingFrequency || '',
       description: task.description,
       deadline: task.deadline?.split('T')[0] || '',
       teamLeaderId: task.teamLeader?.id || '',
@@ -225,12 +229,12 @@ function BdmTasksPageBody({ categoryParam }) {
 
       {/* Search */}
       <div className="relative">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-(--gray-500)" />
         <input
           placeholder="Search client or category..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="form-input pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-64 placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
+          className="form-input pl-9 pr-3 text-sm outline-none focus:border-primary dark:focus:border-primary w-full sm:w-64 placeholder-(--gray-500) dark:placeholder-(--gray-500)"
         />
       </div>
 
@@ -240,7 +244,7 @@ function BdmTasksPageBody({ categoryParam }) {
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === s ? 'bg-[var(--primary)] text-white' : 'bg-[var(--card-bg)] text-[var(--menu-text)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] border border-[var(--card-border)]'}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === s ? 'bg-primary text-white' : 'bg-(--card-bg) text-(--menu-text) hover:bg-primary-light hover:text-primary border border-(--card-border)'}`}
           >
             {s || 'All'}
           </button>
@@ -250,7 +254,7 @@ function BdmTasksPageBody({ categoryParam }) {
       {/* Form */}
       {showForm && (
         <div className="card p-5">
-          <h2 className="mb-4 text-sm font-bold text-[var(--foreground)]">{editingTask ? 'Edit Task' : 'Assign New Task'}</h2>
+          <h2 className="mb-4 text-sm font-bold text-foreground">{editingTask ? 'Edit Task' : 'Assign New Task'}</h2>
           {error && <p className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <select
@@ -258,26 +262,29 @@ function BdmTasksPageBody({ categoryParam }) {
               value={form.clientId}
               onChange={e => setForm({ ...form, clientId: e.target.value })}
               disabled={!!editingTask}
-              className="form-input disabled:bg-[var(--background)] disabled:text-[var(--gray-500)] dark:disabled:bg-[var(--card-bg)]/50 dark:disabled:text-[var(--gray-500)]"
+              className="form-input disabled:bg-background disabled:text-(--gray-500) dark:disabled:bg-(--card-bg)/50 dark:disabled:text-(--gray-500)"
             >
               <option value="">Select Client</option>
               {clients.map(c => (
                 <option key={c.id} value={c.id}>{c.clientName} ({c.clientShortCode})</option>
               ))}
             </select>
-            <input
-              placeholder="Category (e.g. Logo Design)"
-              required
-              value={form.category}
-              onChange={e => setForm({ ...form, category: e.target.value })}
-              className="form-input placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
+            <CategoryServiceSelect
+              category={form.category}
+              service={form.service}
+              billingFrequency={form.billingFrequency}
+              onCategoryChange={val => setForm(f => ({ ...f, category: val }))}
+              onServiceChange={val => setForm(f => ({ ...f, service: val }))}
+              onBillingFrequencyChange={val => setForm(f => ({ ...f, billingFrequency: val }))}
+              lockedCategory={categoryParam}
+              className="form-input"
             />
             <textarea
               placeholder="Description"
               required
               value={form.description}
               onChange={e => setForm({ ...form, description: e.target.value })}
-              className="form-input sm:col-span-2 placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
+              className="form-input sm:col-span-2 placeholder-(--gray-500) dark:placeholder-(--gray-500)"
               rows={3}
             />
             <DateInput
@@ -306,7 +313,7 @@ function BdmTasksPageBody({ categoryParam }) {
             />
             {!editingTask && (
               <div className="sm:col-span-2">
-                <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
+                <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-(--card-border) bg-background px-3 py-2 text-sm text-(--gray-500) hover:bg-primary-light hover:text-primary">
                   <Paperclip size={15} />
                   <span>Attach files (Word, PDF, Excel, CSV, ZIP, images, code — any type, max 25MB each)</span>
                   <input
@@ -319,14 +326,14 @@ function BdmTasksPageBody({ categoryParam }) {
                 {attachments.length > 0 && (
                   <ul className="mt-2 space-y-1">
                     {attachments.map((f, i) => (
-                      <li key={i} className="flex items-center gap-2 rounded-lg bg-[var(--background)] px-3 py-1.5 text-xs">
-                        <Paperclip size={12} className="text-[var(--gray-500)]" />
-                        <span className="flex-1 truncate text-[var(--foreground)]">{f.name}</span>
-                        <span className="text-[var(--gray-500)]">{prettyFileSize(f.size)}</span>
+                      <li key={i} className="flex items-center gap-2 rounded-lg bg-background px-3 py-1.5 text-xs">
+                        <Paperclip size={12} className="text-(--gray-500)" />
+                        <span className="flex-1 truncate text-foreground">{f.name}</span>
+                        <span className="text-(--gray-500)">{prettyFileSize(f.size)}</span>
                         <button
                           type="button"
                           onClick={() => setAttachments(prev => prev.filter((_, j) => j !== i))}
-                          className="rounded p-0.5 text-[var(--gray-500)] hover:text-red-600"
+                          className="rounded p-0.5 text-(--gray-500) hover:text-red-600"
                           title="Remove"
                         >
                           <X size={13} />
@@ -341,7 +348,7 @@ function BdmTasksPageBody({ categoryParam }) {
               <button type="submit" className="btn btn-primary">
                 {editingTask ? 'Update' : 'Assign'}
               </button>
-              <button type="button" onClick={resetForm} className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)] dark:hover:bg-[var(--primary-light)]">
+              <button type="button" onClick={resetForm} className="rounded-lg bg-background px-4 py-2 text-sm font-medium text-(--gray-500) hover:bg-(--gray-100) dark:bg-(--card-bg) dark:text-(--gray-500) dark:hover:bg-primary-light">
                 Cancel
               </button>
             </div>
@@ -359,24 +366,25 @@ function BdmTasksPageBody({ categoryParam }) {
             primary: true,
             cell: t => (
               <span>
-                <span className="font-medium text-[var(--foreground)]">{t.client?.clientName}</span>
-                <span className="ml-1.5 rounded bg-[var(--background)] px-1.5 py-0.5 text-xs font-mono text-[var(--gray-500)]">{t.client?.clientShortCode}</span>
+                <span className="font-medium text-foreground">{t.client?.clientName}</span>
+                <span className="ml-1.5 rounded bg-background px-1.5 py-0.5 text-xs font-mono text-(--gray-500)">{t.client?.clientShortCode}</span>
               </span>
             ),
           },
-          { key: 'category', label: 'Category', subtitle: true, cell: t => t.category, className: 'text-[var(--gray-500)]' },
-          { key: 'teamLeader', label: 'Team Leader', cell: t => t.teamLeader?.name || '—', className: 'text-[var(--gray-500)]' },
+          { key: 'category', label: 'Category', subtitle: true, cell: t => t.category, className: 'text-(--gray-500)' },
+          { key: 'service', label: 'Service', cell: t => t.service || '—', className: 'text-(--gray-500)' },
+          { key: 'teamLeader', label: 'Team Leader', cell: t => t.teamLeader?.name || '—', className: 'text-(--gray-500)' },
           {
             key: 'assignedAt', label: 'Assigned Date',
             cell: t => t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—',
-            className: 'text-[var(--gray-500)] whitespace-nowrap',
+            className: 'text-(--gray-500) whitespace-nowrap',
           },
           {
             key: 'deadline', label: 'Deadline',
             cell: t => {
               const isOverdue = new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
               return (
-                <span className={`whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
+                <span className={`whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-(--gray-500)'}`}>
                   {new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}
                   {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
                 </span>
@@ -387,7 +395,7 @@ function BdmTasksPageBody({ categoryParam }) {
             key: 'status', label: 'Status',
             cell: t => <span className={`badge ${STATUS_COLORS[t.status]}`}>{t.status}</span>,
           },
-          { key: 'files', label: 'Files', cell: t => t._count?.files || 0, className: 'text-[var(--gray-500)]' },
+          { key: 'files', label: 'Files', cell: t => t._count?.files || 0, className: 'text-(--gray-500)' },
         ]}
         actions={t => (
           <>
@@ -411,13 +419,13 @@ function BdmTasksPageBody({ categoryParam }) {
                 </button>
               ))}
               {t.status === 'ASSIGNED' && currentUser?.id === t.assignedById && (
-                <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
+                <button onClick={() => handleEdit(t)} className="rounded p-1.5 text-(--gray-500) hover:bg-primary-light hover:text-foreground dark:hover:text-foreground">
                   <Pencil size={15} />
                 </button>
               )}
               <button
                 onClick={() => setUploadTaskId(uploadTaskId === t.id ? null : t.id)}
-                className="rounded p-1.5 text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]"
+                className="rounded p-1.5 text-(--gray-500) hover:bg-primary-light hover:text-foreground dark:hover:text-foreground"
               >
                 <Upload size={15} />
               </button>
@@ -427,12 +435,12 @@ function BdmTasksPageBody({ categoryParam }) {
                 <input
                   type="file"
                   onChange={e => setUploadFile(e.target.files[0])}
-                  className="text-xs text-[var(--foreground)] file:mr-2 file:rounded-md file:border-0 file:bg-[var(--background)] file:px-2 file:py-1 file:text-xs file:font-medium file:text-[var(--foreground)] dark:file:bg-zinc-700 dark:file:text-zinc-300"
+                  className="text-xs text-foreground file:mr-2 file:rounded-md file:border-0 file:bg-background file:px-2 file:py-1 file:text-xs file:font-medium file:text-foreground dark:file:bg-zinc-700 dark:file:text-zinc-300"
                 />
                 <button
                   onClick={() => handleFileUpload(t.id)}
                   disabled={!uploadFile || uploading}
-                  className="rounded bg-[var(--foreground)] px-2 py-1 text-xs text-white hover:opacity-90 dark:bg-[var(--background)] dark:text-[var(--foreground)] dark:hover:bg-[var(--gray-100)] disabled:opacity-50"
+                  className="rounded bg-foreground px-2 py-1 text-xs text-white hover:opacity-90 dark:bg-background dark:text-foreground dark:hover:bg-(--gray-100) disabled:opacity-50"
                 >
                   {uploading ? 'Uploading...' : 'Upload'}
                 </button>

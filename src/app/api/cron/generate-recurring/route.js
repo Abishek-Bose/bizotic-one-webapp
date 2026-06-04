@@ -38,7 +38,22 @@ export async function GET(req) {
       // Generate new invoice number
       const invoiceNumber = await generateInvoiceNumber(template.documentType)
 
-      // Clone the invoice
+      // Keep the configured billing day stable across runs — the current
+      // nextDate already lands on it — so monthly stays on the 1st, etc.
+      const billingDay = new Date(schedule.nextDate).getDate()
+      // Safety guard: an unrecognised interval leaves nextDate unchanged and the
+      // schedule would re-fire every run forever — pause it instead of looping.
+      const nextDate = calculateNextDate(now, schedule.interval, billingDay)
+      if (nextDate.getTime() <= now.getTime()) {
+        await prisma.recurringInvoice.update({
+          where: { id: schedule.id },
+          data: { active: false },
+        })
+        continue
+      }
+
+      // Clone the invoice — carry every total (incl. discountTotal) and the
+      // per-line discount fields so the clone reconciles like the template.
       const newInvoice = await prisma.invoice.create({
         data: {
           invoiceNumber,
@@ -51,6 +66,7 @@ export async function GET(req) {
           stateOfSupply: template.stateOfSupply,
           subtotal: template.subtotal,
           totalGst: template.totalGst,
+          discountTotal: template.discountTotal,
           grandTotal: template.grandTotal,
           roundOff: template.roundOff,
           notes: template.notes,
@@ -65,6 +81,8 @@ export async function GET(req) {
               unit: item.unit,
               rate: item.rate,
               priceWithTax: item.priceWithTax,
+              discountPercent: item.discountPercent,
+              discountAmount: item.discountAmount,
               taxPercent: item.taxPercent,
               cgst: item.cgst,
               sgst: item.sgst,
@@ -74,9 +92,6 @@ export async function GET(req) {
           },
         },
       })
-
-      // Calculate the next occurrence date
-      const nextDate = calculateNextDate(now, schedule.interval)
 
       await prisma.recurringInvoice.update({
         where: { id: schedule.id },
@@ -99,21 +114,28 @@ export async function GET(req) {
   }
 }
 
-function calculateNextDate(fromDate, interval) {
+function calculateNextDate(fromDate, interval, billingDay) {
   const next = new Date(fromDate)
   switch (interval) {
     case 'weekly':
       next.setDate(next.getDate() + 7)
-      break
+      return next // day-of-month pinning doesn't apply to weekly
     case 'monthly':
       next.setMonth(next.getMonth() + 1)
       break
     case 'quarterly':
       next.setMonth(next.getMonth() + 3)
       break
+    case 'half_yearly':
+      next.setMonth(next.getMonth() + 6)
+      break
     case 'yearly':
       next.setFullYear(next.getFullYear() + 1)
       break
+  }
+  // Pin to the configured billing day (1-28) so the cadence stays on, e.g., the 1st.
+  if (Number.isFinite(billingDay) && billingDay >= 1 && billingDay <= 28) {
+    next.setDate(billingDay)
   }
   return next
 }

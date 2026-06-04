@@ -1,15 +1,27 @@
 import prisma from '@/lib/prisma'
 import { generateInvoiceNumber } from '@/lib/invoiceNumber'
 import { calcInvoiceTotals } from '@/lib/gst'
+import { BILLING_FREQUENCY_VALUES, nextBillingDate } from '@/lib/billingFrequency'
 
 // Best-effort lookup: per-client custom price first (latest NetPriceQuote line for
-// this client+item), then fall back to Item master defaults. Returns null if no
-// item is mapped to this task category — callers treat that as "skip auto-invoice".
+// this client+item), then fall back to Item master defaults. Returns null unless
+// the task's chosen service maps to an Item with auto-billing enabled — callers
+// treat that as "skip auto-invoice".
 async function resolvePricingForTask(task) {
-  if (!task?.category || !task?.clientId) return null
+  if (!task?.service || !task?.clientId) return null
 
-  const item = await prisma.item.findUnique({
-    where: { taskCategory: task.category },
+  // The task's "service" is the name of an Item (type=service) chosen from its
+  // category on the task form. Match name + category to identify the exact
+  // item; require auto-billing so only opted-in items generate invoices, and
+  // order deterministically in the (unconstrained) case of duplicate names.
+  const item = await prisma.item.findFirst({
+    where: {
+      name: task.service,
+      type: 'service',
+      autoBillEnabled: true,
+      ...(task.category ? { category: { name: task.category } } : {}),
+    },
+    orderBy: { updatedAt: 'desc' },
   })
   if (!item) return null
 
@@ -93,7 +105,7 @@ export async function generateProformaForTask(task, createdById) {
       grandTotal,
       roundOff,
       invoiceDate: new Date(),
-      notes: `Auto-generated from task ${task.category}`,
+      notes: `Auto-generated from task ${task.service || task.category}`,
       logoUrl: company?.logoUrl || null,
       signatureUrl: company?.signatureUrl || null,
       upiQrUrl: company?.upiQrUrl || null,
@@ -140,7 +152,7 @@ export async function convertProformaForTask(task, createdById) {
 
   const source = await prisma.invoice.findUnique({
     where: { taskId: task.id },
-    include: { items: true, convertedTo: true },
+    include: { items: { include: { item: { select: { type: true } } } }, convertedTo: true },
   })
   if (!source) return null
   if (source.documentType === 'SALE_INVOICE') return source
@@ -204,9 +216,11 @@ export async function convertProformaForTask(task, createdById) {
     include: { items: true },
   })
 
-  // Stock decrement now that goods/services are confirmed sold.
+  // Stock decrement now that goods are confirmed sold. Skip service items —
+  // they have no physical stock, and auto-bill lines are always services.
   for (const li of source.items) {
     if (!li.itemId || li.qty <= 0) continue
+    if (li.item?.type === 'service') continue
     await prisma.item.update({
       where: { id: li.itemId },
       data: { stockQty: { decrement: li.qty } },
@@ -219,4 +233,45 @@ export async function convertProformaForTask(task, createdById) {
   })
 
   return invoice
+}
+
+// Starts a recurring auto-bill schedule keyed off the just-generated SALE_INVOICE.
+// Fires on task completion when the task's service item has auto-billing enabled
+// and the task carries a valid `billingFrequency`. The cron
+// (`/api/cron/generate-recurring`) then clones `templateInvoice` at that cadence.
+// Idempotent — RecurringInvoice.invoiceId is unique, so re-completing a task or
+// re-running this is a no-op. Returns null when no schedule applies.
+export async function scheduleRecurringForTask(task, templateInvoice) {
+  if (!task?.id || !templateInvoice?.id) return null
+  // Only schedule off a real sale invoice — never a proforma/estimate.
+  if (templateInvoice.documentType && templateInvoice.documentType !== 'SALE_INVOICE') return null
+
+  // Re-confirm the service item still opts into auto-billing.
+  const pricing = await resolvePricingForTask(task)
+  if (!pricing) return null
+
+  const freq = task.billingFrequency
+  if (!freq || !BILLING_FREQUENCY_VALUES.includes(freq)) {
+    // Auto-bill service completed but no cadence was chosen — generate the
+    // one-off invoice (already done) but surface that no schedule was started.
+    console.warn(`[auto-bill] task ${task.id} service "${task.service}" has no valid billingFrequency; no recurring schedule created`)
+    return null
+  }
+
+  const existing = await prisma.recurringInvoice.findUnique({
+    where: { invoiceId: templateInvoice.id },
+  })
+  if (existing) return existing
+
+  return prisma.recurringInvoice.create({
+    data: {
+      invoiceId: templateInvoice.id,
+      interval: freq,
+      // First recurrence is one full period after this completion (the invoice
+      // generated right now is the immediate "invoice on completion"), pinned to
+      // the item's configured billing day (e.g. the 1st) when set.
+      nextDate: nextBillingDate(new Date(), freq, pricing.item.autoBillDay),
+      active: true,
+    },
+  })
 }

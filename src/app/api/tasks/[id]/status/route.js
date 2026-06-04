@@ -3,7 +3,7 @@ import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { isAdmin } from '@/lib/roles'
 import { notify } from '@/lib/notify'
-import { convertProformaForTask } from '@/lib/autoInvoice'
+import { convertProformaForTask, scheduleRecurringForTask } from '@/lib/autoInvoice'
 
 const VALID_STATUSES = ['ASSIGNED', 'PROCESSING', 'COMPLETED', 'ON_HOLD', 'REVISION']
 
@@ -93,13 +93,22 @@ export async function PUT(req, { params }) {
       }
     })
 
-    // On task completion, convert the auto-generated PROFORMA into a
-    // SALE_INVOICE if one exists. Best-effort — failure here doesn't roll
-    // back the status change.
+    // Auto-convert the task's PROFORMA to a SALE_INVOICE when the work is done,
+    // then — if the service item opts into recurring auto-billing — start a
+    // schedule keyed off that invoice. Both best-effort: the status transition
+    // succeeds regardless.
     if (status === 'COMPLETED') {
-      convertProformaForTask(updated, user.id).catch(err => {
-        console.error('autoInvoice convertProformaForTask failed:', err?.message || err)
-      })
+      convertProformaForTask(updated, user.id)
+        .then(autoInvoice => {
+          if (autoInvoice) {
+            scheduleRecurringForTask(updated, autoInvoice).catch(err => {
+              console.error('Auto-billing schedule failed for task', id, err?.message || err)
+            })
+          }
+        })
+        .catch(err => {
+          console.error('Auto-billing on completion failed for task', id, err?.message || err)
+        })
     }
 
     // Notify the task creator (BDM/leader/member) via the unified dispatcher

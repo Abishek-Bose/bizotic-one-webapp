@@ -4,6 +4,7 @@ import { useState, useEffect, useId } from 'react'
 import { X, RefreshCw } from 'lucide-react'
 import { useToast } from '@/components/Toast'
 import DateInput from '@/components/DateInput'
+import { BILLING_FREQUENCIES, nextBillingDate } from '@/lib/billingFrequency'
 
 const TAX_RATES = [0, 5, 12, 18, 28]
 
@@ -32,6 +33,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
     openingStockDate: '',
     reorderPoint: '',
     minStockQty: '',
+    autoBillEnabled: false,
+    autoBillFrequencies: [],
+    autoBillDay: '',
   })
   const [subTab, setSubTab] = useState('pricing')
   const [saving, setSaving] = useState(false)
@@ -65,6 +69,9 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
         openingStockDate: item.openingStockDate ? new Date(item.openingStockDate).toISOString().slice(0, 10) : '',
         reorderPoint: item.reorderPoint != null ? item.reorderPoint : '',
         minStockQty: item.minStockQty != null ? item.minStockQty : '',
+        autoBillEnabled: !!item.autoBillEnabled,
+        autoBillFrequencies: Array.isArray(item.autoBillFrequencies) ? item.autoBillFrequencies : [],
+        autoBillDay: item.autoBillDay != null ? String(item.autoBillDay) : '',
       })
     }
   }, [item])
@@ -109,6 +116,11 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
         itemCode: form.itemCode.trim() || null,
         hsnCode: form.hsnCode.trim() || null,
         imageUrl: form.imageUrl.trim() || null,
+        autoBillEnabled: !!form.autoBillEnabled,
+        // Only persist frequencies/day while auto-billing is on, so toggling off
+        // doesn't leave stale config behind.
+        autoBillFrequencies: form.autoBillEnabled ? form.autoBillFrequencies : [],
+        autoBillDay: form.autoBillEnabled && form.autoBillDay !== '' ? parseInt(form.autoBillDay, 10) : null,
       }
 
       const url = isEdit ? `/api/items/${item.id}` : '/api/items'
@@ -137,15 +149,15 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-none sm:rounded-xl border-0 sm:border border-[var(--card-border)] bg-[var(--card-bg)] shadow-xl mx-2 sm:mx-auto"
+        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-none sm:rounded-xl border-0 sm:border border-(--card-border) bg-(--card-bg) shadow-xl mx-2 sm:mx-auto"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--card-border)] px-4 sm:px-5 py-3.5">
-          <h3 className="text-sm font-semibold text-[var(--foreground)]">
+        <div className="flex items-center justify-between border-b border-(--card-border) px-4 sm:px-5 py-3.5">
+          <h3 className="text-sm font-semibold text-foreground">
             {isEdit ? 'Edit Item' : 'Add New Item'}
           </h3>
-          <button onClick={onClose} className="rounded p-1 text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]">
+          <button onClick={onClose} className="rounded p-1 text-(--gray-500) hover:text-foreground dark:hover:text-foreground">
             <X size={18} />
           </button>
         </div>
@@ -158,7 +170,7 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
           )}
 
           {/* Product / Service Toggle */}
-          <div className="flex gap-1 rounded-lg bg-[var(--background)] p-1 w-fit">
+          <div className="flex gap-1 rounded-lg bg-background p-1 w-fit">
             {['product', 'service'].map(t => (
               <button
                 key={t}
@@ -166,8 +178,8 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                 onClick={() => set('type', t)}
                 className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
                   form.type === t
-                    ? 'bg-white dark:bg-[var(--background)] text-[var(--foreground)] shadow-sm'
-                    : 'text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]'
+                    ? 'bg-white dark:bg-background text-foreground shadow-sm'
+                    : 'text-(--gray-500) hover:text-foreground dark:hover:text-foreground'
                 }`}
               >
                 {t.charAt(0).toUpperCase() + t.slice(1)}
@@ -179,7 +191,7 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Item Name */}
             <div>
-              <label htmlFor={`${fieldId}-name`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
+              <label htmlFor={`${fieldId}-name`} className="block text-sm font-medium text-foreground mb-1.5">
                 Item Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -188,30 +200,30 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                 value={form.name}
                 onChange={e => set('name', e.target.value)}
                 placeholder="Enter item name"
-                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground placeholder-(--gray-500) dark:placeholder-(--gray-500) outline-none focus:border-primary dark:focus:border-primary"
               />
             </div>
 
             {/* HSN / SAC Code */}
             <div>
-              <label htmlFor={`${fieldId}-hsnCode`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">{form.type === 'service' ? 'SAC Code' : 'HSN Code'}</label>
+              <label htmlFor={`${fieldId}-hsnCode`} className="block text-sm font-medium text-foreground mb-1.5">{form.type === 'service' ? 'SAC Code' : 'HSN Code'}</label>
               <input
                 id={`${fieldId}-hsnCode`}
                 value={form.hsnCode}
                 onChange={e => set('hsnCode', e.target.value)}
                 placeholder={form.type === 'service' ? 'e.g. 998314' : 'e.g. 8471'}
-                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground placeholder-(--gray-500) dark:placeholder-(--gray-500) outline-none focus:border-primary dark:focus:border-primary"
               />
             </div>
 
             {/* Unit */}
             <div>
-              <label htmlFor={`${fieldId}-unitId`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Unit</label>
+              <label htmlFor={`${fieldId}-unitId`} className="block text-sm font-medium text-foreground mb-1.5">Unit</label>
               <select
                 id={`${fieldId}-unitId`}
                 value={form.unitId}
                 onChange={e => set('unitId', e.target.value)}
-                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
               >
                 <option value="">Select Unit</option>
                 {units.map(u => (
@@ -222,12 +234,12 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Category */}
             <div>
-              <label htmlFor={`${fieldId}-categoryId`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Category</label>
+              <label htmlFor={`${fieldId}-categoryId`} className="block text-sm font-medium text-foreground mb-1.5">Category</label>
               <select
                 id={`${fieldId}-categoryId`}
                 value={form.categoryId}
                 onChange={e => set('categoryId', e.target.value)}
-                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
               >
                 <option value="">Select Category</option>
                 {categories.map(c => (
@@ -238,20 +250,20 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Item Code */}
             <div>
-              <label htmlFor={`${fieldId}-itemCode`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Item Code</label>
+              <label htmlFor={`${fieldId}-itemCode`} className="block text-sm font-medium text-foreground mb-1.5">Item Code</label>
               <div className="flex gap-2">
                 <input
                   id={`${fieldId}-itemCode`}
                   value={form.itemCode}
                   onChange={e => set('itemCode', e.target.value)}
                   placeholder="e.g. PRD-001"
-                  className="flex-1 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="flex-1 rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground placeholder-(--gray-500) dark:placeholder-(--gray-500) outline-none focus:border-primary dark:focus:border-primary"
                 />
                 <button
                   type="button"
                   onClick={generateItemCode}
                   title="Auto-generate"
-                  className="rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-2.5 text-[var(--gray-500)] hover:bg-[var(--background)] dark:hover:bg-[var(--primary-light)]"
+                  className="rounded-lg border border-(--card-border) bg-background px-2.5 text-(--gray-500) hover:bg-background dark:hover:bg-primary-light"
                 >
                   <RefreshCw size={15} />
                 </button>
@@ -260,19 +272,19 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
 
             {/* Image URL */}
             <div>
-              <label htmlFor={`${fieldId}-imageUrl`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Image URL</label>
+              <label htmlFor={`${fieldId}-imageUrl`} className="block text-sm font-medium text-foreground mb-1.5">Image URL</label>
               <input
                 id={`${fieldId}-imageUrl`}
                 value={form.imageUrl}
                 onChange={e => set('imageUrl', e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground placeholder-(--gray-500) dark:placeholder-(--gray-500) outline-none focus:border-primary dark:focus:border-primary"
               />
             </div>
           </div>
 
           {/* Sub-tabs: Pricing | Stock */}
-          <div className="flex gap-1 rounded-lg bg-[var(--background)] p-1 w-fit">
+          <div className="flex gap-1 rounded-lg bg-background p-1 w-fit">
             {['pricing', 'stock'].map(t => (
               <button
                 key={t}
@@ -280,8 +292,8 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                 onClick={() => setSubTab(t)}
                 className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
                   subTab === t
-                    ? 'bg-white dark:bg-[var(--background)] text-[var(--foreground)] shadow-sm'
-                    : 'text-[var(--gray-500)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)]'
+                    ? 'bg-white dark:bg-background text-foreground shadow-sm'
+                    : 'text-(--gray-500) hover:text-foreground dark:hover:text-foreground'
                 }`}
               >
                 {t.charAt(0).toUpperCase() + t.slice(1)}
@@ -293,7 +305,7 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Sale Price */}
               <div>
-                <label htmlFor={`${fieldId}-salePrice`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Sale Price</label>
+                <label htmlFor={`${fieldId}-salePrice`} className="block text-sm font-medium text-foreground mb-1.5">Sale Price</label>
                 <input
                   id={`${fieldId}-salePrice`}
                   type="number"
@@ -301,22 +313,22 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                   min="0"
                   value={form.salePrice}
                   onChange={e => set('salePrice', e.target.value)}
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
                 />
                 <label className="flex items-center gap-2 mt-1.5">
                   <input
                     type="checkbox"
                     checked={form.salePriceWithTax}
                     onChange={e => set('salePriceWithTax', e.target.checked)}
-                    className="rounded border-[var(--card-border)] dark:border-[var(--card-border)]"
+                    className="rounded border-(--card-border) dark:border-(--card-border)"
                   />
-                  <span className="text-xs text-[var(--gray-500)]">Price includes tax</span>
+                  <span className="text-xs text-(--gray-500)">Price includes tax</span>
                 </label>
               </div>
 
               {/* Wholesale Price */}
               <div>
-                <label htmlFor={`${fieldId}-wholesalePrice`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Wholesale Price</label>
+                <label htmlFor={`${fieldId}-wholesalePrice`} className="block text-sm font-medium text-foreground mb-1.5">Wholesale Price</label>
                 <input
                   id={`${fieldId}-wholesalePrice`}
                   type="number"
@@ -325,13 +337,13 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                   value={form.wholesalePrice}
                   onChange={e => set('wholesalePrice', e.target.value)}
                   placeholder="Optional"
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground placeholder-(--gray-500) dark:placeholder-(--gray-500) outline-none focus:border-primary dark:focus:border-primary"
                 />
               </div>
 
               {/* Purchase Price */}
               <div>
-                <label htmlFor={`${fieldId}-purchasePrice`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Purchase Price</label>
+                <label htmlFor={`${fieldId}-purchasePrice`} className="block text-sm font-medium text-foreground mb-1.5">Purchase Price</label>
                 <input
                   id={`${fieldId}-purchasePrice`}
                   type="number"
@@ -339,27 +351,27 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                   min="0"
                   value={form.purchasePrice}
                   onChange={e => set('purchasePrice', e.target.value)}
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
                 />
                 <label className="flex items-center gap-2 mt-1.5">
                   <input
                     type="checkbox"
                     checked={form.purchasePriceWithTax}
                     onChange={e => set('purchasePriceWithTax', e.target.checked)}
-                    className="rounded border-[var(--card-border)] dark:border-[var(--card-border)]"
+                    className="rounded border-(--card-border) dark:border-(--card-border)"
                   />
-                  <span className="text-xs text-[var(--gray-500)]">Price includes tax</span>
+                  <span className="text-xs text-(--gray-500)">Price includes tax</span>
                 </label>
               </div>
 
               {/* Tax Rate */}
               <div>
-                <label htmlFor={`${fieldId}-taxRate`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Tax Rate (%)</label>
+                <label htmlFor={`${fieldId}-taxRate`} className="block text-sm font-medium text-foreground mb-1.5">Tax Rate (%)</label>
                 <select
                   id={`${fieldId}-taxRate`}
                   value={form.taxRate}
                   onChange={e => set('taxRate', e.target.value)}
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
                 >
                   {TAX_RATES.map(r => (
                     <option key={r} value={r}>{r}%</option>
@@ -379,21 +391,21 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Stock Qty */}
               <div>
-                <label htmlFor={`${fieldId}-stockQty`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Current Stock Qty</label>
+                <label htmlFor={`${fieldId}-stockQty`} className="block text-sm font-medium text-foreground mb-1.5">Current Stock Qty</label>
                 <input
                   id={`${fieldId}-stockQty`}
                   type="number"
                   step="0.01"
                   value={form.stockQty}
                   onChange={e => set('stockQty', e.target.value)}
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
                 />
-                <p className="mt-1 text-xs text-[var(--gray-500)]">Use the Adjust button on detail page for manual changes after creation.</p>
+                <p className="mt-1 text-xs text-(--gray-500)">Use the Adjust button on detail page for manual changes after creation.</p>
               </div>
 
               {/* Stock Value */}
               <div>
-                <label htmlFor={`${fieldId}-stockValue`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Stock Value (₹)</label>
+                <label htmlFor={`${fieldId}-stockValue`} className="block text-sm font-medium text-foreground mb-1.5">Stock Value (₹)</label>
                 <input
                   id={`${fieldId}-stockValue`}
                   type="number"
@@ -401,14 +413,14 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                   min="0"
                   value={form.stockValue}
                   onChange={e => set('stockValue', e.target.value)}
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
                 />
-                <p className="mt-1 text-xs text-[var(--gray-500)]">Auto-calculated from Qty × Purchase Price.</p>
+                <p className="mt-1 text-xs text-(--gray-500)">Auto-calculated from Qty × Purchase Price.</p>
               </div>
 
               {/* Opening Stock */}
               <div>
-                <label htmlFor={`${fieldId}-openingStock`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Opening Stock</label>
+                <label htmlFor={`${fieldId}-openingStock`} className="block text-sm font-medium text-foreground mb-1.5">Opening Stock</label>
                 <input
                   id={`${fieldId}-openingStock`}
                   type="number"
@@ -416,25 +428,25 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                   value={form.openingStock}
                   onChange={e => set('openingStock', e.target.value)}
                   placeholder="0"
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
                 />
-                <p className="mt-1 text-xs text-[var(--gray-500)]">Stock you started with — for opening reports.</p>
+                <p className="mt-1 text-xs text-(--gray-500)">Stock you started with — for opening reports.</p>
               </div>
 
               {/* Opening Stock Date */}
               <div>
-                <label htmlFor={`${fieldId}-openingStockDate`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">As of Date</label>
+                <label htmlFor={`${fieldId}-openingStockDate`} className="block text-sm font-medium text-foreground mb-1.5">As of Date</label>
                 <DateInput
                   id={`${fieldId}-openingStockDate`}
                   value={form.openingStockDate}
                   onChange={e => set('openingStockDate', e.target.value)}
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
                 />
               </div>
 
               {/* Reorder Point */}
               <div>
-                <label htmlFor={`${fieldId}-reorderPoint`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Reorder Point</label>
+                <label htmlFor={`${fieldId}-reorderPoint`} className="block text-sm font-medium text-foreground mb-1.5">Reorder Point</label>
                 <input
                   id={`${fieldId}-reorderPoint`}
                   type="number"
@@ -443,14 +455,14 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                   value={form.reorderPoint}
                   onChange={e => set('reorderPoint', e.target.value)}
                   placeholder="When stock falls below this, alert"
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
                 />
-                <p className="mt-1 text-xs text-[var(--gray-500)]">Triggers a low-stock badge on the items list.</p>
+                <p className="mt-1 text-xs text-(--gray-500)">Triggers a low-stock badge on the items list.</p>
               </div>
 
               {/* Min Stock Qty */}
               <div>
-                <label htmlFor={`${fieldId}-minStockQty`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Min Stock Qty</label>
+                <label htmlFor={`${fieldId}-minStockQty`} className="block text-sm font-medium text-foreground mb-1.5">Min Stock Qty</label>
                 <input
                   id={`${fieldId}-minStockQty`}
                   type="number"
@@ -459,25 +471,112 @@ export default function AddItemForm({ item, categories, units, onClose, onSaved 
                   value={form.minStockQty}
                   onChange={e => set('minStockQty', e.target.value)}
                   placeholder="Absolute minimum"
-                  className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
                 />
               </div>
             </div>
           )}
 
+          {/* Auto-billing — when this item is chosen as a task's service and
+              the task is completed, generate the invoice and start a recurring
+              schedule at the cadence the task creator picks. */}
+          <div className="rounded-lg border border-(--card-border) bg-background p-4">
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.autoBillEnabled}
+                onChange={e => set('autoBillEnabled', e.target.checked)}
+                className="h-4 w-4 rounded border-(--card-border)"
+              />
+              <span className="text-sm font-medium text-foreground">Enable auto-billing</span>
+            </label>
+            <p className="mt-1.5 ml-6.5 text-xs text-(--gray-500)">
+              When a task using this item (as its service) is completed, the system auto-generates an invoice from this item&apos;s sale price + tax, then repeats it on the selected schedule.
+            </p>
+
+            {form.autoBillEnabled && (
+              <div className="mt-3 ml-6.5">
+                <p className="mb-2 text-xs font-medium text-foreground">Allowed billing frequencies</p>
+                <div className="flex flex-wrap gap-x-5 gap-y-2">
+                  {BILLING_FREQUENCIES.map(f => {
+                    const checked = form.autoBillFrequencies.includes(f.value)
+                    return (
+                      <label key={f.value} className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={e => set(
+                            'autoBillFrequencies',
+                            e.target.checked
+                              ? [...form.autoBillFrequencies, f.value]
+                              : form.autoBillFrequencies.filter(v => v !== f.value),
+                          )}
+                          className="h-4 w-4 rounded border-(--card-border)"
+                        />
+                        <span className="text-sm text-foreground">{f.label}</span>
+                      </label>
+                    )
+                  })}
+                </div>
+                <p className="mt-2 text-xs text-(--gray-500)">
+                  The task creator picks one of these as the recurring cadence for each client.
+                </p>
+
+                <div className="mt-4">
+                  <label htmlFor="item-autobill-day" className="block text-xs font-medium text-foreground mb-1.5">Billing day of month</label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-(--gray-500)">Bill on day</span>
+                    <input
+                      id="item-autobill-day"
+                      type="number"
+                      min="1"
+                      max="28"
+                      value={form.autoBillDay}
+                      onChange={e => set('autoBillDay', e.target.value)}
+                      placeholder="1"
+                      className="w-20 rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-2 text-sm text-foreground outline-none focus:border-primary dark:focus:border-primary"
+                    />
+                    <span className="text-xs text-(--gray-500)">of each billing month</span>
+                    {/* Live preview: next billing date per enabled cadence, computed from today. */}
+                    {(() => {
+                      const enabled = BILLING_FREQUENCIES.filter(f => form.autoBillFrequencies.includes(f.value))
+                      if (!enabled.length) return null
+                      const day = parseInt(form.autoBillDay, 10)
+                      const fmt = d => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                      const today = new Date()
+                      return (
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs text-(--gray-500)">→</span>
+                          {enabled.map(f => (
+                            <span key={f.value} className="rounded bg-primary-light px-1.5 py-0.5 text-xs font-medium text-primary" title={`Next ${f.label.toLowerCase()} bill (example from today)`}>
+                              {f.label}: {fmt(nextBillingDate(today, f.value, day))}
+                            </span>
+                          ))}
+                        </span>
+                      )
+                    })()}
+                  </div>
+                  <p className="mt-1.5 text-xs text-(--gray-500)">
+                    e.g. 1 = the 1st of every month (or the 1st of each quarter/half-year/year). Dates above are examples from today; the real schedule starts when a task completes. Leave blank to bill on the task-completion day. 1–28.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Footer Buttons */}
-          <div className="flex justify-end gap-2 pt-4 border-t border-[var(--card-border)]">
+          <div className="flex justify-end gap-2 pt-4 border-t border-(--card-border)">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:hover:bg-[var(--primary-light)]"
+              className="rounded-lg bg-background px-4 py-2 text-sm font-medium text-(--gray-500) hover:bg-(--gray-100) dark:hover:bg-primary-light"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50"
             >
               {saving ? 'Saving...' : isEdit ? 'Update Item' : 'Create Item'}
             </button>

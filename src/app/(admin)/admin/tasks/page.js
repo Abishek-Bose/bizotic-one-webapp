@@ -14,6 +14,7 @@ import GstCategoryView, { isGstCategory } from '@/components/gst-category-router
 import ConfirmDialog from '@/components/ConfirmDialog'
 import PageHeader from '@/components/PageHeader'
 import DateInput from '@/components/DateInput'
+import CategoryServiceSelect from '@/components/tasks/CategoryServiceSelect'
 import { uploadTaskFiles, prettyFileSize } from '@/lib/uploadTaskFiles'
 import ResponsiveTable from '@/components/mobile/ResponsiveTable'
 import OverflowMenu from '@/components/mobile/OverflowMenu'
@@ -22,6 +23,7 @@ const EXPORT_COLUMNS = [
   { label: 'Client', accessor: t => t.client?.clientName || '' },
   { label: 'Code', accessor: t => t.client?.clientShortCode || '' },
   { label: 'Category', accessor: t => t.category },
+  { label: 'Service', accessor: t => t.service || '' },
   { label: 'Description', accessor: t => t.description },
   { label: 'Assigned By', accessor: t => t.assignedBy?.name || '' },
   { label: 'Team Leader', accessor: t => t.teamLeader?.name || '' },
@@ -69,7 +71,7 @@ function AdminTasksPageBody({ categoryParam }) {
   const [selected, setSelected] = useState(() => new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
   const [bulkConfirm, setBulkConfirm] = useState(false)
-  const [form, setForm] = useState({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
+  const [form, setForm] = useState({ clientId: '', bdmId: '', category: '', service: '', billingFrequency: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
   const [error, setError] = useState('')
   const [attachments, setAttachments] = useState([])
   const [showGstModal, setShowGstModal] = useState(false)
@@ -114,7 +116,7 @@ function AdminTasksPageBody({ categoryParam }) {
   useEffect(() => { fetchData() }, [filter, search, page, categoryParam])
 
   function resetForm() {
-    setForm({ clientId: '', bdmId: '', category: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
+    setForm({ clientId: '', bdmId: '', category: '', service: '', billingFrequency: '', description: '', deadline: '', teamLeaderId: '', assignedAt: '' })
     setEditingTask(null)
     setShowForm(false)
     setError('')
@@ -126,6 +128,8 @@ function AdminTasksPageBody({ categoryParam }) {
       clientId: task.client?.id || '',
       bdmId: task.assignedBy?.id || '',
       category: task.category,
+      service: task.service || '',
+      billingFrequency: task.billingFrequency || '',
       description: task.description,
       deadline: task.deadline?.split('T')[0] || '',
       teamLeaderId: task.teamLeader?.id || '',
@@ -266,18 +270,18 @@ function AdminTasksPageBody({ categoryParam }) {
           excelUrl={`/api/tasks/export?${new URLSearchParams({ ...(filter && { status: filter }), ...(search && { search }), ...(categoryParam && { category: categoryParam }) }).toString()}`}
         />
         <div className="relative w-full sm:w-auto">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-(--gray-500)" />
           <input
             placeholder="Search client or category..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="form-input pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)] dark:focus:border-[var(--primary)] w-full sm:w-64"
+            className="form-input pl-9 pr-3 text-sm outline-none focus:border-primary dark:focus:border-primary w-full sm:w-64"
           />
         </div>
         {categoryParam === 'GST Registration' && (
           <button
             onClick={() => { setGstLockedClientId(''); setShowGstModal(true) }}
-            className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+            className="flex items-center gap-2 rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-1.5 text-sm font-medium text-foreground hover:bg-primary-light hover:text-primary"
           >
             <FileText size={16} /> Add GST Detail
           </button>
@@ -304,7 +308,7 @@ function AdminTasksPageBody({ categoryParam }) {
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === s ? 'bg-[var(--primary)] text-white' : 'bg-[var(--card-bg)] text-[var(--menu-text)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] border border-[var(--card-border)]'}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === s ? 'bg-primary text-white' : 'bg-(--card-bg) text-(--menu-text) hover:bg-primary-light hover:text-primary border border-(--card-border)'}`}
           >
             {s || 'All'}
           </button>
@@ -315,12 +319,12 @@ function AdminTasksPageBody({ categoryParam }) {
       {showForm && (
         <div className="card p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-[var(--foreground)]">{editingTask ? 'Edit Task' : 'Create New Task'}</h2>
+            <h2 className="text-sm font-bold text-foreground">{editingTask ? 'Edit Task' : 'Create New Task'}</h2>
             {categoryParam === 'GST Registration' && form.clientId && !editingTask && (
               <button
                 type="button"
                 onClick={() => { setGstLockedClientId(form.clientId); setShowGstModal(true) }}
-                className="flex items-center gap-2 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+                className="flex items-center gap-2 rounded-lg border border-(--card-border) bg-(--card-bg) px-3 py-1.5 text-xs font-medium text-foreground hover:bg-primary-light hover:text-primary"
               >
                 <FileText size={14} /> Add GST Detail
               </button>
@@ -333,7 +337,7 @@ function AdminTasksPageBody({ categoryParam }) {
               value={form.clientId}
               onChange={e => handleClientChange(e.target.value)}
               disabled={!!editingTask}
-              className="form-input disabled:bg-[var(--background)] disabled:text-[var(--gray-500)] dark:disabled:bg-[var(--card-bg)]/50 dark:disabled:text-[var(--gray-500)]"
+              className="form-input disabled:bg-background disabled:text-(--gray-500) dark:disabled:bg-(--card-bg)/50 dark:disabled:text-(--gray-500)"
             >
               <option value="">Select Client</option>
               {clients.map(c => (
@@ -351,12 +355,15 @@ function AdminTasksPageBody({ categoryParam }) {
                 <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
               ))}
             </select>
-            <input
-              placeholder="Category (e.g. Logo Design)"
-              required
-              value={form.category}
-              onChange={e => setForm({ ...form, category: e.target.value })}
-              className="form-input placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
+            <CategoryServiceSelect
+              category={form.category}
+              service={form.service}
+              billingFrequency={form.billingFrequency}
+              onCategoryChange={val => setForm(f => ({ ...f, category: val }))}
+              onServiceChange={val => setForm(f => ({ ...f, service: val }))}
+              onBillingFrequencyChange={val => setForm(f => ({ ...f, billingFrequency: val }))}
+              lockedCategory={categoryParam}
+              className="form-input"
             />
             <select
               required
@@ -374,7 +381,7 @@ function AdminTasksPageBody({ categoryParam }) {
               required
               value={form.description}
               onChange={e => setForm({ ...form, description: e.target.value })}
-              className="form-input sm:col-span-2 placeholder-[var(--gray-500)] dark:placeholder-[var(--gray-500)]"
+              className="form-input sm:col-span-2 placeholder-(--gray-500) dark:placeholder-(--gray-500)"
               rows={3}
             />
             <DateInput
@@ -392,7 +399,7 @@ function AdminTasksPageBody({ categoryParam }) {
             />
             {!editingTask && (
               <div className="sm:col-span-2">
-                <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--gray-500)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)]">
+                <label className="flex items-center gap-2 cursor-pointer rounded-lg border border-dashed border-(--card-border) bg-background px-3 py-2 text-sm text-(--gray-500) hover:bg-primary-light hover:text-primary">
                   <Paperclip size={15} />
                   <span>Attach files (Word, PDF, Excel, CSV, ZIP, images, code — any type, max 25MB each)</span>
                   <input
@@ -405,14 +412,14 @@ function AdminTasksPageBody({ categoryParam }) {
                 {attachments.length > 0 && (
                   <ul className="mt-2 space-y-1">
                     {attachments.map((f, i) => (
-                      <li key={i} className="flex items-center gap-2 rounded-lg bg-[var(--background)] px-3 py-1.5 text-xs">
-                        <Paperclip size={12} className="text-[var(--gray-500)]" />
-                        <span className="flex-1 truncate text-[var(--foreground)]">{f.name}</span>
-                        <span className="text-[var(--gray-500)]">{prettyFileSize(f.size)}</span>
+                      <li key={i} className="flex items-center gap-2 rounded-lg bg-background px-3 py-1.5 text-xs">
+                        <Paperclip size={12} className="text-(--gray-500)" />
+                        <span className="flex-1 truncate text-foreground">{f.name}</span>
+                        <span className="text-(--gray-500)">{prettyFileSize(f.size)}</span>
                         <button
                           type="button"
                           onClick={() => setAttachments(prev => prev.filter((_, j) => j !== i))}
-                          className="rounded p-0.5 text-[var(--gray-500)] hover:text-red-600"
+                          className="rounded p-0.5 text-(--gray-500) hover:text-red-600"
                           title="Remove"
                         >
                           <X size={13} />
@@ -427,7 +434,7 @@ function AdminTasksPageBody({ categoryParam }) {
               <button type="submit" className="btn btn-primary">
                 {editingTask ? 'Update' : 'Create'}
               </button>
-              <button type="button" onClick={resetForm} className="rounded-lg bg-[var(--background)] px-4 py-2 text-sm font-medium text-[var(--gray-500)] hover:bg-[var(--gray-100)] dark:bg-[var(--card-bg)] dark:text-[var(--gray-500)] dark:hover:bg-[var(--primary-light)]">
+              <button type="button" onClick={resetForm} className="rounded-lg bg-background px-4 py-2 text-sm font-medium text-(--gray-500) hover:bg-(--gray-100) dark:bg-(--card-bg) dark:text-(--gray-500) dark:hover:bg-primary-light">
                 Cancel
               </button>
             </div>
@@ -452,29 +459,30 @@ function AdminTasksPageBody({ categoryParam }) {
             primary: true,
             cell: t => (
               <span>
-                <span className="font-medium text-[var(--foreground)]">{t.client?.clientName}</span>
-                <span className="ml-1.5 rounded bg-[var(--background)] px-1.5 py-0.5 text-xs font-mono text-[var(--gray-500)]">{t.client?.clientShortCode}</span>
+                <span className="font-medium text-foreground">{t.client?.clientName}</span>
+                <span className="ml-1.5 rounded bg-background px-1.5 py-0.5 text-xs font-mono text-(--gray-500)">{t.client?.clientShortCode}</span>
               </span>
             ),
           },
-          { key: 'category', label: 'Category', subtitle: true, cell: t => t.category, className: 'text-[var(--gray-500)]' },
+          { key: 'category', label: 'Category', subtitle: true, cell: t => t.category, className: 'text-(--gray-500)' },
+          { key: 'service', label: 'Service', cell: t => t.service || '—', className: 'text-(--gray-500)' },
           {
             key: 'description', label: 'Description',
-            cell: t => <span className="text-[var(--gray-500)] max-w-[200px] truncate inline-block">{t.description}</span>,
+            cell: t => <span className="text-(--gray-500) max-w-50 truncate inline-block">{t.description}</span>,
           },
-          { key: 'assignedBy', label: 'Assigned By', cell: t => t.assignedBy?.name || '—', className: 'text-[var(--gray-500)]' },
-          { key: 'teamLeader', label: 'Team Leader', cell: t => t.teamLeader?.name || '—', className: 'text-[var(--gray-500)]' },
+          { key: 'assignedBy', label: 'Assigned By', cell: t => t.assignedBy?.name || '—', className: 'text-(--gray-500)' },
+          { key: 'teamLeader', label: 'Team Leader', cell: t => t.teamLeader?.name || '—', className: 'text-(--gray-500)' },
           {
             key: 'assignedAt', label: 'Assigned Date',
             cell: t => t.assignedAt ? new Date(t.assignedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : '—',
-            className: 'text-[var(--gray-500)] whitespace-nowrap',
+            className: 'text-(--gray-500) whitespace-nowrap',
           },
           {
             key: 'deadline', label: 'Deadline',
             cell: t => {
               const isOverdue = new Date(t.deadline) < new Date() && t.status !== 'COMPLETED'
               return (
-                <span className={`whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-[var(--gray-500)]'}`}>
+                <span className={`whitespace-nowrap ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-(--gray-500)'}`}>
                   {new Date(t.deadline).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' })}
                   {isOverdue && <span className="ml-1 text-xs">(overdue)</span>}
                 </span>
@@ -483,9 +491,9 @@ function AdminTasksPageBody({ categoryParam }) {
           },
           {
             key: 'status', label: 'Status',
-            cell: t => <span className={`badge ${STATUS_COLORS[t.status] || 'bg-[var(--background)] text-[var(--foreground)]'}`}>{t.status}</span>,
+            cell: t => <span className={`badge ${STATUS_COLORS[t.status] || 'bg-background text-foreground'}`}>{t.status}</span>,
           },
-          { key: 'files', label: 'Files', cell: t => t._count?.files || 0, className: 'text-[var(--gray-500)]' },
+          { key: 'files', label: 'Files', cell: t => t._count?.files || 0, className: 'text-(--gray-500)' },
         ]}
         actions={t => (
           <OverflowMenu>
@@ -526,12 +534,12 @@ function AdminTasksPageBody({ categoryParam }) {
         ]}
       >
         <span className="flex items-center gap-1.5">
-          <UserCog size={14} className="text-[var(--gray-500)]" />
+          <UserCog size={14} className="text-(--gray-500)" />
           <select
             defaultValue=""
             onChange={(e) => { if (e.target.value) { runBulk('reassign', e.target.value); e.target.value = '' } }}
             disabled={bulkBusy}
-            className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-1.5 text-sm text-[var(--foreground)]"
+            className="rounded-lg border border-(--card-border) bg-(--card-bg) px-2 py-1.5 text-sm text-foreground"
           >
             <option value="">Reassign to…</option>
             {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
