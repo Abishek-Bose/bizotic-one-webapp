@@ -49,8 +49,8 @@ async function adminStats(db) {
   const [
     totalClients,
     statusGroup,
-    pendingBills,
-    revenueAgg,
+    legacyPendingBills,
+    legacyRevenueAgg,
     invoiceByStatus,
     tasks,
   ] = await Promise.all([
@@ -65,13 +65,19 @@ async function adminStats(db) {
   const statusCounts = statusCountsFromGroup(statusGroup)
   const totalTasks = Object.values(statusCounts).reduce((s, n) => s + n, 0)
 
-  let invoiced = 0, collected = 0, overdue = 0
+  let invoiced = 0, collected = 0, overdue = 0, newPendingCount = 0
   for (const row of invoiceByStatus) {
     const sum = row._sum.grandTotal || 0
     if (row.status !== 'CANCELLED') invoiced += sum
     if (row.status === 'PAID') collected += sum
     if (row.status === 'OVERDUE') overdue += sum
+    if (['SENT', 'PARTIALLY_PAID', 'OVERDUE'].includes(row.status)) newPendingCount++
   }
+
+  // Combine legacy Billing + new Invoice so revenue cards reflect both.
+  // Legacy Billing is empty in installations that have moved to Invoice.
+  const totalRevenue = (legacyRevenueAgg._sum.amount || 0) + collected
+  const pendingBills = legacyPendingBills + newPendingCount
 
   return {
     counts: {
@@ -85,7 +91,7 @@ async function adminStats(db) {
       pendingBills,
       statusCounts,
     },
-    revenue: { total: revenueAgg._sum.amount || 0 },
+    revenue: { total: totalRevenue },
     billing: {
       invoiced,
       collected,
@@ -107,9 +113,9 @@ async function bdmStats(db, user) {
   const [
     totalClients,
     statusGroup,
-    pendingBills,
-    revenueAgg,
-    pendingAmountAgg,
+    legacyPendingBills,
+    legacyRevenueAgg,
+    legacyPendingAmountAgg,
     invoiceByStatus,
     tasks,
   ] = await Promise.all([
@@ -125,13 +131,23 @@ async function bdmStats(db, user) {
   const statusCounts = statusCountsFromGroup(statusGroup)
   const totalTasks = Object.values(statusCounts).reduce((s, n) => s + n, 0)
 
-  let invoiced = 0, collected = 0, overdue = 0
+  let invoiced = 0, collected = 0, overdue = 0, newPendingCount = 0, newPendingAmount = 0
   for (const row of invoiceByStatus) {
     const sum = row._sum.grandTotal || 0
     if (row.status !== 'CANCELLED') invoiced += sum
     if (row.status === 'PAID') collected += sum
     if (row.status === 'OVERDUE') overdue += sum
+    if (['SENT', 'PARTIALLY_PAID', 'OVERDUE'].includes(row.status)) {
+      newPendingCount++
+      newPendingAmount += sum
+    }
   }
+
+  // Combine legacy Billing + new Invoice so revenue cards reflect both.
+  // Legacy Billing is empty in installations that have moved to Invoice.
+  const totalRevenue = (legacyRevenueAgg._sum.amount || 0) + collected
+  const pendingBills = legacyPendingBills + newPendingCount
+  const pendingAmount = (legacyPendingAmountAgg._sum.amount || 0) + newPendingAmount
 
   return {
     counts: {
@@ -146,8 +162,8 @@ async function bdmStats(db, user) {
       statusCounts,
     },
     revenue: {
-      total: revenueAgg._sum.amount || 0,
-      pendingAmount: pendingAmountAgg._sum.amount || 0,
+      total: totalRevenue,
+      pendingAmount,
     },
     billing: {
       invoiced,

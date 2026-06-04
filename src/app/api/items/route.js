@@ -10,9 +10,10 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    // Items are shared catalogue data with no per-user ownership. Every role
+    // has a billing/new page whose line-item picker reads this endpoint, so any
+    // authenticated user may LIST items. Mutations (POST/PUT/DELETE) stay
+    // admin-only below.
     const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)

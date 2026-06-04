@@ -84,6 +84,16 @@ export function useUser() {
  *   {can('deals.create') && <button>Add Deal</button>}
  */
 export function useHasPermission() {
-  const { user } = useUser()
-  return useCallback((key) => userCanClient(user, key), [user])
+  const { user, loading } = useUser()
+  return useCallback((key) => {
+    // During the initial /api/auth/me fetch, optimistically grant every
+    // permission. Otherwise the sidebar renders without permission-gated
+    // items (Clients/Deals/Leads/Tasks all carry `permission` props, so the
+    // entire CRM section visibly drops to its single non-gated child
+    // "Calendar" for the first ~200ms of every page load before snapping
+    // back to the full menu). Server-side route handlers still enforce
+    // every permission via userHasPermission() — this is UI-only.
+    if (loading) return true
+    return userCanClient(user, key)
+  }, [user, loading])
 }

@@ -10,9 +10,8 @@ export async function GET() {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    // Any authenticated user may LIST item categories — billing pickers across
+    // all roles need them. Mutations stay admin-only below.
     const db = forOrg(user.organizationId)
 
     const categories = await db.itemCategory.findMany({

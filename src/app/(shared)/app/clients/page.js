@@ -81,10 +81,22 @@ export default function AdminClientsPage() {
 
   async function fetchClientDetail(id) {
     setDetailLoading(true)
-    const res = await fetch(`/api/clients/${id}`)
-    const data = await res.json()
-    setClientDetail(data.client || null)
-    setDetailLoading(false)
+    try {
+      const res = await fetch(`/api/clients/${id}`)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        // Surface the failure instead of silently rendering a blank panel.
+        toast.error(data.error || 'Failed to load client details')
+        setClientDetail(null)
+        return
+      }
+      setClientDetail(data.client || null)
+    } catch {
+      toast.error('Failed to load client details')
+      setClientDetail(null)
+    } finally {
+      setDetailLoading(false)
+    }
   }
 
   function handleSelectClient(client) {
@@ -136,7 +148,21 @@ export default function AdminClientsPage() {
 
   function handleFormSaved(savedClient, stayOpen) {
     if (!stayOpen) setShowForm(false)
+
+    // On CREATE: clear any active search and jump to page 1 so the new
+    // client (which sorts to the top by createdAt DESC) is actually in
+    // the visible slice. Without this the list refetches but the new row
+    // sits outside the current search/page window — looks like the
+    // create silently failed.
+    const isCreate = !editingClient
+    if (isCreate) {
+      setSearch('')
+      setPage(1)
+    }
+    // Always refetch — useEffect([search, page]) won't fire if filters
+    // didn't actually change.
     fetchClients()
+
     // Refresh detail if editing the currently selected client
     if (selectedClient && savedClient.id === selectedClient.id) {
       fetchClientDetail(savedClient.id)

@@ -1,7 +1,6 @@
 ﻿import { NextResponse } from 'next/server'
 import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
 // GET /api/clients/[id] â€” Get single client (Admin, BDM)
 export async function GET(req, { params }) {
@@ -59,13 +58,16 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 })
     }
 
-    // Non-admin users can only view their own clients (where they are bdmId).
-    if (!isAdmin(user) && client.bdmId !== user.id) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    // No per-owner ownership filter here: the clients.view permission gate
+    // above is the sole authority for visibility, matching GET /api/clients
+    // (the list). The old `!isAdmin && client.bdmId !== user.id → 403` check
+    // was inconsistent with the list — every role can see every client in the
+    // list, so a non-admin clicking a client they don't own would get a 403
+    // and a silently-blank detail panel. Removed so the detail matches the list.
 
     return NextResponse.json({ client })
-  } catch {
+  } catch (err) {
+    console.error('[GET /api/clients/[id]] error:', err)
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

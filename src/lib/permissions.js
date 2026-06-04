@@ -43,8 +43,8 @@ export const PERMISSION_CATALOG = [
 
   // Clients
   { key: 'clients.view',        label: 'View Clients',             module: 'Clients',     defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
-  { key: 'clients.create',      label: 'Create Clients',           module: 'Clients',     defaults: ['bdm', 'admin'] },
-  { key: 'clients.edit',        label: 'Edit Clients',             module: 'Clients',     defaults: ['bdm', 'admin'] },
+  { key: 'clients.create',      label: 'Create Clients',           module: 'Clients',     defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
+  { key: 'clients.edit',        label: 'Edit Clients',             module: 'Clients',     defaults: ['team_member', 'team_leader', 'bdm', 'admin'] },
   { key: 'clients.delete',      label: 'Delete Clients',           module: 'Clients',     defaults: ['admin'] },
 
   // Tasks

@@ -38,18 +38,18 @@ export default function TopClients() {
       ) : (
         <div className="space-y-3">
           {clients.map((c, i) => (
-            <div key={c.id || i} className="flex items-center gap-3 rounded-md px-2 py-2 transition-colors" style={{ background: i % 2 === 0 ? 'var(--background)' : 'transparent' }}>
+            <div key={c.clientId || c.id || i} className="flex items-center gap-3 rounded-md px-2 py-2 transition-colors" style={{ background: i % 2 === 0 ? 'var(--background)' : 'transparent' }}>
               <div className="flex size-9 items-center justify-center rounded-md shrink-0" style={{ background: ['#2F80ED18', '#1ABE1718', '#FFA20118', '#E41F0718', '#3538CD18'][i] || '#2F80ED18' }}>
                 <Building2 size={16} style={{ color: ['#2F80ED', '#1ABE17', '#FFA201', '#E41F07', '#3538CD'][i] || '#2F80ED' }} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate" style={{ color: 'var(--foreground)' }}>{c.clientName}</p>
                 <p className="text-[11px]" style={{ color: 'var(--gray-500)' }}>
-                  {c._count?.tasks || 0} tasks · {c.bdm?.name || 'Unassigned'}
+                  {c.totalProjects || 0} tasks · {c.bdm?.name || 'Unassigned'}
                 </p>
               </div>
               <span className="text-sm font-bold shrink-0" style={{ color: 'var(--foreground)' }}>
-                ₹{(c.totalRevenue || 0).toLocaleString()}
+                ₹{(c.totalInvoiced || 0).toLocaleString()}
               </span>
             </div>
           ))}

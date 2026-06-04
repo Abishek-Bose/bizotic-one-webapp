@@ -15,30 +15,32 @@ export async function GET() {
     }
     const db = forOrg(user.organizationId)
 
-    const invoices = await db.billing.findMany({
-      where: { paymentStatus: 'PAID' },
-      select: {
-        amount: true,
-        invoiceDate: true
-      },
-      orderBy: { invoiceDate: 'asc' }
-    })
+    // Read both legacy Billing and new Invoice models so the chart isn't
+    // empty in installations that have migrated to the new Invoice surface.
+    const [legacyInvoices, newInvoices] = await Promise.all([
+      db.billing.findMany({
+        where: { paymentStatus: 'PAID' },
+        select: { amount: true, invoiceDate: true },
+      }),
+      db.invoice.findMany({
+        where: { status: 'PAID' },
+        select: { grandTotal: true, invoiceDate: true },
+      }),
+    ])
 
-    // Group by year
     const yearlyMap = {}
-    for (const inv of invoices) {
-      const year = new Date(inv.invoiceDate).getFullYear().toString()
-
-      if (!yearlyMap[year]) {
-        yearlyMap[year] = { year, revenue: 0, count: 0 }
-      }
-      yearlyMap[year].revenue += inv.amount
+    function bump(d, amount) {
+      const year = new Date(d).getFullYear().toString()
+      if (!yearlyMap[year]) yearlyMap[year] = { year, revenue: 0, count: 0 }
+      yearlyMap[year].revenue += amount
       yearlyMap[year].count += 1
     }
+    for (const inv of legacyInvoices) bump(inv.invoiceDate, inv.amount || 0)
+    for (const inv of newInvoices) bump(inv.invoiceDate, inv.grandTotal || 0)
 
     const yearly = Object.values(yearlyMap).sort((a, b) => a.year.localeCompare(b.year))
 
-    const totalRevenue = invoices.reduce((sum, inv) => sum + inv.amount, 0)
+    const totalRevenue = yearly.reduce((sum, y) => sum + y.revenue, 0)
 
     return NextResponse.json({ yearly, totalRevenue })
   } catch {

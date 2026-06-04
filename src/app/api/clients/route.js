@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
-import { isAdmin } from '@/lib/roles'
 import { userHasPermission } from '@/lib/rbac'
 import { validatePhone, validateGstin, normalisePhone, normaliseGstin } from '@/lib/validation'
 // GET /api/clients — List with role-aware scoping. Admin/sub-admin see every
@@ -22,46 +21,28 @@ export async function GET(req) {
     const search = searchParams.get('search')
     const page = parseInt(searchParams.get('page') || '1', 10)
     const limit = parseInt(searchParams.get('limit') || '10', 10)
-    // Picker mode: relax the ownership filter so non-admin users can see
-    // every client they could plausibly need to log a task/invoice against.
-    // Without this, leader/member users have an empty client dropdown on
-    // Create Task / New Invoice forms.
+    // Picker mode is preserved for caller compatibility but no longer changes
+    // scope — every viewer sees every client (subject to the clients.view
+    // permission gate above).
     const picker = searchParams.get('picker') === 'true'
+    void picker
 
     const where = {}
 
-    // Non-admin scope:
-    //   - default list views: own clients only (where I'm the bdmId)
-    //   - picker mode: own clients OR clients I have a task on (created or
-    //     assigned). Admin/sub-admin always see all.
-    if (!isAdmin(user)) {
-      if (picker) {
-        where.OR = [
-          { bdmId: user.id },
-          { tasks: { some: { OR: [{ assignedById: user.id }, { teamLeaderId: user.id }] } } },
-        ]
-      } else {
-        where.bdmId = user.id
-      }
-    }
+    // No per-role ownership filter: the clients.view permission alone decides
+    // visibility, and every role in PERMISSION_CATALOG defaults grants it.
+    // Removing the bdmId/task-based scoping fixes the "I created a client and
+    // can't see it" bug for non-BDM creators (the POST handler only assigns
+    // bdmId to user.id when user.role === 'bdm', so a team_leader / team_member
+    // creating a client would land it with bdmId=null and the old scope hid
+    // it from them).
 
-    // Search by client name or short code. Wrap in AND to compose with the
-    // picker-mode OR clause above without clobbering it.
     if (search) {
-      const searchClause = {
-        OR: [
-          { clientName: { contains: search, mode: 'insensitive' } },
-          { clientShortCode: { contains: search, mode: 'insensitive' } },
-          { phone: { contains: search } },
-        ],
-      }
-      if (where.OR) {
-        const ownerClause = { OR: where.OR }
-        delete where.OR
-        where.AND = [ownerClause, searchClause]
-      } else {
-        where.OR = searchClause.OR
-      }
+      where.OR = [
+        { clientName: { contains: search, mode: 'insensitive' } },
+        { clientShortCode: { contains: search, mode: 'insensitive' } },
+        { phone: { contains: search } },
+      ]
     }
 
     const [clients, total] = await Promise.all([

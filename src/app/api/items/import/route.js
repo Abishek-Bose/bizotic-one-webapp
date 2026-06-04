@@ -3,6 +3,16 @@ import { forOrg } from '@/lib/tenantPrisma'
 import { getAuthUser } from '@/lib/auth'
 import { bufferToRows } from '@/lib/excel'
 
+// Items are either products or services, and the Items page filters by an exact
+// `type` match (type=product / type=service). Import must normalise the free-text
+// "Type" column to one of those two canonical values — otherwise values like
+// "Product " (trailing space), "Products", or "Goods" get stored verbatim and
+// the imported item shows up in NEITHER tab ("imported items not showing").
+function normaliseItemType(raw) {
+  const t = (raw ?? '').toString().trim().toLowerCase()
+  return t.startsWith('serv') ? 'service' : 'product'
+}
+
 // POST /api/items/import â€” multipart/form-data with field "file"
 // Header row must include: Name (required), HSN Code, Sale Price, Tax Rate (%),
 // Stock Qty, Unit, Category, Purchase Price, Wholesale Price, Item Code
@@ -31,6 +41,11 @@ export async function POST(req) {
 
   let created = 0, updated = 0, skipped = 0
   const errors = []
+  // Track how many rows landed in each tab so the UI can jump the user to the
+  // tab that actually received the import (products vs services). Without this,
+  // importing services while viewing the PRODUCTS tab looks like "X created but
+  // nothing showing".
+  const byType = { product: 0, service: 0 }
 
   for (const [idx, r] of rows.entries()) {
     const name = (r['Name'] || '').toString().trim()
@@ -39,7 +54,7 @@ export async function POST(req) {
     const itemCode = r['Item Code']?.toString().trim() || null
     const data = {
       name,
-      type: (r['Type'] || 'product').toString().toLowerCase(),
+      type: normaliseItemType(r['Type']),
       hsnCode: r['HSN Code']?.toString().trim() || null,
       salePrice: parseFloat(r['Sale Price']) || 0,
       salePriceWithTax: ['yes', 'true', '1'].includes(String(r['Sale Price With Tax']).toLowerCase()),
@@ -61,17 +76,19 @@ export async function POST(req) {
         if (existing) {
           await db.item.update({ where: { id: existing.id }, data })
           updated++
+          byType[data.type] = (byType[data.type] || 0) + 1
           continue
         }
         data.itemCode = itemCode
       }
       await db.item.create({ data })
       created++
+      byType[data.type] = (byType[data.type] || 0) + 1
     } catch (e) {
       skipped++
       errors.push(`Row ${idx + 2}: ${e.message}`)
     }
   }
 
-  return NextResponse.json({ created, updated, skipped, errors: errors.slice(0, 20) })
+  return NextResponse.json({ created, updated, skipped, byType, errors: errors.slice(0, 20) })
 }

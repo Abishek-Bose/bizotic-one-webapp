@@ -55,6 +55,25 @@ export default function AdminItemsPage() {
   const [unitError, setUnitError] = useState('')
 
   // ─── Fetch Functions ──────────────────────────────────────
+
+  // After an Excel import, jump to the tab that actually received the rows.
+  // Items are split across PRODUCTS / SERVICES tabs; importing services while
+  // viewing PRODUCTS otherwise looks like "X created but nothing showing".
+  function handleItemsImported(result) {
+    const byType = result?.byType || {}
+    const activeType = tab === 'PRODUCTS' ? 'product' : 'service'
+    const totalImported = (byType.product || 0) + (byType.service || 0)
+    // Only redirect if the current tab got nothing but the other tab did.
+    if (totalImported > 0 && (byType[activeType] || 0) === 0) {
+      const target = (byType.service || 0) > (byType.product || 0) ? 'SERVICES' : 'PRODUCTS'
+      if (target !== tab) {
+        setTab(target) // tab change triggers fetchItems via the [tab] effect
+        return
+      }
+    }
+    fetchItems()
+  }
+
   async function fetchItems() {
     setItemsLoading(true)
     const type = tab === 'PRODUCTS' ? 'product' : 'service'
@@ -275,7 +294,7 @@ export default function AdminItemsPage() {
               <ExcelImportExport
                 importUrl="/api/items/import"
                 label="Items"
-                onImported={fetchItems}
+                onImported={handleItemsImported}
               />
               <ExportButton
                 columns={EXPORT_COLUMNS}

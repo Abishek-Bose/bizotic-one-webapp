@@ -10,9 +10,8 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    // Any authenticated user may READ a single item — billing pickers across
+    // all roles need it. Mutations (PUT/DELETE) stay admin-only below.
     const db = forOrg(user.organizationId)
 
     const { id } = await params

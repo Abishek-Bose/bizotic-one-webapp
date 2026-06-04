@@ -10,9 +10,8 @@ export async function GET(req) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
-    if (!['admin', 'sub-admin', 'bdm'].includes(user.role)) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    // Any authenticated user may LIST item units — billing pickers across all
+    // roles need them. Mutations stay admin-only below.
     const db = forOrg(user.organizationId)
 
     const { searchParams } = new URL(req.url)

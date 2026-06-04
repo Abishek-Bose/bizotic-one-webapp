@@ -39,7 +39,7 @@ export default function ExcelImportExport({ importUrl, label = 'Data', onImporte
         if (data.errors?.length) {
           console.warn(`${label} import errors:`, data.errors)
         }
-        onImported?.()
+        onImported?.(data)
       }
     } catch {
       toast.error('Network error')

@@ -34,17 +34,17 @@ export function validatePhone(input, { required = false } = {}) {
   return null
 }
 
-// GSTIN structure (15 chars, uppercase):
-//   2 chars  state code (digits 01-37, plus 97 for OIDAR)
-//   10 chars PAN (5 letters + 4 digits + 1 letter)
-//   1 char   entity code (1-9, A-Z)
-//   1 char   literal 'Z' (default; 'Z' for normal taxpayers)
-//   1 char   checksum (alphanumeric)
-const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/
+// GSTIN: 15 chars, uppercase.
+//   - chars 1-2:  state code (2 digits, 01-37 or 97 OIDAR)
+//   - chars 3-15: alphanumeric (loose — the textbook breakdown is
+//     5 letters + 4 digits + letter + entity code + 'Z' + checksum, but
+//     real-world GSTINs do not always match it strictly, so we accept any
+//     uppercase alphanumeric here. The checksum digit is not verified.)
+const GSTIN_RE = /^[0-9]{2}[A-Z0-9]{13}$/
 
 /**
- * Validate a GSTIN. The regex matches the 15-char structure; the checksum
- * digit is not verified (that requires a lookup table).
+ * Validate a GSTIN. Returns a specific message per failure mode so the user
+ * knows whether to keep typing (wrong length) or fix a character.
  *
  * @returns {string|null} error message or null
  */
@@ -54,15 +54,15 @@ export function validateGstin(input, { required = false } = {}) {
   }
   const value = String(input).trim().toUpperCase()
   if (value.length !== 15) {
-    return 'GSTIN must be 15 characters'
+    return `GSTIN must be 15 characters (got ${value.length})`
   }
   if (!GSTIN_RE.test(value)) {
-    return 'GSTIN format is invalid (e.g. 27AAAPL1234C1Z5)'
+    return 'GSTIN must start with a 2-digit state code and contain only uppercase letters and digits (e.g. 27AAAPL1234C1Z5)'
   }
-  // Sanity-check state code is in known range
+  // Sanity-check state code is in the known range
   const state = parseInt(value.slice(0, 2), 10)
   if ((state < 1 || state > 37) && state !== 97) {
-    return 'GSTIN state code is invalid'
+    return `GSTIN state code "${value.slice(0, 2)}" is not a valid Indian state (01-37 or 97)`
   }
   return null
 }

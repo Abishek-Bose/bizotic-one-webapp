@@ -47,6 +47,24 @@ export default function BdmItemsPage() {
     setLoading(false)
   }
 
+  // After an Excel import, jump to the tab that actually received the rows.
+  // Items are split across PRODUCTS / SERVICES tabs; importing services while
+  // viewing PRODUCTS otherwise looks like "X created but nothing showing".
+  function handleItemsImported(result) {
+    fetchSummary()
+    const byType = result?.byType || {}
+    const activeType = tab === 'PRODUCTS' ? 'product' : 'service'
+    const totalImported = (byType.product || 0) + (byType.service || 0)
+    if (totalImported > 0 && (byType[activeType] || 0) === 0) {
+      const target = (byType.service || 0) > (byType.product || 0) ? 'SERVICES' : 'PRODUCTS'
+      if (target !== tab) {
+        setTab(target) // tab change triggers fetchItems via the [tab] effect
+        return
+      }
+    }
+    fetchItems()
+  }
+
   async function fetchSummary() {
     const [prodRes, svcRes] = await Promise.all([
       fetch('/api/items?type=product&limit=1'),
@@ -139,7 +157,7 @@ export default function BdmItemsPage() {
           <ExcelImportExport
             importUrl="/api/items/import"
             label="Items"
-            onImported={fetchItems}
+            onImported={handleItemsImported}
           />
           <ExportButton
             columns={EXPORT_COLUMNS}

@@ -80,6 +80,11 @@ export async function GET(req) {
       }
     })
 
+    // Rank clients by their actual (computed) invoiced revenue — the Prisma
+    // orderBy above sorts by the legacy stored totalRevenue field which is 0
+    // for current data and can't be sorted on the derived value.
+    clientRevenue.sort((a, b) => b.totalInvoiced - a.totalInvoiced)
+
     const totals = {
       totalInvoiced: clientRevenue.reduce((sum, c) => sum + c.totalInvoiced, 0),
       totalPaid: clientRevenue.reduce((sum, c) => sum + c.totalPaid, 0),

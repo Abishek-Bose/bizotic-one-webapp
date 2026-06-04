@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Lock } from 'lucide-react'
 import { adminSections, bdmSections, leaderSections, memberSections } from './Sidebar'
 
@@ -95,9 +95,20 @@ function AccessDenied({ pathname }) {
   )
 }
 
+// Inner component that consumes useSearchParams(). In Next.js 15+ this hook
+// triggers a Suspense boundary during navigation, so we isolate it here and
+// fall back to the page content while params re-resolve — otherwise the
+// outer page goes blank for ~1s on every route change.
+function PrivacyEnforcer({ pathname, blocked, children }) {
+  const searchParams = useSearchParams()
+  if (urlMatchesAny(pathname, searchParams, blocked)) {
+    return <AccessDenied pathname={pathname} />
+  }
+  return children
+}
+
 export default function PrivacyGate({ children }) {
   const pathname = usePathname()
-  const searchParams = useSearchParams()
   const [hiddenKeys, setHiddenKeys] = useState(null) // null = not yet loaded
 
   useEffect(() => {
@@ -128,8 +139,13 @@ export default function PrivacyGate({ children }) {
   // flashing Access Denied for half a second on every nav.
   if (hiddenKeys === null || blocked.length === 0) return children
 
-  if (urlMatchesAny(pathname, searchParams, blocked)) {
-    return <AccessDenied pathname={pathname} />
-  }
-  return children
+  // Only the URL-param check needs Suspense; render children as the fallback
+  // so navigations don't blank the page.
+  return (
+    <Suspense fallback={children}>
+      <PrivacyEnforcer pathname={pathname} blocked={blocked}>
+        {children}
+      </PrivacyEnforcer>
+    </Suspense>
+  )
 }

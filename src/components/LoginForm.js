@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { CheckCircle2, Eye, EyeOff, Mail } from 'lucide-react'
 
@@ -22,6 +22,12 @@ export default function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  // Geolocation prefetch state — coordsRef.current holds the resolved
+  // coords once GPS replies; coordsPromiseRef holds the in-flight prefetch
+  // promise so a fast clicker can await it instead of re-issuing the request.
+  const coordsRef = useRef(null)
+  const coordsPromiseRef = useRef(null)
+  const [locating, setLocating] = useState(false)
 
   const logoutSuccess = searchParams.get('logout') === '1'
 
@@ -31,21 +37,54 @@ export default function LoginForm() {
     return () => clearTimeout(timer)
   }, [logoutSuccess, router])
 
-  function tryGetCoords() {
-    return new Promise(resolve => {
-      if (typeof navigator === 'undefined' || !navigator.geolocation) {
-        resolve(null)
-        return
-      }
+  // Prefetch geolocation as soon as the form mounts.
+  // - Desktop / laptop: browser uses Wi-Fi triangulation, typically sub-second
+  //   to resolve. Even so, if the user clicked Sign In before the prefetch
+  //   returns, we'd send coords=null — and that was the actual bug behind
+  //   the "click 2-3 times to log in" pattern: first click raced past the
+  //   prefetch and the gate had no geo to match.
+  // - Mobile: GPS cold-lock is 5-10s. Same race, slower.
+  //
+  // We resolve a long single timeout (22s outer cap) and `enableHighAccuracy:
+  // true` so the position fed to the server gate is precise enough to fall
+  // inside small (~150m) office geofences instead of bouncing in/out from
+  // Wi-Fi-only triangulation error (typically ±200-500m without GPS).
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return
+    setLocating(true)
+    coordsPromiseRef.current = new Promise(resolve => {
       let settled = false
-      const done = val => { if (!settled) { settled = true; resolve(val) } }
-      navigator.geolocation.getCurrentPosition(
-        pos => done({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => done(null),
-        { timeout: 5000, maximumAge: 60000, enableHighAccuracy: false }
-      )
-      setTimeout(() => done(null), 6000)
+      const done = val => {
+        if (settled) return
+        settled = true
+        setLocating(false)
+        if (val) coordsRef.current = val
+        resolve(val)
+      }
+      try {
+        navigator.geolocation.getCurrentPosition(
+          pos => done({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          () => done(null),
+          { timeout: 20000, maximumAge: 60000, enableHighAccuracy: true },
+        )
+      } catch {
+        done(null)
+      }
+      setTimeout(() => done(null), 22000)
     })
+  }, [])
+
+  // Used by handleSubmit. Returns coords immediately if the prefetch already
+  // resolved; otherwise BLOCKS until the prefetch finishes (the prefetch has
+  // its own 22s self-timeout, so this can't hang forever). Blocking is the
+  // correct behaviour — previously we'd race-timeout and send null, forcing
+  // the user to click Sign In a second time once coords had arrived. Now the
+  // first click works, just showing "Getting location…" on the button while
+  // it waits.
+  async function waitForCoords() {
+    if (coordsRef.current) return coordsRef.current
+    if (!coordsPromiseRef.current) return null
+    return await coordsPromiseRef.current
   }
 
   async function handleSubmit(e) {
@@ -54,7 +93,7 @@ export default function LoginForm() {
     setLoading(true)
 
     try {
-      const coords = await tryGetCoords()
+      const coords = await waitForCoords()
       const payload = { email, password }
       if (coords) {
         payload.lat = coords.lat
@@ -164,7 +203,9 @@ export default function LoginForm() {
         disabled={loading}
         className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
       >
-        {loading ? 'Signing in...' : 'Sign In'}
+        {loading
+          ? (locating && !coordsRef.current ? 'Getting location…' : 'Signing in…')
+          : 'Sign In'}
       </button>
 
       <p className="pt-2 text-center text-sm text-gray-500">
