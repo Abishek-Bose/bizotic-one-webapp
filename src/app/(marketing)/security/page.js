@@ -1,4 +1,5 @@
 import { Icon, SectionEyebrow, GradientCTA } from '@/components/marketing/ui'
+import { MacbookFrame, PhoneFrame } from '@/components/marketing/DeviceFrames'
 
 export const metadata = {
   title: 'Security & Compliance — Bizotic One',
@@ -66,6 +67,25 @@ export default function SecurityPage() {
         </div>
       </section>
 
+      {/* RBAC product shot */}
+      <section className="mx-auto max-w-6xl px-4 pt-20 pb-4 sm:px-6 lg:px-8">
+        <div className="grid items-center gap-12 md:grid-cols-2">
+          <div>
+            <h2 className={`${display} mb-4 text-2xl font-bold text-slate-900 md:text-3xl`}>
+              Per-role permissions, not per-user guesswork
+            </h2>
+            <p className="leading-relaxed text-slate-500">
+              Admins, sub-admins, BDMs, team leaders and members each see only the modules and
+              records relevant to their role — enforced server-side on every request.
+            </p>
+          </div>
+          <MacbookFrame
+            src="/marketing-users.png"
+            alt="User management and role-based access inside Bizotic One"
+          />
+        </div>
+      </section>
+
       {/* Compliance & data handling */}
       <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
         <h2 className={`${display} mb-16 text-center text-3xl font-bold text-slate-900`}>
@@ -91,20 +111,41 @@ export default function SecurityPage() {
             </div>
           ))}
         </div>
+
+        {/* Audit log shot */}
+        <div className="mx-auto mt-20 max-w-5xl">
+          <MacbookFrame
+            src="/marketing-audit.png"
+            alt="Audit log of system activity inside Bizotic One"
+          />
+          <p className="mt-4 text-center text-sm text-slate-500">
+            Every sensitive action — logins, role changes, deletions, GST sync calls — lands in a
+            searchable, exportable audit log.
+          </p>
+        </div>
       </section>
 
       {/* Infrastructure */}
       <section className="bg-indigo-50/40 px-4 py-20 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl text-center">
-          <h2 className={`${display} mb-4 text-2xl font-bold text-slate-900 md:text-3xl`}>
-            Built on trusted infrastructure
-          </h2>
-          <p className="mb-12 text-slate-500">
-            Our platform leverages leading cloud and database providers for reliability and performance.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-12 text-slate-400 md:gap-20">
-            <span className="text-4xl font-bold tracking-tighter">aws</span>
-            <span className="text-3xl font-bold tracking-tight">neon</span>
+        <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
+          <div>
+            <h2 className={`${display} mb-4 text-2xl font-bold text-slate-900 md:text-3xl`}>
+              Built on trusted infrastructure
+            </h2>
+            <p className="mb-10 text-slate-500">
+              Our platform leverages leading cloud and database providers for reliability and
+              performance. Clients sign in over a secure portal — OTP first, never a shared password.
+            </p>
+            <div className="flex flex-wrap items-center gap-10 text-slate-400 md:gap-14">
+              <span className="text-4xl font-bold tracking-tighter">aws</span>
+              <span className="text-3xl font-bold tracking-tight">neon</span>
+            </div>
+          </div>
+          <div className="mx-auto w-65 md:w-75">
+            <PhoneFrame
+              src="/marketing-portal-login.png"
+              alt="Bizotic One client portal secure login"
+            />
           </div>
         </div>
       </section>

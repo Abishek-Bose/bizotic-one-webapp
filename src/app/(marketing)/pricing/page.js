@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { MacbookFrame } from '@/components/marketing/DeviceFrames'
 
 // Mirrors src/lib/plans.js PLAN_PRICING / PLAN_LIMITS (amounts in rupees here).
 const PLANS = [
@@ -43,6 +44,16 @@ export default function PricingPage() {
             Annual <span className="text-green-600">·save ~17%</span>
           </button>
         </div>
+      </div>
+
+      <div className="mx-auto mt-14 max-w-4xl">
+        <MacbookFrame
+          src="/marketing-billing.png"
+          alt="Plan management and billing inside Bizotic One"
+        />
+        <p className="mt-4 text-center text-sm text-gray-500">
+          Switch plans, top up GST credits and manage invoices — right from inside the app.
+        </p>
       </div>
 
       <div className="mt-12 grid gap-6 md:grid-cols-4">

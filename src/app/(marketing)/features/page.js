@@ -1,4 +1,5 @@
-import { Icon, SectionEyebrow, GradientCTA, BrowserMock } from '@/components/marketing/ui'
+import { Icon, SectionEyebrow, GradientCTA } from '@/components/marketing/ui'
+import { MacbookFrame, PhoneFrame } from '@/components/marketing/DeviceFrames'
 
 export const metadata = {
   title: 'Features — Bizotic One',
@@ -12,22 +13,26 @@ const BLOCKS = [
   {
     title: 'GST filings & notices',
     body: 'Track GSTR-1, 3B and 9 statuses effortlessly. Fetch returns and notices straight from the GST portal, monitor filing status, and get real-time notice alerts.',
-    widths: ['33%', '100%', '83%', '100%'],
+    image: '/marketing-gst.png',
+    alt: 'GST filings overview inside Bizotic One',
   },
   {
     title: 'Invoicing & billing',
     body: 'Create professional multi-firm GST invoices, share as a PDF or public link, automate recurring billing, and track payments — all in one place.',
-    widths: ['25%', '100%', '100%', '75%'],
+    image: '/marketing-billing.png',
+    alt: 'Billing and invoicing workspace inside Bizotic One',
   },
   {
     title: 'Clients, deals & leads CRM',
     body: 'Centralize client records, manage sales pipelines with customizable stages, and track Digital Signature Certificate (DSC) expiry dates proactively.',
-    widths: ['50%', '100%', '80%', '100%'],
+    image: '/marketing-clients.png',
+    alt: 'Clients workspace inside Bizotic One',
   },
   {
     title: 'Team & HR',
     body: 'Manage attendance, leave requests, WFH status and daily reports — with role-based access permissions for secure team collaboration.',
-    widths: ['33%', '100%', '100%', '66%'],
+    image: '/marketing-hr.png',
+    alt: 'Attendance report inside Bizotic One',
   },
 ]
 
@@ -60,14 +65,30 @@ export default function FeaturesPage() {
           return (
             <div key={b.title} className="grid items-center gap-12 md:grid-cols-2">
               <div className={imageFirst ? 'order-1' : 'order-2 md:order-1'}>
-                {imageFirst ? <BrowserMock widths={b.widths} /> : <FeatureText title={b.title} body={b.body} />}
+                {imageFirst ? <MacbookFrame src={b.image} alt={b.alt} /> : <FeatureText title={b.title} body={b.body} />}
               </div>
               <div className={imageFirst ? 'order-2' : 'order-1 md:order-2'}>
-                {imageFirst ? <FeatureText title={b.title} body={b.body} /> : <BrowserMock widths={b.widths} />}
+                {imageFirst ? <FeatureText title={b.title} body={b.body} /> : <MacbookFrame src={b.image} alt={b.alt} />}
               </div>
             </div>
           )
         })}
+      </section>
+
+      {/* Client portal — phone-frame teaser */}
+      <section className="mx-auto max-w-7xl px-4 pt-24 pb-8 sm:px-6 lg:px-8">
+        <div className="grid items-center gap-12 md:grid-cols-2">
+          <div>
+            <h3 className={`${display} mb-4 text-2xl font-bold text-slate-900`}>Client portal in your client&apos;s pocket</h3>
+            <p className="leading-relaxed text-slate-500">
+              Clients sign in with a secure OTP to view invoices, download documents and track filing
+              status — without you having to email a single PDF.
+            </p>
+          </div>
+          <div className="mx-auto w-65 md:w-75">
+            <PhoneFrame src="/marketing-portal-login.png" alt="Bizotic One client portal login screen" />
+          </div>
+        </div>
       </section>
 
       {/* Secondary feature cards */}
