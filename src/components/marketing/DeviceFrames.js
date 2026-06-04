@@ -7,16 +7,18 @@
 // showcase, ~280px for the phone). Plain <img> keeps the markup simple
 // and lets the browser pick the right intrinsic size from one asset.
 //
-// Inset percentages were measured from the frame PNGs:
-//   MacBook (3910x2236): screen black area is roughly 9.1% inset left/right,
-//     3.1% from top, 16.8% from bottom (the keyboard/base takes the bottom).
-//   iPhone  (1296x2592): screen is ~3.5% inset L/R, ~2.3% top, ~2.8% bottom.
+// Inset percentages were pixel-measured from the frame PNGs (sharp, walking
+// near-black pixels with alpha > 200):
+//   MacBook (3910x2236): screen bbox px { minX:389, maxX:3522, minY:23, maxY:2118 }
+//     → top: 1.03%, left: 9.95%, right: 9.90%, bottom: 5.23%
+//   iPhone  (1296x2592): screen bbox px { minX:29,  maxX:1265, minY:20, maxY:2571 }
+//     → top: 0.77%, left: 2.24%, right: 2.31%, bottom: 0.77%
 //
 // If a future frame asset is swapped in with different bezels, tune these
 // in one place.
 
-const MACBOOK_INSET = { top: '3.1%', left: '9.1%', right: '9.1%', bottom: '16.8%' }
-const IPHONE_INSET = { top: '2.3%', left: '3.5%', right: '3.5%', bottom: '2.8%' }
+const MACBOOK_INSET = { top: '1.03%', left: '9.95%', right: '9.90%', bottom: '5.23%' }
+const IPHONE_INSET = { top: '0.77%', left: '2.24%', right: '2.31%', bottom: '0.77%' }
 
 export function MacbookFrame({ src, alt, className = '' }) {
   return (
