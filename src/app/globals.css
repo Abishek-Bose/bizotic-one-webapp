@@ -7,13 +7,13 @@
    ═══════════════════════════════════════════════ */
 
 :root {
-  /* — Brand — Teal/navy, sampled from the Bizotic One logo (teal "One"
-     wordmark + navy "Bizotic" wordmark). Users can override via the Theme
-     Customizer; the original red lives there as a preset. */
-  --primary: #14B8A6;
-  --primary-hover: #0D9488;
-  --primary-light: #CCFBF1;
-  --primary-rgb: 20, 184, 166;
+  /* — Brand — Blue/navy, sampled from the Bizotic One logo (blue globe +
+     navy "Bizotic" wordmark); teal "One" wordmark is kept as the accent.
+     Users can override via the Theme Customizer. */
+  --primary: #0078F0;
+  --primary-hover: #0060D8;
+  --primary-light: #E0F0FF;
+  --primary-rgb: 0, 120, 240;
   --secondary: #1E3A8A;
   --secondary-hover: #172E6E;
   --secondary-light: #E7ECF5;
@@ -78,23 +78,23 @@
   /* — Menu — */
   --menu-text: #707070;
   --menu-text-hover: #1F2020;
-  --menu-active-bg: #CCFBF1;
+  --menu-active-bg: #E0F0FF;
 
   /* — Table (matched to reference CRM tables-basic.html) — */
   --table-header-bg: #F8F9FA;
   --table-row-hover: #F9FAFB;
   --table-border: #E2E8F0;
 
-  /* — Gradients — teal → navy, matching the logo. */
-  --linear-gradient: linear-gradient(180deg, #14B8A6 0%, #1E3A8A 100%);
+  /* — Gradients — blue → navy, matching the logo. */
+  --linear-gradient: linear-gradient(180deg, #0078F0 0%, #1E3A8A 100%);
 }
 
 .dark {
-  /* — Brand — teal/navy from the logo, lifted slightly for dark mode contrast. */
-  --primary: #14B8A6;
-  --primary-hover: #2DD4BF;
-  --primary-light: rgba(20, 184, 166, 0.14);
-  --primary-rgb: 20, 184, 166;
+  /* — Brand — blue/navy from the logo, lifted slightly for dark mode contrast. */
+  --primary: #0078F0;
+  --primary-hover: #3B9EFF;
+  --primary-light: rgba(0, 120, 240, 0.16);
+  --primary-rgb: 0, 120, 240;
   --secondary: #3B82F6;
   --secondary-hover: #60A5FA;
   --secondary-light: rgba(59, 130, 246, 0.12);
@@ -843,4 +843,131 @@ h1, h2, h3, h4, h5, h6 {
 
 .dark * {
   scrollbar-color: #161641 #0C0C20;
+}
+
+/* ═══════════════════════════════════════════════
+   Marketing — Dark cinematic re-skin (ADDITIVE)
+   Scoped tokens + utilities for src/app/(marketing)/** and
+   src/components/marketing/**. Does not touch app/dashboard styling.
+   ═══════════════════════════════════════════════ */
+
+:root {
+  /* Light world — white page background with a cool, faintly-blue surface ramp
+     so cards/inputs separate from pure white. The dark-theme class names
+     (bg-char-950, text-cream, …) are kept; only the VALUES are inverted, so the
+     whole marketing surface flips to light without touching any page markup. */
+  --char-950: #ffffff; /* page background — white */
+  --char-900: #f6f8fc; /* cards, footer, modal */
+  --char-800: #eef2f9; /* inputs, mock fill */
+  --char-700: #e0e7f1; /* hover, dividers, chrome */
+
+  /* "cream" is the text/ink color — now deep navy (logo-matched) so all
+     text-cream / border-cream / bg-cream usages read correctly on light. */
+  --cream: #0c1a30;
+  --cream-muted: #56678a;
+}
+
+/* Tailwind merges multiple @theme inline blocks; this exposes the cinematic
+   palette as utility colors (bg-char-950, text-cream, text-accent, …) and the
+   display font, without altering the existing @theme block above. */
+@theme inline {
+  --color-char-950: var(--char-950);
+  --color-char-900: var(--char-900);
+  --color-char-800: var(--char-800);
+  --color-char-700: var(--char-700);
+
+  --color-cream: var(--cream);
+  --color-cream-muted: var(--cream-muted);
+
+  /* Bizotic accents: blue primary, teal secondary */
+  --color-accent: var(--primary);
+  --color-accent-2: #14B8A6;
+
+  --font-display: var(--font-display);
+}
+
+/* Scroll reveal — IntersectionObserver adds .is-visible.
+   Cinematic focus-pull: rises + de-blurs into place. */
+.reveal {
+  opacity: 0;
+  transform: translateY(52px);
+  filter: blur(12px);
+  transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1.1s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform, filter;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* Editorial serif headline font */
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+/* Wide-tracked uppercase label font */
+.font-label {
+  font-family: var(--font-label), sans-serif;
+}
+
+/* Oversized cinematic headline — heavy negative tracking, edge-to-edge */
+.headline {
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+/* Film grain — fixed overlay, mounted once in the marketing layout.
+   Animated background-position gives a live, flickering filmic texture. */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain-flicker 0.5s steps(3) infinite;
+}
+@keyframes grain-flicker {
+  0%, 100% { background-position: 0 0; }
+  33% { background-position: -22px 12px; }
+  66% { background-position: 16px -18px; }
+}
+
+/* Cinematic vignette — very soft cool edge framing on the light surface
+   (kept subtle so the background still reads as white). */
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  background: radial-gradient(125% 125% at 50% 32%, transparent 60%, rgba(12, 26, 48, 0.06) 100%);
+}
+
+/* Giant ghost watermark behind a section */
+.watermark {
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: -0.05em;
+  line-height: 0.8;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Reduced motion — neutralise reveals/grain for the marketing surface */
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  .grain {
+    display: none;
+    animation: none;
+  }
 }

@@ -1,4 +1,6 @@
-import { SectionEyebrow, GradientCTA } from '@/components/marketing/ui'
+import { SectionEyebrow, GradientCTA, Icon } from '@/components/marketing/ui'
+import Reveal from '@/components/marketing/motion/Reveal'
+import SplitReveal from '@/components/marketing/motion/SplitReveal'
 
 export const metadata = {
   title: 'Bizotic One vs WebLedger — an honest comparison',
@@ -6,8 +8,6 @@ export const metadata = {
     'How Bizotic One compares to WebLedger for Indian CA, CS and tax practices — unified workspace, client portal, billing flexibility and a self-serve free trial.',
   alternates: { canonical: '/compare/webledger' },
 }
-
-const display = 'font-[family-name:var(--font-sora)]'
 
 // Factual, non-disparaging: what Bizotic One offers. We describe our own
 // product positively and avoid asserting unverified claims about others.
@@ -24,38 +24,60 @@ const ROWS = [
 
 export default function ComparePage() {
   return (
-    <main>
-      <section className="px-4 pt-16 pb-10 text-center sm:px-6 lg:px-8">
-        <SectionEyebrow>Comparison</SectionEyebrow>
-        <h1 className={`${display} mx-auto mt-4 max-w-3xl text-4xl font-bold tracking-tight md:text-5xl`}>
+    <main className="bg-char-950 text-cream">
+      <section className="relative overflow-hidden px-4 pt-24 pb-20 text-center sm:px-6 lg:px-8 lg:pt-36 lg:pb-28">
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="absolute -right-[10%] -top-[10%] h-[560px] w-[560px] rounded-full bg-accent/15 blur-[140px]" />
+          <div className="absolute -left-[12%] top-[24%] h-[440px] w-[440px] rounded-full bg-accent-2/12 blur-[120px]" />
+          <div className="absolute inset-0 opacity-[0.04] [background-image:radial-gradient(#0c1a30_1px,transparent_1px)] [background-size:40px_40px]" />
+        </div>
+        <span className="watermark pointer-events-none absolute -top-6 right-0 hidden text-[16vw] font-display text-cream/[0.03] lg:block">
+          vs
+        </span>
+        <Reveal as="p">
+          <SectionEyebrow>Comparison</SectionEyebrow>
+        </Reveal>
+        <SplitReveal
+          as="h1"
+          className="font-display mx-auto mt-6 max-w-4xl text-5xl font-medium leading-[0.95] tracking-tight text-cream md:text-7xl"
+        >
           Bizotic One vs WebLedger
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-500">
+        </SplitReveal>
+        <Reveal delay={150} as="p" className="mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-cream-muted">
           Both serve Indian accounting and tax practices. Here&apos;s what Bizotic One offers — so you can
           decide what fits your firm. Comparing two products? We recommend trialing each.
-        </p>
+        </Reveal>
       </section>
 
-      <section className="mx-auto max-w-3xl px-4 pb-12 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b border-slate-200 bg-slate-50 text-left text-slate-500">
-              <th className="px-4 py-3 font-semibold">Capability</th>
-              <th className="px-4 py-3 font-semibold">Bizotic One</th>
-            </tr></thead>
-            <tbody>
-              {ROWS.map((r) => (
-                <tr key={r.feature} className="border-b border-slate-100">
-                  <td className="px-4 py-3 text-slate-700">{r.feature}</td>
-                  <td className="px-4 py-3 font-medium text-emerald-700">{r.us}</td>
+      <section className="relative mx-auto max-w-3xl px-4 pb-28 sm:px-6 lg:px-8">
+        <Reveal>
+          <div className="overflow-hidden rounded-3xl border border-cream/12 bg-char-900 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)]">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-cream/12 bg-char-800 text-left text-cream-muted">
+                  <th className="px-5 py-4 font-label text-xs font-medium uppercase tracking-[0.2em]">Capability</th>
+                  <th className="px-5 py-4 font-label text-xs font-medium uppercase tracking-[0.2em] text-accent">Bizotic One</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-4 text-xs text-slate-400">
+              </thead>
+              <tbody>
+                {ROWS.map((r) => (
+                  <tr key={r.feature} className="border-b border-cream/[0.06] last:border-b-0 transition-colors hover:bg-cream/5">
+                    <td className="px-5 py-4 text-cream-muted">{r.feature}</td>
+                    <td className="px-5 py-4">
+                      <span className="inline-flex items-center gap-2 font-medium text-accent-2">
+                        <Icon name="shield" small className="text-accent-2" />
+                        {r.us}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Reveal>
+        <Reveal delay={120} as="p" className="mt-5 text-xs text-cream-muted/80">
           Product capabilities change over time. Always check each vendor&apos;s current site for the latest details.
-        </p>
+        </Reveal>
       </section>
 
       <GradientCTA

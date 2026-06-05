@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation'
 import { CITIES, getCity, cityMetadata } from '@/lib/seo'
 import { SectionEyebrow, CheckList, GradientCTA } from '@/components/marketing/ui'
-
-const display = 'font-[family-name:var(--font-sora)]'
+import Reveal from '@/components/marketing/motion/Reveal'
+import SplitReveal from '@/components/marketing/motion/SplitReveal'
 
 export function generateStaticParams() {
   return CITIES.map((c) => ({ city: c.slug }))
@@ -29,27 +29,57 @@ export default async function CityPage({ params }) {
   if (!city) notFound()
 
   return (
-    <main>
-      <section className="px-4 pt-16 pb-12 sm:px-6 lg:px-8">
+    <main className="bg-char-950 text-cream">
+      {/* ── HERO ── */}
+      <section className="relative overflow-hidden px-4 pt-24 pb-20 sm:px-6 lg:px-8 lg:pt-36 lg:pb-28">
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="absolute -right-[10%] -top-[10%] h-[560px] w-[560px] rounded-full bg-accent/15 blur-[140px]" />
+          <div className="absolute -left-[12%] top-[24%] h-[440px] w-[440px] rounded-full bg-accent-2/12 blur-[120px]" />
+          <div className="absolute inset-0 opacity-[0.04] [background-image:radial-gradient(#0c1a30_1px,transparent_1px)] [background-size:40px_40px]" />
+        </div>
+        <span className="watermark pointer-events-none absolute -top-6 right-0 hidden text-[16vw] font-display text-cream/[0.03] lg:block">
+          {city.name}
+        </span>
         <div className="mx-auto max-w-4xl text-center">
-          <SectionEyebrow>{city.region}</SectionEyebrow>
-          <h1 className={`${display} mx-auto mt-4 max-w-3xl text-4xl font-bold tracking-tight md:text-5xl`}>
+          <Reveal as="p">
+            <SectionEyebrow>{city.region}</SectionEyebrow>
+          </Reveal>
+          <SplitReveal
+            as="h1"
+            className="font-display mx-auto mt-6 max-w-3xl text-4xl font-medium leading-[0.95] tracking-tight text-cream md:text-6xl"
+          >
             CA practice management software in {city.name}
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-500">
+          </SplitReveal>
+          <Reveal
+            delay={150}
+            as="p"
+            className="mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-cream-muted"
+          >
             Firms across {city.name} run GST, invoicing, their client CRM and team operations on Bizotic One —
             one workspace instead of spreadsheets, desktop tools and WhatsApp groups.
-          </p>
+          </Reveal>
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 pb-12 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-slate-100 bg-white p-8 shadow-sm md:p-12">
-          <h2 className={`${display} mb-6 text-2xl font-bold`}>Built for {city.name} practices</h2>
-          <CheckList items={POINTS} />
-        </div>
+      {/* ── BUILT FOR <CITY> ── */}
+      <section className="relative mx-auto max-w-5xl px-4 pb-24 sm:px-6 lg:px-8 lg:pb-32">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-[2.5rem] border border-cream/12 bg-char-900 p-8 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] md:p-12">
+            <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-accent/10 via-transparent to-accent-2/10" />
+            <div className="relative z-10">
+              <SplitReveal
+                as="h2"
+                className="font-display mb-8 text-2xl font-bold tracking-tight text-cream md:text-3xl"
+              >
+                Built for {city.name} practices
+              </SplitReveal>
+              <CheckList items={POINTS} />
+            </div>
+          </div>
+        </Reveal>
       </section>
 
+      {/* ── FINAL CTA ── */}
       <GradientCTA
         title={`Modernise your ${city.name} practice`}
         subtitle="Start a 14-day free trial — no credit card required."

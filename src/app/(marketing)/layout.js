@@ -1,9 +1,14 @@
 import Link from 'next/link'
-import { Sora, Inter } from 'next/font/google'
+import { Sora, Inter, Bodoni_Moda, Space_Grotesk } from 'next/font/google'
 import { BookDemoProvider, BookDemoButton } from '@/components/marketing/BookDemoModal'
+import SmoothScroll from '@/components/marketing/motion/SmoothScroll'
 
 const sora = Sora({ subsets: ['latin'], variable: '--font-sora', display: 'swap' })
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
+// Editorial display serif for cinematic headlines.
+const display = Bodoni_Moda({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
+// Wide-tracked label font for eyebrows.
+const label = Space_Grotesk({ subsets: ['latin'], variable: '--font-label', display: 'swap' })
 
 export const metadata = {
   title: 'Bizotic One — Run your entire practice in one workspace',
@@ -19,25 +24,20 @@ const NAV = [
   { href: '/about', label: 'Company' },
 ]
 
-function Wordmark({ dark = false }) {
+function Wordmark() {
   // The logo PNG already contains the "Bizotic One" wordmark and tagline —
   // no adjacent text span needed, otherwise the brand name reads twice.
-  return (
-    <img
-      src="/logo.png"
-      alt="Bizotic One"
-      className={`h-10 w-auto ${dark ? 'brightness-0 invert' : ''}`}
-    />
-  )
+  // The logo works as-is on the dark cinematic shell.
+  return <img src="/logo.png" alt="Bizotic One" className="h-10 w-auto" />
 }
 
 export default function MarketingLayout({ children }) {
   return (
     <div
-      className={`${sora.variable} ${inter.variable} min-h-screen bg-white text-slate-900 antialiased`}
+      className={`${sora.variable} ${inter.variable} ${display.variable} ${label.variable} min-h-screen bg-char-950 text-cream antialiased`}
       style={{ fontFamily: 'var(--font-inter)' }}
     >
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/80 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-cream/12 bg-char-950/80 backdrop-blur-md">
         <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" aria-label="Bizotic One home">
             <Wordmark />
@@ -47,19 +47,19 @@ export default function MarketingLayout({ children }) {
               <Link
                 key={n.href}
                 href={n.href}
-                className="text-sm font-medium text-slate-600 transition-colors hover:text-indigo-600"
+                className="text-sm font-medium text-cream-muted transition-colors hover:text-accent"
               >
                 {n.label}
               </Link>
             ))}
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/access" className="text-sm font-medium text-slate-600 hover:text-indigo-600">
+            <Link href="/access" className="text-sm font-medium text-cream-muted transition-colors hover:text-accent">
               Sign in
             </Link>
             <Link
               href="/signup"
-              className="rounded-full bg-linear-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition-all hover:shadow-xl"
+              className="rounded-full bg-linear-to-r from-accent to-accent-2 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-black/40 transition-all hover:shadow-xl"
             >
               Start free trial
             </Link>
@@ -68,10 +68,15 @@ export default function MarketingLayout({ children }) {
       </header>
 
       <BookDemoProvider>
-        {children}
+        <SmoothScroll>
+          {children}
 
-        <Footer />
+          <Footer />
+        </SmoothScroll>
       </BookDemoProvider>
+
+      <div className="vignette" aria-hidden />
+      <div className="grain" aria-hidden />
     </div>
   )
 }
@@ -112,29 +117,29 @@ const FOOTER_COLS = [
 
 function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-slate-950 py-24 text-slate-400">
-      <div className="absolute inset-0 opacity-10 [background-image:radial-gradient(#3538CD_1px,transparent_1px)] [background-size:32px_32px]" />
+    <footer className="relative overflow-hidden bg-char-900 py-24 text-cream-muted">
+      <div className="absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#0078F0_1px,transparent_1px)] [background-size:32px_32px]" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-12 md:grid-cols-6 lg:gap-16">
           <div className="col-span-2">
-            <Wordmark dark />
-            <p className="mt-6 max-w-xs text-sm leading-relaxed text-slate-500">
+            <Wordmark />
+            <p className="mt-6 max-w-xs text-sm leading-relaxed text-cream-muted/80">
               The unified workspace for Indian accounting &amp; tax practices — GST, invoicing, CRM,
               tasks and team, behind a single login.
             </p>
           </div>
           {FOOTER_COLS.map((col) => (
             <div key={col.title}>
-              <h4 className="mb-5 font-semibold text-white">{col.title}</h4>
+              <h4 className="mb-5 font-semibold text-cream">{col.title}</h4>
               <ul className="space-y-3 text-sm">
                 {col.links.map((l) => (
                   <li key={l.label}>
                     {l.demo ? (
-                      <BookDemoButton className="transition-colors hover:text-white">
+                      <BookDemoButton className="transition-colors hover:text-accent">
                         {l.label}
                       </BookDemoButton>
                     ) : (
-                      <Link href={l.href} className="transition-colors hover:text-white">
+                      <Link href={l.href} className="transition-colors hover:text-accent">
                         {l.label}
                       </Link>
                     )}
@@ -144,12 +149,12 @@ function Footer() {
             </div>
           ))}
         </div>
-        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-slate-800 pt-8 text-xs md:flex-row">
+        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-cream/12 pt-8 text-xs md:flex-row">
           <p>© {new Date().getFullYear()} Bizotic Technologies. All rights reserved.</p>
           <div className="flex gap-6">
-            <Link href="/security" className="hover:text-white">Privacy</Link>
-            <Link href="/security" className="hover:text-white">Terms</Link>
-            <Link href="/security" className="hover:text-white">Security</Link>
+            <Link href="/security" className="hover:text-accent">Privacy</Link>
+            <Link href="/security" className="hover:text-accent">Terms</Link>
+            <Link href="/security" className="hover:text-accent">Security</Link>
           </div>
           <p>Made in India 🇮🇳</p>
         </div>

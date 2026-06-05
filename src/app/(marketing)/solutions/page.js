@@ -1,12 +1,12 @@
 import { Icon, SectionEyebrow, CheckList, GradientCTA } from '@/components/marketing/ui'
+import Reveal from '@/components/marketing/motion/Reveal'
+import SplitReveal from '@/components/marketing/motion/SplitReveal'
 
 export const metadata = {
   title: 'Solutions — Bizotic One',
   description:
     'Bizotic One for accounting & tax practices and for the businesses they serve — GST, invoicing, CRM and a client portal in one workspace.',
 }
-
-const display = 'font-[family-name:var(--font-sora)]'
 
 const SEGMENTS = [
   {
@@ -29,40 +29,65 @@ const INDUSTRIES = ['CA Firms', 'Tax Consultants', 'CS & CMA Practices', 'Accoun
 
 export default function SolutionsPage() {
   return (
-    <main>
-      <section className="px-4 pt-16 pb-20 text-center">
-        <SectionEyebrow>Solutions</SectionEyebrow>
-        <h1 className={`${display} mx-auto mt-4 max-w-3xl text-4xl font-bold tracking-tight md:text-5xl`}>
-          One platform, built for both sides of the work
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-500">
-          Whether you run a practice or a business, Bizotic One keeps compliance, billing and
-          collaboration in a single workspace.
-        </p>
+    <main className="bg-char-950 text-cream">
+      {/* ── HERO ── */}
+      <section className="relative overflow-hidden px-4 pt-24 pb-28 text-center lg:pt-32 lg:pb-36">
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="absolute -right-[10%] -top-[10%] h-[560px] w-[560px] rounded-full bg-accent/15 blur-[140px]" />
+          <div className="absolute -left-[12%] top-[28%] h-[440px] w-[440px] rounded-full bg-accent-2/12 blur-[120px]" />
+          <div className="absolute inset-0 opacity-[0.04] [background-image:radial-gradient(#0c1a30_1px,transparent_1px)] [background-size:40px_40px]" />
+        </div>
+        <span className="watermark pointer-events-none absolute -top-6 right-0 hidden text-[16vw] font-display text-cream/[0.03] lg:block">Both</span>
+
+        <div className="relative z-10 mx-auto max-w-3xl">
+          <Reveal as="p">
+            <SectionEyebrow>Solutions</SectionEyebrow>
+          </Reveal>
+          <SplitReveal as="h1" className="font-display mx-auto mt-6 max-w-3xl text-5xl font-medium leading-[0.95] tracking-tight text-cream md:text-7xl">
+            One platform, built for both sides of the work
+          </SplitReveal>
+          <Reveal delay={150} as="p" className="mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-cream-muted">
+            Whether you run a practice or a business, Bizotic One keeps compliance, billing and
+            collaboration in a single workspace.
+          </Reveal>
+        </div>
       </section>
 
-      <section className="mx-auto max-w-7xl space-y-16 px-4 pb-8 sm:px-6 lg:px-8">
-        {SEGMENTS.map((s) => (
-          <div key={s.title} className="grid items-center gap-12 rounded-3xl border border-slate-100 bg-white p-8 shadow-sm md:grid-cols-2 md:p-12">
-            <div>
-              <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Icon name={s.icon} />
-              </span>
-              <SectionEyebrow>{s.eyebrow}</SectionEyebrow>
-              <h2 className={`${display} mt-3 text-2xl font-bold`}>{s.title}</h2>
-              <p className="mt-3 leading-relaxed text-slate-500">{s.body}</p>
+      {/* ── SEGMENTS ── */}
+      <section className="mx-auto max-w-7xl space-y-12 px-4 pb-8 sm:px-6 lg:px-8">
+        {SEGMENTS.map((s, i) => (
+          <Reveal key={s.title} delay={i * 80}>
+            <div className="group grid items-center gap-12 rounded-3xl border border-cream/12 bg-char-900 p-8 transition-all duration-300 hover:border-accent/30 hover:bg-char-800 md:grid-cols-2 md:p-12">
+              <div>
+                <span className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-white">
+                  <Icon name={s.icon} />
+                </span>
+                <SectionEyebrow>{s.eyebrow}</SectionEyebrow>
+                <h2 className="font-display mt-4 text-3xl font-bold text-cream">{s.title}</h2>
+                <p className="mt-4 leading-relaxed text-cream-muted">{s.body}</p>
+              </div>
+              <CheckList items={s.points} />
             </div>
-            <CheckList items={s.points} />
-          </div>
+          </Reveal>
         ))}
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h3 className={`${display} mb-8 text-2xl font-bold`}>Industries we cover</h3>
-        <div className="flex flex-wrap justify-center gap-3">
-          {INDUSTRIES.map((i) => (
-            <span key={i} className="rounded-full border border-slate-200 bg-white px-5 py-2 text-sm font-medium text-slate-600">{i}</span>
-          ))}
+      {/* ── INDUSTRIES ── */}
+      <section className="relative overflow-hidden px-4 py-28 text-center sm:px-6 lg:px-8">
+        <span className="watermark pointer-events-none absolute -top-8 left-0 text-[18vw] font-display text-cream/[0.03]">Who</span>
+        <div className="relative z-10 mx-auto max-w-7xl">
+          <SplitReveal as="h3" className="font-display mb-10 text-4xl font-medium leading-[0.95] tracking-tight text-cream lg:text-5xl">
+            Industries we cover
+          </SplitReveal>
+          <div className="flex flex-wrap justify-center gap-3">
+            {INDUSTRIES.map((industry, i) => (
+              <Reveal key={industry} delay={i * 60}>
+                <span className="inline-flex rounded-full border border-cream/12 bg-cream/5 px-5 py-2 text-sm font-medium text-cream-muted backdrop-blur-sm transition-colors hover:border-accent/30 hover:text-cream">
+                  {industry}
+                </span>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 

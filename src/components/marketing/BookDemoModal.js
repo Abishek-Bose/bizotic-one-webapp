@@ -141,7 +141,7 @@ function BookDemoModal({ open, onClose }) {
   }
 
   const inputCls =
-    'w-full rounded-xl border border-slate-200 px-4 py-3 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20'
+    'w-full rounded-xl border border-cream/12 bg-char-800 px-4 py-3 pr-11 text-sm text-cream placeholder:text-cream-muted/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 transition-colors'
 
   return (
     <div
@@ -151,22 +151,24 @@ function BookDemoModal({ open, onClose }) {
       aria-modal="true"
       aria-label="Book a demo"
     >
-      <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:p-7">
+      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-cream/12 bg-char-900 p-6 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.7)] sm:p-7">
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-accent/[0.07] via-transparent to-accent-2/[0.07]" />
+        <div className="relative z-10">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 text-slate-400 transition-colors hover:text-slate-700"
+          className="absolute right-0 top-0 text-cream-muted transition-colors hover:text-cream"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
 
-        <h2 className="mb-6 text-center text-xl font-bold text-slate-900">Book Demo</h2>
+        <h2 className="font-display mb-6 text-center text-2xl font-medium text-cream">Book Demo</h2>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+          <div className="mb-4 rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-600">{error}</div>
         )}
 
         {step === 'form' && (
@@ -174,7 +176,7 @@ function BookDemoModal({ open, onClose }) {
             <div className="relative">
               <label htmlFor="bd-name" className="sr-only">Full Name</label>
               <input id="bd-name" required value={form.name} onChange={update('name')} className={inputCls} placeholder="Full Name" />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-cream-muted">
                 <Icon name="user" small />
               </span>
             </div>
@@ -185,7 +187,7 @@ function BookDemoModal({ open, onClose }) {
                 id="bd-code"
                 value={code3}
                 onChange={(e) => setCode3(e.target.value)}
-                className="rounded-xl border border-slate-200 px-3 py-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="rounded-xl border border-cream/12 bg-char-800 px-3 py-3 text-sm text-cream focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 transition-colors"
               >
                 {COUNTRY_CODES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -200,19 +202,19 @@ function BookDemoModal({ open, onClose }) {
                   className={inputCls}
                   placeholder="Phone No."
                 />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-cream-muted">
                   <Icon name="phone" small />
                 </span>
               </div>
             </div>
 
             <div>
-              <label htmlFor="bd-size" className="mb-1 block text-xs font-medium text-slate-500">Company Size</label>
+              <label htmlFor="bd-size" className="mb-1 block text-xs font-medium text-cream-muted">Company Size</label>
               <select
                 id="bd-size"
                 value={form.companySize}
                 onChange={update('companySize')}
-                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-xl border border-cream/12 bg-char-800 px-4 py-3 text-sm text-cream focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 transition-colors"
               >
                 <option value=""></option>
                 {COMPANY_SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -221,9 +223,9 @@ function BookDemoModal({ open, onClose }) {
 
             <div className="pt-1">
               <div className="mb-3 flex items-center gap-3">
-                <span className="h-px flex-1 bg-slate-200" />
-                <span className="text-sm font-medium text-slate-500">Select your product</span>
-                <span className="h-px flex-1 bg-slate-200" />
+                <span className="h-px flex-1 bg-cream/12" />
+                <span className="text-sm font-medium text-cream-muted">Select your product</span>
+                <span className="h-px flex-1 bg-cream/12" />
               </div>
               <div className="grid grid-cols-3 gap-3">
                 {PRODUCTS.map((p) => {
@@ -236,12 +238,12 @@ function BookDemoModal({ open, onClose }) {
                       aria-pressed={selected}
                       className={`relative flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-4 transition-colors ${
                         selected
-                          ? 'border-indigo-500 bg-indigo-50/50 text-indigo-600'
-                          : 'border-slate-200 text-slate-500 hover:border-slate-300'
+                          ? 'border-accent bg-accent/10 text-accent'
+                          : 'border-cream/12 text-cream-muted hover:border-cream/25'
                       }`}
                     >
                       {selected && (
-                        <span className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-500 text-[10px] text-white">✓</span>
+                        <span className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] text-white">✓</span>
                       )}
                       <Icon name={p.icon} />
                       <span className="text-sm font-medium">{p.label}</span>
@@ -254,7 +256,7 @@ function BookDemoModal({ open, onClose }) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full rounded-xl bg-linear-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition-all hover:shadow-xl disabled:opacity-60"
+              className="mt-2 w-full rounded-xl bg-linear-to-r from-accent to-accent-2 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-black/40 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 disabled:hover:scale-100"
             >
               {loading ? 'Sending code…' : '✓ Book a Demo'}
             </button>
@@ -263,24 +265,24 @@ function BookDemoModal({ open, onClose }) {
 
         {step === 'otp' && (
           <form onSubmit={verify} className="space-y-4">
-            <p className="text-sm text-slate-600">
-              Enter the 6-digit code we sent over WhatsApp to <strong>{code3} {form.phone}</strong>.
+            <p className="text-sm text-cream-muted">
+              Enter the 6-digit code we sent over WhatsApp to <strong className="text-cream">{code3} {form.phone}</strong>.
             </p>
             {isDev && devCode && (
-              <p className="rounded bg-amber-50 px-3 py-2 text-xs text-amber-700">Dev mode code: <strong>{devCode}</strong></p>
+              <p className="rounded border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">Dev mode code: <strong>{devCode}</strong></p>
             )}
             <input
               value={otp}
               onChange={(e) => setOtp(e.target.value)}
               inputMode="numeric"
               maxLength={6}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-center text-lg tracking-widest text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-xl border border-cream/12 bg-char-800 px-4 py-3 text-center text-lg tracking-widest text-cream focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 transition-colors"
               placeholder="••••••"
             />
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-linear-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white disabled:opacity-60"
+              className="w-full rounded-xl bg-linear-to-r from-accent to-accent-2 px-6 py-3 text-sm font-semibold text-white transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 disabled:hover:scale-100"
             >
               {loading ? 'Verifying…' : 'Verify & book'}
             </button>
@@ -289,20 +291,21 @@ function BookDemoModal({ open, onClose }) {
 
         {step === 'done' && (
           <div className="py-2 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-600">✓</div>
-            <h3 className="text-lg font-bold text-slate-900">You&apos;re all set</h3>
-            <p className="mt-2 text-sm text-slate-600">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent/15 text-2xl text-accent">✓</div>
+            <h3 className="font-display text-xl font-medium text-cream">You&apos;re all set</h3>
+            <p className="mt-2 text-sm text-cream-muted">
               Thanks{form.name ? `, ${form.name.split(' ')[0]}` : ''}. Our team will reach out on WhatsApp shortly to schedule your {form.product} demo.
             </p>
             <button
               type="button"
               onClick={onClose}
-              className="mt-5 rounded-full border border-slate-200 px-6 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="mt-5 rounded-full border border-cream/25 px-6 py-2.5 text-sm font-semibold text-cream transition-colors hover:bg-cream/10"
             >
               Done
             </button>
           </div>
         )}
+        </div>
       </div>
     </div>
   )

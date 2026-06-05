@@ -23,8 +23,8 @@ export default function RevenueChart({ data, dataKey, xKey, title }) {
         <AreaChart data={data}>
           <defs>
             <linearGradient id={`grad-${title.replace(/\s/g, '')}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#14B8A6" stopOpacity={0.25} />
-              <stop offset="95%" stopColor="#14B8A6" stopOpacity={0.02} />
+              <stop offset="0%" stopColor="#0078F0" stopOpacity={0.25} />
+              <stop offset="95%" stopColor="#0078F0" stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1a1a35' : '#E8E8E8'} />
@@ -54,11 +54,11 @@ export default function RevenueChart({ data, dataKey, xKey, title }) {
           <Area
             type="monotone"
             dataKey={dataKey}
-            stroke="#14B8A6"
+            stroke="#0078F0"
             strokeWidth={2}
             fill={`url(#grad-${title.replace(/\s/g, '')})`}
-            dot={{ r: 3, fill: '#14B8A6', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }}
-            activeDot={{ r: 5, fill: '#14B8A6', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }}
+            dot={{ r: 3, fill: '#0078F0', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: '#0078F0', stroke: isDark ? '#0C0C20' : '#fff', strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>

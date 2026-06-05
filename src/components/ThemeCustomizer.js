@@ -33,7 +33,7 @@ const TOPBAR_GRADIENT = SIDEBAR_GRADIENT
 
 // Index 0 is the app's default — matches the CSS tokens in globals.css.
 const THEME_COLORS = [
-  { label: 'Brand Teal', primary: '#14B8A6', hover: '#0D9488', light: '#CCFBF1', lightDark: 'rgba(20,184,166,0.14)', rgb: '20, 184, 166' },
+  { label: 'Brand Blue', primary: '#0078F0', hover: '#0060D8', light: '#E0F0FF', lightDark: 'rgba(0,120,240,0.16)', rgb: '0, 120, 240' },
   { label: 'Red', primary: '#E41F07', hover: '#c11a06', light: '#fce9e6', lightDark: 'rgba(228,31,7,0.12)', rgb: '228, 31, 7' },
   { label: 'Orange', primary: '#E8850C', hover: '#c77108', light: '#fef3e6', lightDark: 'rgba(232,133,12,0.12)', rgb: '232, 133, 12' },
   { label: 'Burnt', primary: '#EF5E25', hover: '#d44f1d', light: '#fdeee7', lightDark: 'rgba(239,94,37,0.12)', rgb: '239, 94, 37' },
@@ -68,7 +68,7 @@ const DEFAULTS = {
 
 // One-click theme presets — each is a full settings object.
 const PRESETS = [
-  { label: 'Classic', dot: '#14B8A6', settings: { ...DEFAULTS } },
+  { label: 'Classic', dot: '#0078F0', settings: { ...DEFAULTS } },
   { label: 'Ocean', dot: '#2F80ED', settings: { ...DEFAULTS, themeColorIdx: 7, sidebarGradient: SIDEBAR_GRADIENT[1].value } },
   { label: 'Forest', dot: '#0E9384', settings: { ...DEFAULTS, themeColorIdx: 4, sidebarGradient: SIDEBAR_GRADIENT[2].value } },
   { label: 'Royal', dot: '#3538CD', settings: { ...DEFAULTS, themeColorIdx: 6, sidebarGradient: SIDEBAR_GRADIENT[6].value } },
@@ -409,7 +409,7 @@ export default function ThemeCustomizer() {
                     {s.customAccent ? <Check size={16} strokeWidth={3} className="text-white" /> : <Pipette size={15} className="text-white" />}
                     <input
                       type="color"
-                      value={s.customAccent || accentActive || '#14B8A6'}
+                      value={s.customAccent || accentActive || '#0078F0'}
                       onChange={e => update({ customAccent: e.target.value })}
                       className="absolute inset-0 opacity-0 cursor-pointer"
                     />
