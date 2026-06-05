@@ -971,3 +971,64 @@ h1, h2, h3, h4, h5, h6 {
     animation: none;
   }
 }
+
+/* Animated color icons (marketing) — Lucide shapes stroked with the shared
+   #bz-icon-grad gradient (mounted once in the marketing layout). The gradient
+   stops shimmer in SMIL; this layer adds motion: a very subtle always-on
+   breathe and a tasteful hover/​group-hover lift. */
+.bz-anim-icon {
+  overflow: visible;
+  transform-origin: center;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Low-amplitude idle so ~18 icons feel alive without being distracting. */
+  animation: bz-icon-breathe 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Stagger neighbours a touch so the field doesn't pulse in lockstep. */
+.bz-anim-icon:nth-of-type(2n) { animation-delay: -1.5s; }
+.bz-anim-icon:nth-of-type(3n) { animation-delay: -3s; }
+
+@keyframes bz-icon-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1px) scale(1.015); }
+}
+
+/* Hover — direct hover OR the surrounding card (.group) hover: a gentle pop
+   with a slight tilt and a soft accent glow. Pauses the idle breathe so the
+   two don't fight. */
+.bz-anim-icon:hover,
+.group:hover .bz-anim-icon {
+  animation-play-state: paused;
+  transform: scale(1.12) rotate(-3deg);
+  filter: drop-shadow(0 4px 10px rgba(0, 120, 240, 0.25));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-anim-icon {
+    animation: none;
+    transition: none;
+  }
+  .bz-anim-icon:hover,
+  .group:hover .bz-anim-icon {
+    animation: none;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Animated brand-color accent text — blue <-> teal shimmer. Applied to hero
+   accent words ("one workspace"). Works inside SplitText because the split
+   chars inherit `color` from this span. */
+.bz-color-anim {
+  color: #0078F0;
+  animation: bz-color-shift 4.5s ease-in-out infinite;
+}
+@keyframes bz-color-shift {
+  0%, 100% { color: #0078F0; }
+  50% { color: #14B8A6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bz-color-anim { animation: none; }
+}

@@ -3,7 +3,8 @@ import { redirect } from 'next/navigation'
 import { getAuthUser } from '@/lib/auth'
 import { Icon, CheckList, SectionEyebrow, GradientCTA } from '@/components/marketing/ui'
 import { BookDemoButton } from '@/components/marketing/BookDemoModal'
-import { MacbookFrame, PhoneFrame } from '@/components/marketing/DeviceFrames'
+import { DeviceShowcase } from '@/components/marketing/DeviceFrames'
+import HeroVideos from '@/components/marketing/HeroVideos'
 import Reveal from '@/components/marketing/motion/Reveal'
 import SplitReveal from '@/components/marketing/motion/SplitReveal'
 
@@ -70,91 +71,75 @@ export default async function LandingPage() {
   return (
     <main className="overflow-hidden bg-char-950">
       {/* ── Hero ───────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden pt-24 pb-28 lg:pt-36 lg:pb-44">
-        {/* Cinematic ambient mesh — blue/teal glow on charcoal */}
-        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-          <div className="absolute -right-[10%] -top-[10%] h-[560px] w-[560px] rounded-full bg-accent/15 blur-[140px]" />
-          <div className="absolute -left-[12%] top-[24%] h-[440px] w-[440px] rounded-full bg-accent-2/12 blur-[120px]" />
-          <div className="absolute left-[28%] -top-[18%] h-[640px] w-[640px] rounded-full bg-accent/[0.06] blur-[140px]" />
-          <div className="absolute inset-0 opacity-[0.04] [background-image:radial-gradient(#0c1a30_1px,transparent_1px)] [background-size:40px_40px]" />
+      <section className="relative flex h-[100svh] min-h-[640px] items-center justify-center overflow-hidden bg-char-950">
+        {/* Full-bleed cinematic promo reel */}
+        <div className="pointer-events-none absolute inset-0">
+          <HeroVideos fill />
         </div>
 
+        {/* Legibility scrims — light theme: white fades top/bottom plus a soft
+            glow pocket behind the headline so the dark copy reads over the
+            footage. (char-950 resolves to white on the marketing surface.) */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[30vh] bg-linear-to-b from-char-950 via-char-950/55 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[40vh] bg-linear-to-t from-char-950 via-char-950/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 [background:radial-gradient(58%_52%_at_50%_46%,rgba(255,255,255,0.82),transparent_72%)]" />
+
         {/* Giant ghost watermark */}
-        <span className="watermark pointer-events-none absolute -top-6 right-0 hidden text-[16vw] font-display text-cream/[0.03] lg:block">
+        <span className="watermark pointer-events-none absolute bottom-[7vh] right-4 hidden text-[13vw] font-display text-cream/[0.04] lg:block">
           One
         </span>
 
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-16 lg:grid-cols-2">
-            <div className="relative z-10 text-center lg:text-left">
-              <Reveal as="p">
-                <span className="mb-8 inline-flex items-center gap-2 rounded-full border border-cream/12 bg-cream/5 px-4 py-1.5 text-xs font-semibold tracking-wide text-cream-muted backdrop-blur-sm">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75"></span>
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
-                  </span>
-                  Built for CA, CS, CMA &amp; tax firms
-                </span>
-              </Reveal>
+        {/* Centered content */}
+        <div className="relative z-10 mx-auto max-w-4xl px-6 text-center">
+          <Reveal as="p">
+            <span className="mb-8 inline-flex items-center gap-2 rounded-full border border-cream/12 bg-char-950/60 px-4 py-1.5 text-xs font-semibold tracking-wide text-cream-muted backdrop-blur-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75"></span>
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
+              </span>
+              Built for CA, CS, CMA &amp; tax firms
+            </span>
+          </Reveal>
 
-              <SplitReveal
-                as="h1"
-                className="font-display mb-8 text-5xl font-medium leading-[0.95] tracking-tight text-cream lg:text-7xl"
-              >
-                Run your entire practice in one workspace.
-              </SplitReveal>
+          <SplitReveal
+            as="h1"
+            className="font-display mx-auto mb-8 max-w-4xl text-5xl font-medium leading-[0.95] tracking-tight text-cream sm:text-6xl lg:text-8xl"
+          >
+            Run your entire practice in <span className="bz-color-anim">one workspace.</span>
+          </SplitReveal>
 
-              <Reveal delay={150} as="p" className="mx-auto mb-10 max-w-xl text-lg leading-relaxed text-cream-muted lg:mx-0 lg:text-xl">
-                Streamline GST filings, manage invoicing, centralize your client CRM and track tasks
-                from a single unified platform built for Indian practices.
-              </Reveal>
+          <Reveal delay={150} as="p" className="mx-auto mb-10 max-w-xl text-lg leading-relaxed text-cream-muted lg:text-xl">
+            Streamline GST filings, manage invoicing, centralize your client CRM and track tasks
+            from a single unified platform built for Indian practices.
+          </Reveal>
 
-              <Reveal delay={250} className="flex flex-wrap justify-center gap-4 lg:justify-start">
-                <Link
-                  href="/signup"
-                  className="group relative overflow-hidden rounded-full bg-linear-to-r from-accent to-accent-2 px-10 py-4 text-base font-bold text-white shadow-xl shadow-black/40 transition-all hover:scale-105 active:scale-95"
-                >
-                  <span className="relative z-10">Start free trial</span>
-                  <div className="absolute inset-0 -z-0 bg-linear-to-r from-white/0 via-white/25 to-white/0 translate-x-[-100%] transition-transform duration-700 group-hover:translate-x-[100%]" />
-                </Link>
-                <BookDemoButton className="rounded-full border border-cream/25 bg-cream/5 px-10 py-4 text-base font-bold text-cream backdrop-blur-sm transition-all hover:bg-cream/10 hover:scale-105 active:scale-95">
-                  Book a demo
-                </BookDemoButton>
-              </Reveal>
+          <Reveal delay={250} className="flex flex-wrap justify-center gap-4">
+            <Link
+              href="/signup"
+              className="group relative overflow-hidden rounded-full bg-linear-to-r from-accent to-accent-2 px-10 py-4 text-base font-bold text-white shadow-xl shadow-black/40 transition-all hover:scale-105 active:scale-95"
+            >
+              <span className="relative z-10">Start free trial</span>
+              <div className="absolute inset-0 -z-0 bg-linear-to-r from-white/0 via-white/25 to-white/0 translate-x-[-100%] transition-transform duration-700 group-hover:translate-x-[100%]" />
+            </Link>
+            <BookDemoButton className="rounded-full border border-cream/25 bg-char-950/60 px-10 py-4 text-base font-bold text-cream backdrop-blur-sm transition-all hover:bg-char-950/80 hover:scale-105 active:scale-95">
+              Book a demo
+            </BookDemoButton>
+          </Reveal>
 
-              <Reveal delay={350} className="mt-8 flex items-center justify-center gap-6 text-xs text-cream-muted/80 lg:justify-start">
-                <span className="flex items-center gap-1.5">
-                  <span className="font-bold text-accent-2">✓</span> 14-day free trial
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="font-bold text-accent-2">✓</span> No credit card
-                </span>
-              </Reveal>
-            </div>
+          <Reveal delay={350} className="mt-8 flex items-center justify-center gap-6 text-xs text-cream-muted/80">
+            <span className="flex items-center gap-1.5">
+              <span className="font-bold text-accent-2">✓</span> 14-day free trial
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="font-bold text-accent-2">✓</span> No credit card
+            </span>
+          </Reveal>
+        </div>
 
-            <Reveal delay={200} className="relative lg:pt-10">
-              {/* Ambient glow behind the MacBook */}
-              <div className="absolute -inset-4 rounded-[2.5rem] bg-linear-to-tr from-accent/15 to-accent-2/15 blur-2xl lg:-inset-8" />
-              <div className="relative mx-auto max-w-[600px] lg:mx-0">
-                <MacbookFrame
-                  src="/marketing-dashboard.png"
-                  alt="The Bizotic admin dashboard showing the onboarding checklist and KPI tiles"
-                />
-                {/* Floating trust badge — "Filing accuracy 99.9%" social proof. */}
-                <div className="absolute -bottom-2 -left-4 z-20 hidden rounded-2xl border border-cream/12 bg-char-800/95 p-4 shadow-xl shadow-black/40 backdrop-blur-md sm:block lg:-bottom-6 lg:-left-6 lg:p-5">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-2/15 text-accent-2">
-                      <Icon name="chart" small />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-medium text-cream-muted/80">Filing accuracy</p>
-                      <p className="font-display text-lg font-bold text-cream">99.9%</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Reveal>
-          </div>
+        {/* Scroll cue */}
+        <div className="absolute bottom-[5vh] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-cream-muted">
+          <span className="font-label text-[10px] uppercase tracking-[0.35em]">Scroll</span>
+          <span className="h-12 w-px bg-linear-to-b from-cream/40 to-transparent" />
         </div>
       </section>
 
@@ -203,7 +188,7 @@ export default async function LandingPage() {
               <Reveal key={p.title} delay={i * 60}>
                 <div className="group relative h-full overflow-hidden rounded-3xl border border-cream/12 bg-char-900 p-10 transition-all duration-300 hover:-translate-y-2 hover:border-accent/30 hover:bg-char-800">
                   <div className="pointer-events-none absolute inset-x-0 -top-px h-px w-full bg-linear-to-r from-transparent via-accent/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                  <span className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-white">
+                  <span className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/15 bg-accent/10 text-accent transition-colors group-hover:border-accent/40 group-hover:bg-accent/20">
                     <Icon name={p.icon} />
                   </span>
                   <h3 className="font-display mb-4 text-2xl font-bold text-cream">{p.title}</h3>
@@ -239,16 +224,7 @@ export default async function LandingPage() {
               <div className="pointer-events-none absolute -inset-4 -z-10 rounded-[3rem] bg-linear-to-tr from-accent/10 via-transparent to-accent-2/10 blur-2xl lg:-inset-12" />
 
               <div className="relative">
-                <MacbookFrame
-                  src="/marketing-dashboard.png"
-                  alt="Bizotic admin dashboard on a laptop"
-                />
-                <div className="absolute -bottom-8 left-2 z-10 hidden w-[22%] max-w-[210px] md:block lg:-bottom-12 lg:left-6">
-                  <PhoneFrame
-                    src="/marketing-mobile-dashboard.png"
-                    alt="Bizotic admin dashboard on a phone"
-                  />
-                </div>
+                <DeviceShowcase />
               </div>
             </Reveal>
           </div>

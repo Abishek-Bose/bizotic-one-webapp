@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Sora, Inter, Bodoni_Moda, Space_Grotesk } from 'next/font/google'
 import { BookDemoProvider, BookDemoButton } from '@/components/marketing/BookDemoModal'
 import SmoothScroll from '@/components/marketing/motion/SmoothScroll'
+import MarketingNav from '@/components/marketing/MarketingNav'
 
 const sora = Sora({ subsets: ['latin'], variable: '--font-sora', display: 'swap' })
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
@@ -16,14 +17,6 @@ export const metadata = {
     'Bizotic One is the unified workspace for CA, CS, CMA and tax firms — GST filings, invoicing, client CRM, tasks and team management in a single app.',
 }
 
-const NAV = [
-  { href: '/features', label: 'Product' },
-  { href: '/solutions', label: 'Solutions' },
-  { href: '/pricing', label: 'Pricing' },
-  { href: '/security', label: 'Security' },
-  { href: '/about', label: 'Company' },
-]
-
 function Wordmark() {
   // The logo PNG already contains the "Bizotic One" wordmark and tagline —
   // no adjacent text span needed, otherwise the brand name reads twice.
@@ -37,35 +30,7 @@ export default function MarketingLayout({ children }) {
       className={`${sora.variable} ${inter.variable} ${display.variable} ${label.variable} min-h-screen bg-char-950 text-cream antialiased`}
       style={{ fontFamily: 'var(--font-inter)' }}
     >
-      <header className="sticky top-0 z-50 border-b border-cream/12 bg-char-950/80 backdrop-blur-md">
-        <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link href="/" aria-label="Bizotic One home">
-            <Wordmark />
-          </Link>
-          <div className="hidden items-center gap-8 md:flex">
-            {NAV.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                className="text-sm font-medium text-cream-muted transition-colors hover:text-accent"
-              >
-                {n.label}
-              </Link>
-            ))}
-          </div>
-          <div className="flex items-center gap-4">
-            <Link href="/access" className="text-sm font-medium text-cream-muted transition-colors hover:text-accent">
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              className="rounded-full bg-linear-to-r from-accent to-accent-2 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-black/40 transition-all hover:shadow-xl"
-            >
-              Start free trial
-            </Link>
-          </div>
-        </nav>
-      </header>
+      <MarketingNav />
 
       <BookDemoProvider>
         <SmoothScroll>
@@ -158,6 +123,15 @@ function Footer() {
           </div>
           <p>Made in India 🇮🇳</p>
         </div>
+        {/* Attribution required by the Freepik free license for the hero device
+            mockup. Keep this credit unless the asset is replaced or a Freepik
+            Premium license is used. */}
+        <p className="mt-6 text-center text-[11px] text-cream-muted/50">
+          Device mockup designed by{' '}
+          <a href="https://www.freepik.com" rel="nofollow noopener" target="_blank" className="hover:text-accent">
+            rawpixel.com / Freepik
+          </a>
+        </p>
       </div>
     </footer>
   )

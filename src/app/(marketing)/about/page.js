@@ -66,10 +66,10 @@ export default function AboutPage() {
               </Reveal>
               <Reveal delay={200}>
                 <a
-                  href="mailto:hello@bizotic.in"
+                  href="mailto:support@bizoticone.in"
                   className="mt-8 inline-flex items-center gap-2 rounded-full border border-cream/25 bg-cream/5 px-6 py-3 text-sm font-bold text-cream backdrop-blur-sm transition-all hover:bg-cream/10 hover:scale-105 active:scale-95"
                 >
-                  hello@bizotic.in
+                  support@bizoticone.in
                   <span aria-hidden>→</span>
                 </a>
               </Reveal>

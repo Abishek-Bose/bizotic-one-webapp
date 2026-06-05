@@ -152,7 +152,7 @@ export default function FeaturesPage() {
             {SECONDARY.map((c, i) => (
               <Reveal key={c.title} delay={i * 60}>
                 <div className="group h-full overflow-hidden rounded-2xl border border-cream/12 bg-char-900 p-8 transition-all duration-300 hover:-translate-y-2 hover:border-accent/30 hover:bg-char-800">
-                  <span className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-white">
+                  <span className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border border-accent/15 bg-accent/10 text-accent transition-colors group-hover:border-accent/40 group-hover:bg-accent/20">
                     <Icon name={c.icon} />
                   </span>
                   <h4 className="font-display mb-2 text-lg font-bold text-cream">{c.title}</h4>

@@ -1,47 +1,27 @@
 import Link from 'next/link'
 import { BookDemoButton } from '@/components/marketing/BookDemoModal'
-import * as LucideIcons from 'lucide-react'
 
-// Map existing icon names to Lucide icons
-const ICON_MAP = {
-  book: 'BookOpen',
-  briefcase: 'Briefcase',
-  shield: 'ShieldCheck',
-  chart: 'BarChart3',
-  receipt: 'Receipt',
-  users: 'Users',
-  calendar: 'CalendarDays',
-  clock: 'Clock',
-  chat: 'MessageSquare',
-  grid: 'LayoutGrid',
-  plug: 'Zap',
-  lock: 'Lock',
-  key: 'Key',
-  cloud: 'Cloud',
-  doc: 'FileText',
-  refresh: 'RefreshCw',
-  bell: 'Bell',
-  sparkles: 'Sparkles',
-  heart: 'Heart',
-  globe: 'Globe',
-  mail: 'Mail',
-  phone: 'Phone',
-  pin: 'MapPin',
-}
+// The 24 downloaded Fluent color SVGs in public/icons/. A name maps 1:1 to a
+// file served at /icons/<name>.svg. Unknown names fall back to sparkles.
+const ICON_NAMES = new Set([
+  'book', 'briefcase', 'shield', 'chart', 'receipt', 'users', 'calendar', 'clock',
+  'chat', 'grid', 'plug', 'lock', 'key', 'cloud', 'doc', 'refresh', 'bell',
+  'sparkles', 'phone', 'pin', 'user', 'heart', 'globe', 'mail',
+])
 
 export function Icon({ name, small = false, className = "" }) {
-  const lucideName = ICON_MAP[name] || 'Sparkles'
-  const LucideIcon = LucideIcons[lucideName]
+  const file = ICON_NAMES.has(name) ? name : 'sparkles'
   const size = small ? 20 : 24
-  
-  if (!LucideIcon) return null
 
   return (
-    <LucideIcon 
-      size={size} 
-      strokeWidth={2} 
-      className={className}
-      aria-hidden="true" 
+    <img
+      src={`/icons/${file}.svg`}
+      alt=""
+      aria-hidden
+      width={size}
+      height={size}
+      draggable={false}
+      className={`bz-anim-icon inline-block ${className}`}
     />
   )
 }

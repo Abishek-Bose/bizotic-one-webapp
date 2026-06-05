@@ -2,25 +2,24 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
-// Minimal local icon set (kept independent of ui.js to avoid a client/server
-// import cycle, since ui.js imports BookDemoButton from this module).
-const ICON_PATHS = {
-  briefcase: 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
-  book: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
-  grid: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z',
-  user: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
-  phone: 'M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z',
-}
+// Renders the downloaded Fluent color SVGs from public/icons/ (names used here:
+// user, phone, briefcase, book, grid). Kept independent of ui.js to avoid a
+// client/server import cycle, since ui.js imports BookDemoButton from this module.
+const ICON_NAMES = new Set(['user', 'phone', 'briefcase', 'book', 'grid'])
 
 function Icon({ name, small = false }) {
-  const d = ICON_PATHS[name] || ICON_PATHS.grid
-  const size = small ? 'h-5 w-5' : 'h-6 w-6'
+  const file = ICON_NAMES.has(name) ? name : 'grid'
+  const size = small ? 20 : 24
   return (
-    <svg className={size} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-      {d.split(' M').map((seg, i) => (
-        <path key={i} d={i === 0 ? seg : 'M' + seg} strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
-      ))}
-    </svg>
+    <img
+      src={`/icons/${file}.svg`}
+      alt=""
+      aria-hidden
+      width={size}
+      height={size}
+      draggable={false}
+      className="bz-anim-icon inline-block"
+    />
   )
 }
 
