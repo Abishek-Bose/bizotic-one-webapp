@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { CITIES, getCity, cityMetadata } from '@/lib/seo'
+import { CITIES, getCity, cityMetadata, breadcrumbJsonLd } from '@/lib/seo'
+import JsonLd from '@/components/marketing/JsonLd'
 import { SectionEyebrow, CheckList, GradientCTA } from '@/components/marketing/ui'
 import Reveal from '@/components/marketing/motion/Reveal'
 import SplitReveal from '@/components/marketing/motion/SplitReveal'
@@ -30,6 +31,12 @@ export default async function CityPage({ params }) {
 
   return (
     <main className="bg-char-950 text-cream">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: `CA software in ${city.name}`, path: `/ca-software/${city.slug}` },
+        ])}
+      />
       {/* ── HERO ── */}
       <section className="relative overflow-hidden px-4 pt-24 pb-20 sm:px-6 lg:px-8 lg:pt-36 lg:pb-28">
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">

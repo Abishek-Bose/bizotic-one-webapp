@@ -2,12 +2,15 @@ import { Icon, SectionEyebrow, GradientCTA } from '@/components/marketing/ui'
 import { MacbookFrame, PhoneFrame } from '@/components/marketing/DeviceFrames'
 import Reveal from '@/components/marketing/motion/Reveal'
 import SplitReveal from '@/components/marketing/motion/SplitReveal'
+import { pageMetadata, breadcrumbJsonLd } from '@/lib/seo'
+import JsonLd from '@/components/marketing/JsonLd'
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Features — Bizotic One',
   description:
     'GST filings, invoicing, client CRM, tasks, team & HR — everything an Indian practice runs on, in one app.',
-}
+  path: '/features',
+})
 
 const BLOCKS = [
   {
@@ -46,6 +49,12 @@ const SECONDARY = [
 export default function FeaturesPage() {
   return (
     <main className="overflow-hidden bg-char-950">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Features', path: '/features' },
+        ])}
+      />
       {/* ── Hero header ────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden px-4 pt-24 pb-28 text-center lg:pt-36 lg:pb-32">
         {/* Cinematic ambient mesh — blue/teal glow on charcoal */}

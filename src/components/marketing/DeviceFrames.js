@@ -17,20 +17,24 @@
 // If a future frame asset is swapped in with different bezels, tune these
 // in one place.
 
+import Image from 'next/image'
 import ScrollScreen from '@/components/marketing/motion/ScrollScreen'
 
 const MACBOOK_INSET = { top: '1.03%', left: '9.95%', right: '9.90%', bottom: '5.23%' }
 const IPHONE_INSET = { top: '0.77%', left: '2.24%', right: '2.31%', bottom: '0.77%' }
 
 // Static, top-aligned screenshot — the default fill for a device screen.
+// next/image `fill` (the parent screen rects are all positioned + clipped)
+// gives automatic AVIF/WebP + lazy loading for these heavy product shots.
 function StaticScreen({ src, alt }) {
   return (
-    <img
+    <Image
       src={src}
       alt={alt}
-      className="block h-full w-full object-cover object-top"
+      fill
+      sizes="(max-width: 768px) 100vw, 760px"
+      className="object-cover object-top"
       draggable={false}
-      loading="lazy"
     />
   )
 }

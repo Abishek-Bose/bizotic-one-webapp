@@ -1,8 +1,11 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { Sora, Inter, Bodoni_Moda, Space_Grotesk } from 'next/font/google'
 import { BookDemoProvider, BookDemoButton } from '@/components/marketing/BookDemoModal'
 import SmoothScroll from '@/components/marketing/motion/SmoothScroll'
 import MarketingNav from '@/components/marketing/MarketingNav'
+import JsonLd from '@/components/marketing/JsonLd'
+import { pageMetadata, siteJsonLd, SITE_NAME, SITE_TAGLINE } from '@/lib/seo'
 
 const sora = Sora({ subsets: ['latin'], variable: '--font-sora', display: 'swap' })
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
@@ -11,17 +14,18 @@ const display = Bodoni_Moda({ subsets: ['latin'], variable: '--font-display', di
 // Wide-tracked label font for eyebrows.
 const label = Space_Grotesk({ subsets: ['latin'], variable: '--font-label', display: 'swap' })
 
-export const metadata = {
-  title: 'Bizotic One — Run your entire practice in one workspace',
-  description:
-    'Bizotic One is the unified workspace for CA, CS, CMA and tax firms — GST filings, invoicing, client CRM, tasks and team management in a single app.',
-}
+// Home / marketing default metadata (canonical '/', Open Graph, Twitter).
+// Child marketing pages override title/description/canonical via pageMetadata.
+export const metadata = pageMetadata({
+  title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+  path: '',
+})
 
 function Wordmark() {
   // The logo PNG already contains the "Bizotic One" wordmark and tagline —
   // no adjacent text span needed, otherwise the brand name reads twice.
   // The logo works as-is on the dark cinematic shell.
-  return <img src="/logo.png" alt="Bizotic One" className="h-10 w-auto" />
+  return <Image src="/logo.png" alt="Bizotic One" width={868} height={196} className="h-10 w-auto" />
 }
 
 export default function MarketingLayout({ children }) {
@@ -30,6 +34,9 @@ export default function MarketingLayout({ children }) {
       className={`${sora.variable} ${inter.variable} ${display.variable} ${label.variable} min-h-screen bg-char-950 text-cream antialiased`}
       style={{ fontFamily: 'var(--font-inter)' }}
     >
+      {/* Organization + WebSite + SoftwareApplication structured data */}
+      <JsonLd data={siteJsonLd()} />
+
       <MarketingNav />
 
       <BookDemoProvider>

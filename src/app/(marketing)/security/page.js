@@ -2,12 +2,15 @@ import { Icon, SectionEyebrow, GradientCTA } from '@/components/marketing/ui'
 import { MacbookFrame, PhoneFrame } from '@/components/marketing/DeviceFrames'
 import Reveal from '@/components/marketing/motion/Reveal'
 import SplitReveal from '@/components/marketing/motion/SplitReveal'
+import { pageMetadata, breadcrumbJsonLd } from '@/lib/seo'
+import JsonLd from '@/components/marketing/JsonLd'
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Security & Compliance — Bizotic One',
   description:
     'Bank-grade security for Indian CA, CS and tax practices — encryption, RBAC, JWT auth, India data residency, signed-URL storage and audit logs.',
-}
+  path: '/security',
+})
 
 const FEATURES = [
   { icon: 'lock', title: 'Encryption (transit & rest)', body: 'AES-256 encryption for data at rest and TLS for data in transit.' },
@@ -38,6 +41,12 @@ const COMPLIANCE = [
 export default function SecurityPage() {
   return (
     <main className="bg-char-950 text-cream">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Security', path: '/security' },
+        ])}
+      />
       {/* Hero + feature grid */}
       <section className="relative overflow-hidden px-4 pt-24 pb-28 sm:px-6 lg:px-8 lg:pt-36 lg:pb-36">
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">

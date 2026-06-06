@@ -1,6 +1,8 @@
 import { SectionEyebrow, GradientCTA, Icon } from '@/components/marketing/ui'
 import Reveal from '@/components/marketing/motion/Reveal'
 import SplitReveal from '@/components/marketing/motion/SplitReveal'
+import JsonLd from '@/components/marketing/JsonLd'
+import { breadcrumbJsonLd } from '@/lib/seo'
 
 export const metadata = {
   title: 'Bizotic One vs WebLedger — an honest comparison',
@@ -25,6 +27,13 @@ const ROWS = [
 export default function ComparePage() {
   return (
     <main className="bg-char-950 text-cream">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Compare', path: '/compare/webledger' },
+          { name: 'vs WebLedger', path: '/compare/webledger' },
+        ])}
+      />
       <section className="relative overflow-hidden px-4 pt-24 pb-20 text-center sm:px-6 lg:px-8 lg:pt-36 lg:pb-28">
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           <div className="absolute -right-[10%] -top-[10%] h-[560px] w-[560px] rounded-full bg-accent/15 blur-[140px]" />

@@ -1,12 +1,25 @@
 import { SectionEyebrow, GradientCTA } from '@/components/marketing/ui'
 import Reveal from '@/components/marketing/motion/Reveal'
 import SplitReveal from '@/components/marketing/motion/SplitReveal'
+import { pageMetadata, breadcrumbJsonLd } from '@/lib/seo'
+import JsonLd from '@/components/marketing/JsonLd'
 
-export const metadata = { title: 'About — Bizotic' }
+export const metadata = pageMetadata({
+  title: 'About — Bizotic One',
+  description:
+    'Bizotic One is building the unified workspace for Indian CA, CS, CMA and tax practices — GST, invoicing, CRM and team management behind a single login.',
+  path: '/about',
+})
 
 export default function AboutPage() {
   return (
     <main className="overflow-hidden bg-char-950">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'About', path: '/about' },
+        ])}
+      />
       {/* ── Hero / story ───────────────────────────────────────────────── */}
       <section className="relative overflow-hidden pt-24 pb-28 lg:pt-36 lg:pb-44">
         {/* Cinematic ambient mesh — blue/teal glow on charcoal */}

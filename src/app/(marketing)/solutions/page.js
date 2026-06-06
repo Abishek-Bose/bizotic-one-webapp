@@ -1,12 +1,15 @@
 import { Icon, SectionEyebrow, CheckList, GradientCTA } from '@/components/marketing/ui'
 import Reveal from '@/components/marketing/motion/Reveal'
 import SplitReveal from '@/components/marketing/motion/SplitReveal'
+import { pageMetadata, breadcrumbJsonLd } from '@/lib/seo'
+import JsonLd from '@/components/marketing/JsonLd'
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Solutions — Bizotic One',
   description:
     'Bizotic One for accounting & tax practices and for the businesses they serve — GST, invoicing, CRM and a client portal in one workspace.',
-}
+  path: '/solutions',
+})
 
 const SEGMENTS = [
   {
@@ -30,6 +33,12 @@ const INDUSTRIES = ['CA Firms', 'Tax Consultants', 'CS & CMA Practices', 'Accoun
 export default function SolutionsPage() {
   return (
     <main className="bg-char-950 text-cream">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Solutions', path: '/solutions' },
+        ])}
+      />
       {/* ── HERO ── */}
       <section className="relative overflow-hidden px-4 pt-24 pb-28 text-center lg:pt-32 lg:pb-36">
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">

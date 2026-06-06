@@ -6,6 +6,7 @@
 // native document scroll and a plain window scroll listener stays in sync.
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useEffect, useState } from 'react'
 
 const NAV = [
@@ -36,7 +37,7 @@ export default function MarketingNav() {
     >
       <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" aria-label="Bizotic One home">
-          <img src="/logo.png" alt="Bizotic One" className="h-10 w-auto" />
+          <Image src="/logo.png" alt="Bizotic One" width={868} height={196} priority className="h-10 w-auto" />
         </Link>
         <div className="hidden items-center gap-8 md:flex">
           {NAV.map((n) => (

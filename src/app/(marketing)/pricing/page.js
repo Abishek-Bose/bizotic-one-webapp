@@ -6,6 +6,8 @@ import { MacbookFrame } from '@/components/marketing/DeviceFrames'
 import { SectionEyebrow, GradientCTA } from '@/components/marketing/ui'
 import Reveal from '@/components/marketing/motion/Reveal'
 import SplitReveal from '@/components/marketing/motion/SplitReveal'
+import JsonLd from '@/components/marketing/JsonLd'
+import { faqJsonLd, softwareOfferJsonLd } from '@/lib/seo'
 
 // Mirrors src/lib/plans.js PLAN_PRICING / PLAN_LIMITS (amounts in rupees here).
 const PLANS = [
@@ -26,11 +28,47 @@ const FEATURES = [
   'Email & WhatsApp reminders',
 ]
 
+const FAQS = [
+  {
+    q: 'Is there a free trial?',
+    a: 'Yes — every plan starts with a 14-day free trial. No credit card is required to begin, and you get access to every feature during the trial.',
+  },
+  {
+    q: 'Do all plans include every feature?',
+    a: 'Yes. Every Bizotic One plan includes the full feature set — GST filings, invoicing, client CRM, tasks, team and HR. Plans differ only by the number of seats, workboards and GST notice-fetch credits.',
+  },
+  {
+    q: 'What are GST credits?',
+    a: 'GST credits are consumed when Bizotic One fetches returns, notices and taxpayer details from the GST portal. Each plan includes a monthly allowance, and you can top up more anytime from inside the app.',
+  },
+  {
+    q: 'Can I change my plan later?',
+    a: 'Absolutely. You can upgrade or downgrade your plan at any time directly from the billing screen, and the change takes effect immediately.',
+  },
+  {
+    q: 'Are the prices inclusive of GST?',
+    a: 'Prices are shown exclusive of GST. Applicable GST (18%) is added at checkout, and a proper GST invoice is issued for your records.',
+  },
+  {
+    q: 'Where is my data stored and is it secure?',
+    a: 'Your data is hosted on AWS infrastructure within India, encrypted in transit and at rest, with role-based access control and audit logs. See our Security page for full details.',
+  },
+]
+
+// Price-range structured data, derived from the real (non-custom) plans.
+const PRICED_PLANS = PLANS.filter((p) => !p.custom)
+const OFFER_LD = softwareOfferJsonLd({
+  lowPrice: Math.min(...PRICED_PLANS.map((p) => p.monthly)),
+  highPrice: Math.max(...PRICED_PLANS.map((p) => p.monthly)),
+  offerCount: PLANS.length,
+})
+
 export default function PricingPage() {
   const [annual, setAnnual] = useState(true)
 
   return (
     <main className="overflow-hidden bg-char-950">
+      <JsonLd data={OFFER_LD} />
       {/* ── Hero / pricing header ───────────────────────────────────────── */}
       <section className="relative overflow-hidden pt-24 pb-20 lg:pt-32 lg:pb-24">
         {/* Cinematic ambient mesh — blue/teal glow on charcoal */}
@@ -153,6 +191,37 @@ export default function PricingPage() {
           <Reveal delay={150} as="p" className="mt-8 text-center text-sm text-cream-muted/80">
             Plans differ only by seats, workboards and GST notice-fetch credits.
           </Reveal>
+        </div>
+      </section>
+
+      {/* ── FAQ ─────────────────────────────────────────────────────────── */}
+      <section className="relative overflow-hidden bg-char-950 py-24">
+        <JsonLd data={faqJsonLd(FAQS)} />
+        <div className="mx-auto max-w-3xl px-6">
+          <div className="text-center">
+            <Reveal as="p">
+              <SectionEyebrow>FAQ</SectionEyebrow>
+            </Reveal>
+            <SplitReveal as="h2" className="font-display mt-6 text-4xl font-medium leading-[0.95] tracking-tight text-cream lg:text-5xl">
+              Pricing questions, answered
+            </SplitReveal>
+          </div>
+
+          <div className="mt-12 space-y-4">
+            {FAQS.map((f, i) => (
+              <Reveal key={f.q} delay={i * 50}>
+                <details className="group rounded-2xl border border-cream/12 bg-char-900 px-6 py-5 transition-colors hover:border-accent/30 open:border-accent/30">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-cream marker:hidden">
+                    {f.q}
+                    <span className="shrink-0 text-accent transition-transform duration-300 group-open:rotate-45" aria-hidden>
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-cream-muted">{f.a}</p>
+                </details>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
