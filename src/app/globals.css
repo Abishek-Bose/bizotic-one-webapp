@@ -920,6 +920,52 @@ h1, h2, h3, h4, h5, h6 {
   line-height: 0.9;
 }
 
+/* Blog article body — styles marked()-rendered HTML on the marketing surface. */
+.blog-prose {
+  color: var(--cream-muted);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+.blog-prose > * + * { margin-top: 1.25rem; }
+.blog-prose h2 {
+  font-family: var(--font-display), Georgia, serif;
+  color: var(--cream);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin-top: 2.5rem;
+}
+.blog-prose h3 {
+  color: var(--cream);
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-top: 2rem;
+}
+.blog-prose a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.blog-prose strong { color: var(--cream); font-weight: 700; }
+.blog-prose ul, .blog-prose ol { padding-left: 1.3rem; }
+.blog-prose ul { list-style: disc; }
+.blog-prose ol { list-style: decimal; }
+.blog-prose li { margin-top: 0.5rem; }
+.blog-prose li::marker { color: var(--primary); }
+.blog-prose blockquote {
+  border-left: 3px solid var(--primary);
+  padding-left: 1.25rem;
+  font-style: italic;
+  color: var(--cream);
+}
+.blog-prose code {
+  background: var(--char-800);
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+  font-size: 0.9em;
+}
+
 /* Film grain — fixed overlay, mounted once in the marketing layout.
    Animated background-position gives a live, flickering filmic texture. */
 .grain {

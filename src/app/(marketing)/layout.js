@@ -74,6 +74,7 @@ const FOOTER_COLS = [
     title: 'Company',
     links: [
       { href: '/about', label: 'About' },
+      { href: '/blog', label: 'Blog' },
       { href: '/contact', label: 'Contact' },
       { href: '/access', label: 'Sign in' },
     ],

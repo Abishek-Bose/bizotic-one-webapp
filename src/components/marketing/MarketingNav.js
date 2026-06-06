@@ -14,6 +14,7 @@ const NAV = [
   { href: '/solutions', label: 'Solutions' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/security', label: 'Security' },
+  { href: '/blog', label: 'Blog' },
   { href: '/about', label: 'Company' },
 ]
 

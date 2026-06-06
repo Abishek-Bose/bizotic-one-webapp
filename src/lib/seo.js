@@ -61,6 +61,27 @@ export function breadcrumbJsonLd(items) {
   }
 }
 
+// BlogPosting structured data for an article. `date` is an ISO date string.
+export function articleJsonLd({ title, description, slug, date, author }) {
+  const url = `${SITE_URL}/blog/${slug}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: title,
+    description,
+    datePublished: date,
+    dateModified: date,
+    author: { '@type': 'Organization', name: author || SITE_NAME },
+    publisher: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` },
+    },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    image: `${url}/opengraph-image`,
+  }
+}
+
 // FAQPage structured data — `qas` is [{ q, a }]. Eligible for FAQ rich results.
 export function faqJsonLd(qas) {
   return {
