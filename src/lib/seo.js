@@ -1,5 +1,8 @@
 // Curated city list for geo landing pages + small metadata helpers.
-export const SITE_URL = process.env.APP_URL || 'https://bizotic.in'
+// Canonical production host. Driven by APP_URL in deployed envs; the fallback
+// must match the live domain so canonical/OG/sitemap URLs are correct even if
+// APP_URL is ever unset.
+export const SITE_URL = process.env.APP_URL || 'https://www.bizoticone.in'
 export const SITE_NAME = 'Bizotic One'
 export const SITE_TAGLINE = 'Run your entire practice in one workspace'
 export const SITE_DESCRIPTION =

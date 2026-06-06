@@ -38,7 +38,7 @@ export function ogImageResponse({ title, eyebrow = 'BIZOTIC ONE' }) {
     React.createElement(
       'div',
       { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 28, opacity: 0.92 } },
-      React.createElement('div', { style: { display: 'flex' } }, 'bizotic.in'),
+      React.createElement('div', { style: { display: 'flex' } }, 'bizoticone.in'),
       React.createElement(
         'div',
         {
